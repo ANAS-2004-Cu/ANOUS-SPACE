@@ -18,6 +18,7 @@ interface RawPrivateApp {
 interface VaultContextValue {
   isUnlocked: boolean;
   privateProjects: ProjectItem[];
+  vaultStreamSeed: string | null;
   vaultModalOpen: boolean;
   openVaultModal: () => void;
   closeVaultModal: () => void;
@@ -80,6 +81,21 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return [];
   });
 
+  const [vaultStreamSeed, setVaultStreamSeed] = useState<string | null>(() => {
+    try {
+      const saved = window.sessionStorage.getItem(VAULT_SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.unlocked && typeof parsed.vaultStreamSeed === 'string') {
+          return parsed.vaultStreamSeed;
+        }
+      }
+    } catch {
+      // ignore corrupted session data
+    }
+    return null;
+  });
+
   const [vaultModalOpen, setVaultModalOpen] = useState<boolean>(false);
 
   const openVaultModal = useCallback(() => setVaultModalOpen(true), []);
@@ -93,11 +109,16 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const normalized = normalizePrivateApps(
             Array.isArray(res.data.apps) ? res.data.apps : []
           );
+          const seed =
+            typeof res.data.vaultStreamSeed === 'string' && res.data.vaultStreamSeed.length >= 32
+              ? res.data.vaultStreamSeed
+              : null;
           setIsUnlocked(true);
           setPrivateProjects(normalized);
+          setVaultStreamSeed(seed);
           window.sessionStorage.setItem(
             VAULT_SESSION_KEY,
-            JSON.stringify({ unlocked: true, projects: normalized })
+            JSON.stringify({ unlocked: true, projects: normalized, vaultStreamSeed: seed })
           );
           return { ok: true };
         }
@@ -116,6 +137,7 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const lockVault = useCallback(() => {
     setIsUnlocked(false);
     setPrivateProjects([]);
+    setVaultStreamSeed(null);
     try {
       window.sessionStorage.removeItem(VAULT_SESSION_KEY);
     } catch {
@@ -128,6 +150,7 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         isUnlocked,
         privateProjects,
+        vaultStreamSeed,
         vaultModalOpen,
         openVaultModal,
         closeVaultModal,

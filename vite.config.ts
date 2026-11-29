@@ -1,14 +1,10 @@
 import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
+import { handleAirBridgeRequest } from './api/_airbridge/handler';
 
 declare const process: { env: Record<string, string | undefined> };
 
-interface DevRequest extends Connect.IncomingMessage {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  on?: (event: string, listener: (chunk?: unknown) => void) => void;
-}
+type DevRequest = Connect.IncomingMessage;
 
 interface DevResponse {
   statusCode: number;
@@ -42,6 +38,36 @@ function readRequestBody(req: DevRequest): Promise<string> {
       body += String(chunk);
     });
     req.on('end', () => resolve(body));
+  });
+}
+
+function readRequestBytes(req: DevRequest): Promise<Uint8Array> {
+  return new Promise((resolve) => {
+    if (!req.on) {
+      resolve(new Uint8Array(0));
+      return;
+    }
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    req.on('data', (chunk: unknown) => {
+      let bytes: Uint8Array;
+      if (chunk instanceof Uint8Array) {
+        bytes = chunk;
+      } else {
+        bytes = new TextEncoder().encode(String(chunk));
+      }
+      chunks.push(bytes);
+      total += bytes.length;
+    });
+    req.on('end', () => {
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.length;
+      }
+      resolve(merged);
+    });
   });
 }
 
@@ -281,14 +307,84 @@ export default defineConfig({
               ...envPrivateApps,
             ];
 
+            const encoder = new TextEncoder();
+            const seedKey = await globalThis.crypto.subtle.importKey(
+              'raw',
+              encoder.encode(expectedPassword),
+              { name: 'HMAC', hash: 'SHA-256' },
+              false,
+              ['sign']
+            );
+            const seedBytes = new Uint8Array(
+              await globalThis.crypto.subtle.sign(
+                'HMAC',
+                seedKey,
+                encoder.encode('anous-space:airbridge:vault-stream:v1')
+              )
+            );
+            const vaultStreamSeed = Array.from(seedBytes)
+              .map((b) => b.toString(16).padStart(2, '0'))
+              .join('');
+
             res.statusCode = 200;
             res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ unlocked: true, apps }));
+            res.end(JSON.stringify({ unlocked: true, apps, vaultStreamSeed }));
           } catch {
             res.statusCode = 400;
             res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify({ error: 'Invalid request payload.' }));
           }
+        });
+
+        server.middlewares.use('/api/airbridge', async (req: DevRequest, res: DevResponse) => {
+          const rawUrl = req.url || '/';
+          const hostHeader = req.headers?.host;
+          const host = (Array.isArray(hostHeader) ? hostHeader[0] : hostHeader) || 'localhost:5173';
+          const originBase = `http://${host}`;
+          const parsedUrl = new URL(rawUrl, originBase);
+          const route = parsedUrl.pathname || '/';
+
+          const flatHeaders: Record<string, string | undefined> = {};
+          if (req.headers) {
+            for (const [k, v] of Object.entries(req.headers)) {
+              flatHeaders[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
+            }
+          }
+
+          const isBinaryUpload = route === '/_dev_blob' && (req.method || 'GET').toUpperCase() === 'PUT';
+          const bodyBytes = isBinaryUpload ? await readRequestBytes(req) : undefined;
+          const bodyText = isBinaryUpload ? '' : await readRequestBody(req);
+
+          const fwd = flatHeaders['x-forwarded-for']?.split(',')[0]?.trim();
+          const clientIp = fwd || req.socket?.remoteAddress || '127.0.0.1';
+
+          const result = await handleAirBridgeRequest({
+            method: req.method || 'GET',
+            route,
+            query: parsedUrl.searchParams,
+            headers: flatHeaders,
+            bodyText,
+            bodyBytes,
+            clientIp,
+            originBase,
+          });
+
+          res.statusCode = result.status;
+          if (result.headers) {
+            for (const [k, v] of Object.entries(result.headers)) {
+              res.setHeader(k, v);
+            }
+          }
+          if (result.bytes !== undefined) {
+            res.end(result.bytes);
+            return;
+          }
+          if (result.json !== undefined) {
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify(result.json));
+            return;
+          }
+          res.end();
         });
 
         server.middlewares.use(

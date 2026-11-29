@@ -16,6 +16,31 @@ export interface ProjectItem {
 
 export const PUBLIC_PROJECTS: ProjectItem[] = [
   {
+    id: 'airbridge',
+    title: 'AirBridge',
+    description:
+      'Omnidirectional zero-friction transfer & E2EE sync bridge for text, links, code, screenshots, and multi-file bundles (up to 200 MB) across any devices.',
+    category: 'Tools',
+    type: 'internal',
+    to: '/airbridge',
+    badge: 'Transfer · E2EE',
+    featured: true,
+    keywords: [
+      'airbridge',
+      'transfer',
+      'share',
+      'drop',
+      'sync',
+      'clipboard',
+      'files',
+      'bundle',
+      'capsule',
+      'stream',
+      'e2ee',
+      'qr',
+    ],
+  },
+  {
     id: 'scratchpad',
     title: 'Quick Scratchpad & File Maker',
     description:

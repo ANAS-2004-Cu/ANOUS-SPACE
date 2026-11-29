@@ -6,6 +6,7 @@ import { VaultProvider, useVault } from './shared/context/VaultContext';
 import { VaultModal } from './shared/ui/VaultModal';
 import { CommandPalette } from './shared/ui/CommandPalette';
 import { HubHome } from './pages/HubHome';
+import { AirBridgePage } from './projects/airbridge/AirBridgePage';
 import { ScratchpadPage } from './projects/scratchpad/ScratchpadPage';
 import { TempMailHubPage } from './projects/temp-mail/TempMailHubPage';
 import { TempMailInboxPage } from './projects/temp-mail/TempMailInboxPage';
@@ -56,6 +57,18 @@ const AppRoutes: React.FC = () => {
               commandPaletteOpen={commandPaletteOpen}
             />
           }
+        />
+        <Route
+          path="/airbridge"
+          element={<AirBridgePage onOpenCommandPalette={openCommandPalette} />}
+        />
+        <Route
+          path="/airbridge/c/:code"
+          element={<AirBridgePage onOpenCommandPalette={openCommandPalette} />}
+        />
+        <Route
+          path="/airbridge/pair/:pairCode"
+          element={<AirBridgePage onOpenCommandPalette={openCommandPalette} />}
         />
         <Route
           path="/scratchpad"

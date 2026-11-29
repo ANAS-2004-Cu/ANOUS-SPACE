@@ -103,9 +103,29 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       ...envPrivateApps,
     ];
 
+    const encoder = new TextEncoder();
+    const seedKey = await globalThis.crypto.subtle.importKey(
+      'raw',
+      encoder.encode(adminPassword),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    const seedBytes = new Uint8Array(
+      await globalThis.crypto.subtle.sign(
+        'HMAC',
+        seedKey,
+        encoder.encode('anous-space:airbridge:vault-stream:v1')
+      )
+    );
+    const vaultStreamSeed = Array.from(seedBytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
     res.status(200).json({
       unlocked: true,
       apps: mergedApps,
+      vaultStreamSeed,
     });
   } catch {
     res.status(400).json({ error: 'Invalid request payload.' });

@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/airbridge/:route*",
+      "destination": "/api/airbridge?route=:route*"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
     },

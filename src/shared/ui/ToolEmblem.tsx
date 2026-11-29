@@ -5,6 +5,8 @@ export type ToolAccent = 'terracotta' | 'slate' | 'ochre' | 'sage';
 
 export function getToolAccent(id: string): ToolAccent {
   switch (id) {
+    case 'airbridge':
+      return 'terracotta';
     case 'scratchpad':
     case 'temp-mail':
       return 'slate';
@@ -41,6 +43,28 @@ export interface ToolEmblemProps {
 
 export const ToolEmblem: React.FC<ToolEmblemProps> = ({ id, size = 18 }) => {
   switch (id) {
+    case 'airbridge':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4.5 14.5C6.5 9.5 10.2 7 12 7C13.8 7 17.5 9.5 19.5 14.5"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
+          <path
+            d="M8 14.5C9.3 11.7 10.9 10.5 12 10.5C13.1 10.5 14.7 11.7 16 14.5"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+          <circle cx="4.5" cy="16.5" r="2.1" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="19.5" cy="16.5" r="2.1" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="12" cy="16.5" r="1.6" fill="currentColor" />
+        </svg>
+      );
+
     case 'scratchpad':
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">

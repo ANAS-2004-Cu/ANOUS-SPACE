@@ -10,7 +10,9 @@ This document provides a code-grounded architectural breakdown of **ANOUS-SPACE*
 
 ```text
 ANOUS-SPACE/
-├── api/                          # Vercel Serverless Functions (CORS & upstream API proxies)
+├── api/                          # Vercel Serverless Functions (CORS, Vault, AirBridge router)
+│   ├── _airbridge/               # Shared AirBridge backend modules (excluded from Vercel function count)
+│   ├── airbridge.ts              # Single consolidated serverless router -> /api/airbridge/*
 │   ├── catchmail.ts              # Proxy -> https://api.catchmail.io/api/v1
 │   ├── dropmail.ts               # Proxy -> https://dropmail.me/api/graphql/<af_token>
 │   ├── grabmail.ts               # Proxy -> https://grabmail.io/api/v1
@@ -19,20 +21,22 @@ ANOUS-SPACE/
 │   ├── tempmail-io.ts            # Proxy -> https://api.internal.temp-mail.io/api/v3
 │   ├── tempmail-lol.ts           # Proxy -> https://api.tempmail.lol
 │   ├── tempmail-plus.ts          # Proxy -> https://tempmail.plus/api
-│   └── vault.ts                  # POST /api/vault authentication & private app registry
+│   └── vault.ts                  # POST /api/vault authentication, private app registry & vaultStreamSeed
 ├── docs/
 │   ├── ARCHITECTURE.md           # System architecture & technical internals
 │   └── EXTENDING.md              # Step-by-step developer extension playbook
 ├── src/
 │   ├── data/
-│   │   └── projects.ts           # Public catalog (INTERNAL_TOOLS, EXTERNAL_PROJECTS) + route helpers
+│   │   └── projects.ts           # Public catalog (PUBLIC_PROJECTS) + route helpers
 │   ├── pages/
 │   │   └── HubHome.tsx           # Main workspace hub: search, category tabs, recent strip, project cards
 │   ├── projects/                 # Self-contained mini-apps
+│   │   ├── airbridge/            # Omnidirectional E2EE transfer & Private Stream sync bridge
 │   │   ├── gameya-calculator/    # Private Vault-gated financial calculator (Rosca / Gameya + fund compounding)
 │   │   ├── guess-game/           # Number guessing game (1–100) + useGuessGame hook
+│   │   ├── invoice-studio/       # Private Vault-gated invoice & quotation studio
 │   │   ├── scratchpad/           # Multi-tab markdown/plain-text scratchpad + useScratchpad hook
-│   │   ├── temp-mail/            # 9-provider disposable email client (Hub, Inbox, Detail, adapters)
+│   │   ├── temp-mail/            # 8-provider disposable email client (Hub, Inbox, Detail, adapters)
 │   │   └── tic-tac-toe/          # Classic (Minimax AI / PvP) & 3-Marker FIFO Tic-Tac-Toe
 │   ├── shared/
 │   │   ├── context/              # Global React Contexts (ThemeContext, AlertContext, VaultContext)
@@ -43,14 +47,17 @@ ANOUS-SPACE/
 │   │   ├── base.css              # Reset, typography, atmospheric background, animations, layout shell
 │   │   ├── primitives.css        # Shared component styles (buttons, surfaces, modals, command palette)
 │   │   ├── hub.css               # HubHome hero, search bar, recent strip, bento card grid
+│   │   ├── airbridge.css         # AirBridge receive bar, composer, smart content cards, receipts & streams
 │   │   ├── scratchpad.css        # Scratchpad tab strip, editor textarea, status bar
 │   │   ├── temp-mail.css         # Temp-Mail provider selector, composer, inbox rows, iframe viewer
 │   │   ├── games.css             # Tic-Tac-Toe board & Guess Game layout
-│   │   └── gameya-calculator.css # RTL Arabic layout & financial breakdown tables for Gameya Calculator
+│   │   ├── gameya.css            # RTL Arabic layout & financial breakdown tables for Gameya Calculator
+│   │   └── invoice-studio.css    # Quotation editor & A4 print layout for Invoice Studio
 │   ├── App.tsx                   # Provider tree, global shortcuts, route definitions, VaultGuard
 │   └── main.tsx                  # React DOM entry point & stylesheet imports
-├── index.html                    # HTML shell + Google Fonts (Instrument Serif, Inter, JetBrains Mono)
-├── vercel.json                   # SPA fallback rewrites (/((?!api/).*) -> /index.html)
+├── index.html                    # HTML shell + Google Fonts (Cairo, Inter, JetBrains Mono)
+├── .env.example                  # Reference template for Vault & AirBridge environment variables
+├── vercel.json                   # AirBridge API rewrite + SPA fallback rewrites
 └── vite.config.ts                # Vite config + local-api-dev-middleware mirroring api/*.ts
 ```
 
@@ -63,13 +70,14 @@ flowchart TD
   AlertProvider --> VaultProvider["VaultProvider (Session Unlock & Private Apps)"]
   VaultProvider --> BrowserRouter["BrowserRouter"]
   BrowserRouter --> AppRoutes["AppRoutes (Ctrl/Cmd+K Listener)"]
-  AppRoutes --> PublicRoutes["Public Routes (/ , /scratchpad, /temp-mail/*, /tic-tac-toe, /guess-game)"]
-  AppRoutes --> VaultGuard["VaultGuard (/gameya-calculator)"]
+  AppRoutes --> PublicRoutes["Public Routes (/ , /airbridge/*, /scratchpad, /temp-mail/*, /tic-tac-toe, /guess-game)"]
+  AppRoutes --> VaultGuard["VaultGuard (/gameya-calculator, /invoice-studio)"]
   AppRoutes --> GlobalOverlays["CommandPalette + VaultModal + ToastContainer"]
 ```
 
 - **Route Table (`src/App.tsx`):**
   - `/` -> `HubHome`
+  - `/airbridge`, `/airbridge/c/:code`, `/airbridge/pair/:pairCode` -> `AirBridgePage`
   - `/scratchpad` -> `ScratchpadPage`
   - `/temp-mail` -> `TempMailHubPage`
   - `/temp-mail/inbox` -> `TempMailInboxPage`
@@ -77,10 +85,11 @@ flowchart TD
   - `/tic-tac-toe` -> `TicTacToePage`
   - `/guess-game` -> `GuessGamePage`
   - `/gameya-calculator` -> Wrapped in `<VaultGuard>` -> `GameyaCalculatorPage`
+  - `/invoice-studio` -> Wrapped in `<VaultGuard>` -> `InvoiceStudioPage`
   - `*` -> Redirects to `/` via `<Navigate to="/" replace />`
 - **`VaultGuard` Protection:**
   - Checks `const { isUnlocked } = useVault()`.
-  - If `isUnlocked` is `false`, any direct navigation to a guarded route (such as `/gameya-calculator`) immediately redirects to `/`.
+  - If `isUnlocked` is `false`, any direct navigation to a guarded route (such as `/gameya-calculator` or `/invoice-studio`) immediately redirects to `/`.
 
 ### 3. Design System & CSS Token Architecture (`src/styles/`)
 
@@ -147,7 +156,8 @@ sequenceDiagram
 
 | Local & Serverless Endpoint | Upstream Target | Special Proxy Behavior |
 | :--- | :--- | :--- |
-| `/api/vault` | Environment (`ADMIN_PASSWORD`, `PRIVATE_APPS_JSON`) | Verifies password and returns private app descriptors. |
+| `/api/airbridge/*` | Upstash Redis (REST) + Backblaze B2 (S3 via `aws4fetch`) | Consolidated single serverless router (`api/airbridge.ts` + `api/_airbridge/*`) handling Quick Capsules, atomic Lua view-burn, IP rate limiting, Private Streams, ECDH pairing, presigned S3 URLs, and 10 GB global active-storage guard. Falls back to in-memory KV + dev blob storage in `vite.config.ts`. |
+| `/api/vault` | Environment (`ADMIN_PASSWORD`, `PRIVATE_APPS_JSON`) | Verifies password, returns private app descriptors, and derives a session-only `vaultStreamSeed` for AirBridge's Vault Personal Stream shortcut. |
 | `/api/grabmail` | `https://grabmail.io/api/v1${path}` | Forwards `Accept` and `Content-Disposition` for attachment downloads. |
 | `/api/catchmail` | `https://api.catchmail.io/api/v1${path}` | Stateless query proxy (`?address=...`). |
 | `/api/tempmail-io` | `https://api.internal.temp-mail.io/api/v3${path}` | Injects `Origin: https://temp-mail.io`, `Application-Name: webmail`, `Application-Version: 4.0.0`, preserves `@` in paths, and forwards body on `DELETE`. |
@@ -160,6 +170,26 @@ sequenceDiagram
 > [!NOTE]
 > `mail.tm` (`https://api.mail.tm`) and `mail.gw` (`https://api.mail.gw`) support native browser CORS directly and are called from `src/projects/temp-mail/providers/mailtm.ts` without a proxy endpoint.
 
+### 7. AirBridge Transfer & E2EE Sync Architecture (`src/projects/airbridge/`, `api/_airbridge/`)
+
+```mermaid
+flowchart LR
+  Browser["AirBridgePage + Web Crypto E2EE"] -- "JSON metadata / ciphertext (<350KB)" --> Router["api/airbridge.ts -> api/_airbridge/handler.ts"]
+  Browser -- "Direct Presigned PUT / GET (up to 200MB)" --> B2["Backblaze B2 (S3-Compatible)"]
+  Router -- "REST + Atomic Lua Scripts + 10GB Storage Ledger" --> Redis["Upstash Redis"]
+  Router -- "aws4fetch SigV4 Presign & Delete" --> B2
+```
+
+- **Consolidated Serverless Function:** `vercel.json` rewrites `/api/airbridge/:route*` → `/api/airbridge?route=:route*` so all AirBridge routes run inside one Vercel function (`api/airbridge.ts`), keeping total deployed functions at 10/12.
+- **Storage & Free-Tier Cap Guard (`api/_airbridge/storage.ts`):**
+  - **Upstash Redis (REST):** Stores capsule envelopes, atomic Lua view-burn & brute-force lockout counters (`MAX_FAILED_ATTEMPTS = 5`), IP rate-limit windows, 3-minute ECDH pairing tickets, Private Stream item indexes, and a drift-free Sorted Set storage ledger (`ab:storage:ledger`) paired with `ab:stats:active_bytes` that sweeps expired blobs and rejects uploads (`507`) before exceeding Backblaze B2's 10 GB free-tier cap (default 9.5 GB guard).
+  - **Backblaze B2 (Generic S3 via `aws4fetch`):** Direct browser-to-object presigned `PUT`/`GET` transfers bypassing Vercel's 4.5 MB payload limit, with automatic zero-config in-memory KV + dev blob fallback in `vite.config.ts`.
+- **Zero-Knowledge Cryptography (`src/projects/airbridge/crypto.ts`):**
+  - Custom Key capsules, PIN-locked auto capsules, and Private Streams use client-side **Web Crypto API** (`PBKDF2-SHA256` 310,000 iterations → `HKDF-SHA256` key separation → `AES-256-GCM`).
+  - Custom Key lookups send only a domain-separated hash which the server HMAC-peppers with `SERVER_PEPPER`.
+  - 6-digit One-Time Device Pairing uses an ephemeral **ECDH P-256** key exchange with a 4-character verification fingerprint so the server never sees the stream secret.
+- **Unified Limits & Vault Shortcut:** All users receive identical limits (`200 MB`, `25 files`, TTLs `10m`–`30d`, `150` Private Stream items, and Permanent Pinning). Unlocking the workspace `Vault` acts purely as a convenience shortcut to auto-open the personal `Vault Personal Stream` without pairing codes.
+
 ---
 
 <div dir="rtl">
@@ -168,31 +198,30 @@ sequenceDiagram
 
 ### 1. هيكلية المجلدات والملفات
 تنقسم المنصة إلى ثلاث طبقات رئيسية:
-1. **`api/` و `vite.config.ts` (طبقة الوسطاء الخلفية):** دوال Serverless خاصة بـ Vercel ومحاكيها المحلي داخل Vite لتجاوز قيود CORS وإدارة مصادقة الخزنة الخاصة (`/api/vault`).
+1. **`api/` و `vite.config.ts` (طبقة الوسطاء والخدمات الخلفية):** دوال Serverless خاصة بـ Vercel ومحاكيها المحلي داخل Vite، وتشمل وسطاء البريد المؤقت، مصادقة الخزنة (`/api/vault`)، وموجّه أداة **AirBridge** الموحد (`/api/airbridge/*`).
 2. **`src/shared/` و `src/styles/` (البنية التحتية المشتركة):** نظام التصميم الموحد، المكونات القياسية (`WorkspaceLayout`, `Surface`, `Button`, `CommandPalette`)، والسياقات العامة (`ThemeContext`, `AlertContext`, `VaultContext`).
 3. **`src/projects/` و `src/pages/` (التطبيقات المصغرة والصفحة الرئيسية):** كل تطبيق مصغر معزول داخل مجلده الخاص في `src/projects/<tool-name>/` مع خطافاته البرمجية (Custom Hooks) ومكوناته الفرعية.
 
 ### 2. دورة حياة التطبيق والتوجيه (`src/App.tsx`)
 - يتم تغليف التطبيق بالترتيب التالي: `ThemeProvider` ثم `AlertProvider` ثم `VaultProvider` ثم `BrowserRouter`.
 - يستمع المكون `AppRoutes` لاختصار `Ctrl+K` / `Cmd+K` على مستوى النافذة لفتح وإغلاق لوحة الأوامر (`CommandPalette`).
-- يقوم المكون الحارس `VaultGuard` بحماية المسارات الخاصة (مثل `/gameya-calculator`)؛ فإذا كانت الخزنة مقفلة (`isUnlocked === false`) يتم إعادة توجيه المستخدم فوراً إلى الصفحة الرئيسية `/`.
+- يقوم المكون الحارس `VaultGuard` بحماية المسارات الخاصة (مثل `/gameya-calculator` و`/invoice-studio`)؛ بينما تظل أداة **AirBridge** (`/airbridge`) متاحة للجميع بالكامل مع الاستفادة من حالة الخزنة كاختصار تلقائي لفتح قناة التدفق الشخصي.
 
 ### 3. نظام التصميم ومتغيرات CSS (`src/styles/`)
 - **`tokens.css`:** يحتوي على كافة متغيرات الألوان والخطوط والمسافات والظلال للوضع الداكن (`:root`) والوضع الفاتح (`[data-theme='light']`).
 - **الهويات اللونية للأدوات (`ToolAccent`):**
-  - `terracotta`: اللون الأساسي للمنصة وأداة المفكرة (`Scratchpad`).
-  - `slate`: اللون المميز لأداة البريد المؤقت (`Temp-Mail`).
-  - `ochre`: اللون المميز للعبة إكس-أو (`Tic-Tac-Toe`).
-  - `sage`: اللون المميز للعبة تخمين الرقم (`Guess Game`) وحاسبة استثمار الجمعيات (`Gameya Calculator`).
+  - `terracotta`: اللون الأساسي للمنصة وأداة **AirBridge**.
+  - `slate`: اللون المميز لأداة المفكرة (`Scratchpad`) والبريد المؤقت (`Temp-Mail`).
+  - `ochre`: اللون المميز للعبة إكس-أو (`Tic-Tac-Toe`) ولعبة التخمين (`Guess Game`) واستوديو عروض الأسعار (`Invoice Studio`).
+  - `sage`: اللون المميز لحاسبة استثمار الجمعيات (`Gameya Calculator`).
 
 ### 4. السياقات العامة (Global Contexts)
 1. **`ThemeContext`:** يدير التبديل بين الوضع الداكن والفاتح ويحفظ الاختيار في `localStorage` تحت المفتاح `anous_theme`.
 2. **`AlertContext`:** يوفر دالة `showToast` للإشعارات السريعة أسفل الشاشة ودالة `showAlert` للنوافذ الحوارية التأكيدية.
-3. **`VaultContext`:** يدير فتح الخزنة عبر إرسال كلمة المرور إلى `POST /api/vault`. يتم الاحتفاظ بحالة الفتح وقائمة التطبيقات الخاصة في الذاكرة العشوائية (React State) فقط دون حفظها في المتصفح لضمان أمان الجلسة عند التحديث أو القفل.
+3. **`VaultContext`:** يدير فتح الخزنة عبر `POST /api/vault` ويحفظ الجلسة مؤقتاً في `sessionStorage` مع توليد `vaultStreamSeed` لاختصار قناة `AirBridge` الشخصية ومسحها فور القفل.
 
-### 5. طبقة الوسطاء المزدوجة (`api/*.ts` و `vite.config.ts`)
-لضمان عمل جميع مزودي البريد المؤقت التسعة في بيئة التطوير المحلية وبيئة الإنتاج على Vercel بنفس الكفاءة:
-- أثناء تشغيل `npm run dev`، يعترض المكون الإضافي `local-api-dev-middleware` في `vite.config.ts` جميع الطلبات الموجهة إلى `/api/*` ويوجهها إلى المزود الأصلي مع إضافة الترويسات المطلوبة.
-- في بيئة الإنتاج على Vercel، تتولى ملفات `api/*.ts` نفس المهمة كدوال Serverless مستقلة، مع إعداد `vercel.json` لتوجيه جميع المسارات غير المبدوءة بـ `/api/` إلى `index.html`.
+### 5. طبقة الوسطاء والخدمات الخلفية (`api/*.ts` و `vite.config.ts`)
+- **AirBridge (`/api/airbridge/*`):** دالة Serverless واحدة (`api/airbridge.ts` مع الوحدات المساعدة في `api/_airbridge/`) تعتمد على **Upstash Redis (REST)** للبيانات الوصفية والسكربتات الذرية وحماية معدل الطلبات ومراقبة حد التخزين (10 جيجابايت)، وعلى **Backblaze B2 (S3)** لرفع وتحميل الملفات مباشرة عبر روابط موقعة مؤقتة (حتى 200 ميجابايت)، مع محاكي محلي تلقائي داخل `vite.config.ts` أثناء التطوير.
+- **وسطاء البريد المؤقت:** يعترض المكون الإضافي `local-api-dev-middleware` في `vite.config.ts` جميع الطلبات محلياً بينما تتولى ملفات `api/*.ts` نفس المهمة على Vercel.
 
 </div>

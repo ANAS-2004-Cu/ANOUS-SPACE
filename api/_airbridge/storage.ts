@@ -1,0 +1,767 @@
+import { AwsClient } from 'aws4fetch';
+import { AIRBRIDGE_LIMITS, CapsuleRecord } from './types';
+
+declare const process: { env: Record<string, string | undefined> };
+
+export type AtomicClaimOutcome =
+  | { status: 'not_found' }
+  | { status: 'expired' }
+  | { status: 'burned' }
+  | { status: 'locked_purged'; record: CapsuleRecord }
+  | { status: 'invalid_proof'; failedAttempts: number; remainingAttempts: number }
+  | { status: 'ok'; record: CapsuleRecord; burnedNow: boolean };
+
+export interface AirBridgeKvStore {
+  readonly mode: 'upstash' | 'memory';
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, ttlSeconds?: number): Promise<void>;
+  setNx(key: string, value: string, ttlSeconds?: number): Promise<boolean>;
+  del(...keys: string[]): Promise<void>;
+  exists(key: string): Promise<boolean>;
+  ttl(key: string): Promise<number>;
+  incrWithExpiry(key: string, windowSeconds: number): Promise<{ count: number; ttlSeconds: number }>;
+  zadd(key: string, score: number, member: string): Promise<void>;
+  zrem(key: string, ...members: string[]): Promise<void>;
+  zrangeByScore(key: string, min: number | '-inf', max: number | '+inf'): Promise<string[]>;
+  zrevrange(key: string, start: number, stop: number): Promise<string[]>;
+  zcard(key: string): Promise<number>;
+  hset(key: string, field: string, value: string): Promise<void>;
+  hget(key: string, field: string): Promise<string | null>;
+  hdel(key: string, ...fields: string[]): Promise<void>;
+  hmget(key: string, fields: string[]): Promise<(string | null)[]>;
+  incrBy(key: string, delta: number): Promise<number>;
+  atomicClaimCapsule(
+    key: string,
+    nowMs: number,
+    submittedProofHash: string | null,
+    maxFailedAttempts: number
+  ): Promise<AtomicClaimOutcome>;
+}
+
+export interface AirBridgeBlobStore {
+  readonly mode: 's3' | 'dev-memory';
+  presignPut(objectKey: string, sizeBytes: number, originBase: string, expiresSeconds?: number): Promise<{
+    url: string;
+    method: 'PUT';
+    headers: Record<string, string>;
+  }>;
+  presignGet(objectKey: string, originBase: string, expiresSeconds?: number): Promise<string>;
+  deleteObjects(objectKeys: string[]): Promise<void>;
+  // Dev-only hooks used by /api/airbridge/_dev_blob/*
+  devPut?(objectKey: string, bytes: Uint8Array, contentType: string): void;
+  devGet?(objectKey: string): { bytes: Uint8Array; contentType: string } | null;
+}
+
+// ============================================================================
+// Atomic Claim Lua Script for Upstash Redis
+// ============================================================================
+const CLAIM_CAPSULE_LUA = `
+local key = KEYS[1]
+local nowMs = tonumber(ARGV[1])
+local submittedProof = ARGV[2]
+local maxFails = tonumber(ARGV[3])
+
+local raw = redis.call('GET', key)
+if not raw then
+  return cjson.encode({ status = 'not_found' })
+end
+
+local rec = cjson.decode(raw)
+if rec.lifecycle and rec.lifecycle.expiresAt and tonumber(rec.lifecycle.expiresAt) <= nowMs then
+  redis.call('DEL', key)
+  return cjson.encode({ status = 'expired' })
+end
+
+if rec.lifecycle and rec.lifecycle.remainingViews ~= cjson.null and rec.lifecycle.remainingViews ~= nil then
+  if tonumber(rec.lifecycle.remainingViews) <= 0 then
+    redis.call('DEL', key)
+    return cjson.encode({ status = 'burned' })
+  end
+end
+
+if rec.encryption and rec.encryption.proofHash and rec.encryption.proofHash ~= cjson.null and rec.encryption.proofHash ~= '' then
+  if submittedProof ~= rec.encryption.proofHash then
+    local fails = (tonumber(rec.failedAttempts) or 0) + 1
+    rec.failedAttempts = fails
+    if fails >= maxFails then
+      redis.call('DEL', key)
+      return cjson.encode({ status = 'locked_purged', record = rec })
+    else
+      local ttl = redis.call('TTL', key)
+      if ttl and ttl > 0 then
+        redis.call('SET', key, cjson.encode(rec), 'EX', ttl)
+      else
+        redis.call('SET', key, cjson.encode(rec))
+      end
+      return cjson.encode({ status = 'invalid_proof', failedAttempts = fails, remainingAttempts = maxFails - fails })
+    end
+  end
+end
+
+local burnedNow = false
+if rec.lifecycle and rec.lifecycle.remainingViews ~= cjson.null and rec.lifecycle.remainingViews ~= nil then
+  local nextViews = tonumber(rec.lifecycle.remainingViews) - 1
+  rec.lifecycle.remainingViews = nextViews
+  if nextViews <= 0 then
+    burnedNow = true
+    redis.call('DEL', key)
+  else
+    local ttl = redis.call('TTL', key)
+    if ttl and ttl > 0 then
+      redis.call('SET', key, cjson.encode(rec), 'EX', ttl)
+    else
+      redis.call('SET', key, cjson.encode(rec))
+    end
+  end
+end
+
+return cjson.encode({ status = 'ok', record = rec, burnedNow = burnedNow })
+`;
+
+// ============================================================================
+// Upstash Redis REST Implementation
+// ============================================================================
+class UpstashKvStore implements AirBridgeKvStore {
+  readonly mode = 'upstash' as const;
+  private readonly baseUrl: string;
+  private readonly token: string;
+
+  constructor(url: string, token: string) {
+    this.baseUrl = url.replace(/\/+$/, '');
+    this.token = token;
+  }
+
+  private async cmd<T = unknown>(args: (string | number)[]): Promise<T> {
+    const res = await fetch(this.baseUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`Upstash Redis error (${res.status}): ${text.slice(0, 200)}`);
+    }
+    const data = (await res.json()) as { result?: T; error?: string };
+    if (data.error) {
+      throw new Error(`Upstash Redis command error: ${data.error}`);
+    }
+    return data.result as T;
+  }
+
+  async get(key: string): Promise<string | null> {
+    const res = await this.cmd<string | null>(['GET', key]);
+    return res ?? null;
+  }
+
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    if (ttlSeconds && ttlSeconds > 0) {
+      await this.cmd(['SET', key, value, 'EX', Math.ceil(ttlSeconds)]);
+    } else {
+      await this.cmd(['SET', key, value]);
+    }
+  }
+
+  async setNx(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+    const args: (string | number)[] = ['SET', key, value, 'NX'];
+    if (ttlSeconds && ttlSeconds > 0) {
+      args.push('EX', Math.ceil(ttlSeconds));
+    }
+    const res = await this.cmd<string | null>(args);
+    return res === 'OK';
+  }
+
+  async del(...keys: string[]): Promise<void> {
+    if (keys.length === 0) return;
+    await this.cmd(['DEL', ...keys]);
+  }
+
+  async exists(key: string): Promise<boolean> {
+    const res = await this.cmd<number>(['EXISTS', key]);
+    return Number(res) > 0;
+  }
+
+  async ttl(key: string): Promise<number> {
+    const res = await this.cmd<number>(['TTL', key]);
+    return Number(res);
+  }
+
+  async incrWithExpiry(
+    key: string,
+    windowSeconds: number
+  ): Promise<{ count: number; ttlSeconds: number }> {
+    const lua = `
+      local c = redis.call('INCR', KEYS[1])
+      if c == 1 then
+        redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+      end
+      local t = redis.call('TTL', KEYS[1])
+      return { c, t }
+    `;
+    const res = await this.cmd<[number, number]>(['EVAL', lua, 1, key, Math.ceil(windowSeconds)]);
+    return {
+      count: Number(res?.[0] ?? 1),
+      ttlSeconds: Number(res?.[1] ?? windowSeconds),
+    };
+  }
+
+  async zadd(key: string, score: number, member: string): Promise<void> {
+    await this.cmd(['ZADD', key, score, member]);
+  }
+
+  async zrem(key: string, ...members: string[]): Promise<void> {
+    if (members.length === 0) return;
+    await this.cmd(['ZREM', key, ...members]);
+  }
+
+  async zrangeByScore(
+    key: string,
+    min: number | '-inf',
+    max: number | '+inf'
+  ): Promise<string[]> {
+    const res = await this.cmd<string[] | null>(['ZRANGEBYSCORE', key, String(min), String(max)]);
+    return Array.isArray(res) ? res : [];
+  }
+
+  async zrevrange(key: string, start: number, stop: number): Promise<string[]> {
+    const res = await this.cmd<string[] | null>(['ZREVRANGE', key, start, stop]);
+    return Array.isArray(res) ? res : [];
+  }
+
+  async zcard(key: string): Promise<number> {
+    const res = await this.cmd<number>(['ZCARD', key]);
+    return Number(res ?? 0);
+  }
+
+  async hset(key: string, field: string, value: string): Promise<void> {
+    await this.cmd(['HSET', key, field, value]);
+  }
+
+  async hget(key: string, field: string): Promise<string | null> {
+    const res = await this.cmd<string | null>(['HGET', key, field]);
+    return res ?? null;
+  }
+
+  async hdel(key: string, ...fields: string[]): Promise<void> {
+    if (fields.length === 0) return;
+    await this.cmd(['HDEL', key, ...fields]);
+  }
+
+  async hmget(key: string, fields: string[]): Promise<(string | null)[]> {
+    if (fields.length === 0) return [];
+    const res = await this.cmd<(string | null)[]>(['HMGET', key, ...fields]);
+    return Array.isArray(res) ? res.map((v) => v ?? null) : fields.map(() => null);
+  }
+
+  async incrBy(key: string, delta: number): Promise<number> {
+    const lua = `
+      local nextVal = redis.call('INCRBY', KEYS[1], tonumber(ARGV[1]))
+      if nextVal < 0 then
+        redis.call('SET', KEYS[1], 0)
+        return 0
+      end
+      return nextVal
+    `;
+    const res = await this.cmd<number>(['EVAL', lua, 1, key, Math.trunc(delta)]);
+    return Number(res ?? 0);
+  }
+
+  async atomicClaimCapsule(
+    key: string,
+    nowMs: number,
+    submittedProofHash: string | null,
+    maxFailedAttempts: number
+  ): Promise<AtomicClaimOutcome> {
+    const raw = await this.cmd<string>([
+      'EVAL',
+      CLAIM_CAPSULE_LUA,
+      1,
+      key,
+      nowMs,
+      submittedProofHash || '',
+      maxFailedAttempts,
+    ]);
+    return JSON.parse(raw) as AtomicClaimOutcome;
+  }
+}
+
+// ============================================================================
+// In-Memory Local Dev KV Implementation (Zero-Config Vite Dev Mode)
+// ============================================================================
+interface MemValue {
+  value: string;
+  expiresAt: number | null;
+}
+
+class MemoryKvStore implements AirBridgeKvStore {
+  readonly mode = 'memory' as const;
+  private strings = new Map<string, MemValue>();
+  private zsets = new Map<string, Map<string, number>>();
+  private hashes = new Map<string, Map<string, string>>();
+
+  private getValid(key: string): MemValue | null {
+    const entry = this.strings.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+      this.strings.delete(key);
+      return null;
+    }
+    return entry;
+  }
+
+  async get(key: string): Promise<string | null> {
+    return this.getValid(key)?.value ?? null;
+  }
+
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    const expiresAt = ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : null;
+    this.strings.set(key, { value, expiresAt });
+  }
+
+  async setNx(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+    if (this.getValid(key) !== null) return false;
+    await this.set(key, value, ttlSeconds);
+    return true;
+  }
+
+  async del(...keys: string[]): Promise<void> {
+    for (const key of keys) {
+      this.strings.delete(key);
+      this.zsets.delete(key);
+      this.hashes.delete(key);
+    }
+  }
+
+  async exists(key: string): Promise<boolean> {
+    return this.getValid(key) !== null;
+  }
+
+  async ttl(key: string): Promise<number> {
+    const entry = this.getValid(key);
+    if (!entry) return -2;
+    if (entry.expiresAt === null) return -1;
+    return Math.max(0, Math.ceil((entry.expiresAt - Date.now()) / 1000));
+  }
+
+  async incrWithExpiry(
+    key: string,
+    windowSeconds: number
+  ): Promise<{ count: number; ttlSeconds: number }> {
+    const existing = this.getValid(key);
+    if (!existing) {
+      const expiresAt = Date.now() + windowSeconds * 1000;
+      this.strings.set(key, { value: '1', expiresAt });
+      return { count: 1, ttlSeconds: windowSeconds };
+    }
+    const next = Number(existing.value || '0') + 1;
+    existing.value = String(next);
+    const remaining =
+      existing.expiresAt !== null ? Math.max(1, Math.ceil((existing.expiresAt - Date.now()) / 1000)) : windowSeconds;
+    return { count: next, ttlSeconds: remaining };
+  }
+
+  async zadd(key: string, score: number, member: string): Promise<void> {
+    let z = this.zsets.get(key);
+    if (!z) {
+      z = new Map<string, number>();
+      this.zsets.set(key, z);
+    }
+    z.set(member, score);
+  }
+
+  async zrem(key: string, ...members: string[]): Promise<void> {
+    const z = this.zsets.get(key);
+    if (!z) return;
+    for (const m of members) z.delete(m);
+  }
+
+  async zrangeByScore(
+    key: string,
+    min: number | '-inf',
+    max: number | '+inf'
+  ): Promise<string[]> {
+    const z = this.zsets.get(key);
+    if (!z) return [];
+    const minNum = min === '-inf' ? Number.NEGATIVE_INFINITY : min;
+    const maxNum = max === '+inf' ? Number.POSITIVE_INFINITY : max;
+    return Array.from(z.entries())
+      .filter(([, score]) => score >= minNum && score <= maxNum)
+      .sort((a, b) => a[1] - b[1])
+      .map(([member]) => member);
+  }
+
+  async zrevrange(key: string, start: number, stop: number): Promise<string[]> {
+    const z = this.zsets.get(key);
+    if (!z) return [];
+    const sorted = Array.from(z.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([member]) => member);
+    const end = stop < 0 ? sorted.length + stop + 1 : stop + 1;
+    return sorted.slice(start, end);
+  }
+
+  async zcard(key: string): Promise<number> {
+    return this.zsets.get(key)?.size ?? 0;
+  }
+
+  async hset(key: string, field: string, value: string): Promise<void> {
+    let h = this.hashes.get(key);
+    if (!h) {
+      h = new Map<string, string>();
+      this.hashes.set(key, h);
+    }
+    h.set(field, value);
+  }
+
+  async hget(key: string, field: string): Promise<string | null> {
+    return this.hashes.get(key)?.get(field) ?? null;
+  }
+
+  async hdel(key: string, ...fields: string[]): Promise<void> {
+    const h = this.hashes.get(key);
+    if (!h) return;
+    for (const f of fields) h.delete(f);
+  }
+
+  async hmget(key: string, fields: string[]): Promise<(string | null)[]> {
+    const h = this.hashes.get(key);
+    return fields.map((f) => h?.get(f) ?? null);
+  }
+
+  async incrBy(key: string, delta: number): Promise<number> {
+    const cur = Number((await this.get(key)) || '0');
+    const next = Math.max(0, cur + Math.trunc(delta));
+    await this.set(key, String(next));
+    return next;
+  }
+
+  async atomicClaimCapsule(
+    key: string,
+    nowMs: number,
+    submittedProofHash: string | null,
+    maxFailedAttempts: number
+  ): Promise<AtomicClaimOutcome> {
+    const entry = this.getValid(key);
+    if (!entry) return { status: 'not_found' };
+    const rec = JSON.parse(entry.value) as CapsuleRecord;
+    if (rec.lifecycle.expiresAt <= nowMs) {
+      this.strings.delete(key);
+      return { status: 'expired' };
+    }
+    if (rec.lifecycle.remainingViews !== null && rec.lifecycle.remainingViews <= 0) {
+      this.strings.delete(key);
+      return { status: 'burned' };
+    }
+    if (rec.encryption.proofHash) {
+      if ((submittedProofHash || '') !== rec.encryption.proofHash) {
+        rec.failedAttempts = (rec.failedAttempts || 0) + 1;
+        if (rec.failedAttempts >= maxFailedAttempts) {
+          this.strings.delete(key);
+          return { status: 'locked_purged', record: rec };
+        }
+        entry.value = JSON.stringify(rec);
+        return {
+          status: 'invalid_proof',
+          failedAttempts: rec.failedAttempts,
+          remainingAttempts: maxFailedAttempts - rec.failedAttempts,
+        };
+      }
+    }
+    let burnedNow = false;
+    if (rec.lifecycle.remainingViews !== null) {
+      rec.lifecycle.remainingViews -= 1;
+      if (rec.lifecycle.remainingViews <= 0) {
+        burnedNow = true;
+        this.strings.delete(key);
+      } else {
+        entry.value = JSON.stringify(rec);
+      }
+    }
+    return { status: 'ok', record: rec, burnedNow };
+  }
+}
+
+// ============================================================================
+// Backblaze B2 / Generic S3-Compatible Blob Store (via aws4fetch)
+// ============================================================================
+function normalizeEndpoint(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function encodeObjectKey(objectKey: string): string {
+  return objectKey
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+}
+
+class S3BlobStore implements AirBridgeBlobStore {
+  readonly mode = 's3' as const;
+  private readonly aws: AwsClient;
+  private readonly endpoint: string;
+  private readonly bucket: string;
+
+  constructor(config: {
+    endpoint: string;
+    region: string;
+    bucket: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+  }) {
+    this.endpoint = normalizeEndpoint(config.endpoint);
+    this.bucket = config.bucket;
+    this.aws = new AwsClient({
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+      region: config.region,
+      service: 's3',
+    });
+  }
+
+  private buildObjectUrl(objectKey: string): URL {
+    return new URL(
+      `${this.endpoint}/${encodeURIComponent(this.bucket)}/${encodeObjectKey(objectKey)}`
+    );
+  }
+
+  async presignPut(
+    objectKey: string,
+    _sizeBytes: number,
+    _originBase: string,
+    expiresSeconds = 600
+  ): Promise<{ url: string; method: 'PUT'; headers: Record<string, string> }> {
+    const url = this.buildObjectUrl(objectKey);
+    url.searchParams.set('X-Amz-Expires', String(expiresSeconds));
+    const headers = { 'Content-Type': 'application/octet-stream' };
+    const signed = await this.aws.sign(
+      new Request(url.toString(), {
+        method: 'PUT',
+        headers,
+      }),
+      { aws: { signQuery: true } }
+    );
+    return {
+      url: signed.url,
+      method: 'PUT',
+      headers,
+    };
+  }
+
+  async presignGet(objectKey: string, _originBase: string, expiresSeconds = 120): Promise<string> {
+    const url = this.buildObjectUrl(objectKey);
+    url.searchParams.set('X-Amz-Expires', String(expiresSeconds));
+    const signed = await this.aws.sign(new Request(url.toString(), { method: 'GET' }), {
+      aws: { signQuery: true },
+    });
+    return signed.url;
+  }
+
+  async deleteObjects(objectKeys: string[]): Promise<void> {
+    if (objectKeys.length === 0) return;
+    await Promise.allSettled(
+      objectKeys.map(async (key) => {
+        const url = this.buildObjectUrl(key);
+        await this.aws.fetch(url.toString(), { method: 'DELETE' });
+      })
+    );
+  }
+}
+
+// ============================================================================
+// Local Dev In-Memory Blob Store (Zero-Config Vite Dev Mode)
+// ============================================================================
+class DevMemoryBlobStore implements AirBridgeBlobStore {
+  readonly mode = 'dev-memory' as const;
+  private blobs = new Map<string, { bytes: Uint8Array; contentType: string }>();
+
+  async presignPut(
+    objectKey: string,
+    _sizeBytes: number,
+    originBase: string
+  ): Promise<{ url: string; method: 'PUT'; headers: Record<string, string> }> {
+    const base = originBase.replace(/\/+$/, '');
+    return {
+      url: `${base}/api/airbridge/_dev_blob?key=${encodeURIComponent(objectKey)}`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+    };
+  }
+
+  async presignGet(objectKey: string, originBase: string): Promise<string> {
+    const base = originBase.replace(/\/+$/, '');
+    return `${base}/api/airbridge/_dev_blob?key=${encodeURIComponent(objectKey)}`;
+  }
+
+  async deleteObjects(objectKeys: string[]): Promise<void> {
+    for (const key of objectKeys) {
+      this.blobs.delete(key);
+    }
+  }
+
+  devPut(objectKey: string, bytes: Uint8Array, contentType: string): void {
+    this.blobs.set(objectKey, { bytes, contentType });
+  }
+
+  devGet(objectKey: string): { bytes: Uint8Array; contentType: string } | null {
+    return this.blobs.get(objectKey) ?? null;
+  }
+}
+
+// ============================================================================
+// Global Active Storage Accounting & 10 GB Free-Tier Guard
+// ============================================================================
+const STORAGE_ACTIVE_BYTES_KEY = 'ab:stats:active_bytes';
+const STORAGE_LEDGER_KEY = 'ab:storage:ledger';
+const PINNED_EXPIRY_SCORE = 9_999_999_999_999;
+
+export function getMaxStorageCapBytes(): number {
+  const envVal = Number(process.env.AIRBRIDGE_MAX_STORAGE_BYTES);
+  if (Number.isFinite(envVal) && envVal > 0) {
+    return Math.floor(envVal);
+  }
+  return AIRBRIDGE_LIMITS.DEFAULT_MAX_STORAGE_BYTES;
+}
+
+function makeLedgerMember(objectKey: string, sizeBytes: number): string {
+  return `${objectKey}::${Math.max(0, Math.trunc(sizeBytes))}`;
+}
+
+function parseLedgerMember(member: string): { objectKey: string; sizeBytes: number } | null {
+  const idx = member.lastIndexOf('::');
+  if (idx <= 0) return null;
+  const objectKey = member.slice(0, idx);
+  const sizeBytes = Number(member.slice(idx + 2));
+  if (!Number.isFinite(sizeBytes)) return null;
+  return { objectKey, sizeBytes };
+}
+
+export async function sweepExpiredBlobs(
+  kv: AirBridgeKvStore,
+  blobs: AirBridgeBlobStore,
+  nowMs = Date.now()
+): Promise<void> {
+  const expiredMembers = await kv.zrangeByScore(STORAGE_LEDGER_KEY, '-inf', nowMs);
+  if (expiredMembers.length === 0) return;
+
+  const keysToDelete: string[] = [];
+  let bytesFreed = 0;
+
+  for (const member of expiredMembers) {
+    const parsed = parseLedgerMember(member);
+    if (parsed) {
+      keysToDelete.push(parsed.objectKey);
+      bytesFreed += parsed.sizeBytes;
+    }
+  }
+
+  await kv.zrem(STORAGE_LEDGER_KEY, ...expiredMembers);
+  if (bytesFreed > 0) {
+    await kv.incrBy(STORAGE_ACTIVE_BYTES_KEY, -bytesFreed);
+  }
+  if (keysToDelete.length > 0) {
+    await blobs.deleteObjects(keysToDelete);
+  }
+}
+
+export async function getActiveStorageBytes(kv: AirBridgeKvStore): Promise<number> {
+  const raw = await kv.get(STORAGE_ACTIVE_BYTES_KEY);
+  return Math.max(0, Number(raw || '0') || 0);
+}
+
+export async function checkStorageCapacity(
+  kv: AirBridgeKvStore,
+  blobs: AirBridgeBlobStore,
+  incomingBytes: number
+): Promise<{ ok: boolean; activeBytes: number; capBytes: number }> {
+  await sweepExpiredBlobs(kv, blobs);
+  const activeBytes = await getActiveStorageBytes(kv);
+  const capBytes = getMaxStorageCapBytes();
+  return {
+    ok: activeBytes + incomingBytes <= capBytes,
+    activeBytes,
+    capBytes,
+  };
+}
+
+export async function registerBlobsInLedger(
+  kv: AirBridgeKvStore,
+  items: Array<{ objectKey: string; sizeBytes: number }>,
+  expiresAtMs: number | null
+): Promise<void> {
+  if (items.length === 0) return;
+  const score = expiresAtMs === null ? PINNED_EXPIRY_SCORE : expiresAtMs;
+  let totalAdded = 0;
+  for (const item of items) {
+    await kv.zadd(STORAGE_LEDGER_KEY, score, makeLedgerMember(item.objectKey, item.sizeBytes));
+    totalAdded += Math.max(0, Math.trunc(item.sizeBytes));
+  }
+  if (totalAdded > 0) {
+    await kv.incrBy(STORAGE_ACTIVE_BYTES_KEY, totalAdded);
+  }
+}
+
+export async function updateBlobsLedgerExpiry(
+  kv: AirBridgeKvStore,
+  items: Array<{ objectKey: string; sizeBytes: number }>,
+  expiresAtMs: number | null
+): Promise<void> {
+  if (items.length === 0) return;
+  const score = expiresAtMs === null ? PINNED_EXPIRY_SCORE : expiresAtMs;
+  for (const item of items) {
+    await kv.zadd(STORAGE_LEDGER_KEY, score, makeLedgerMember(item.objectKey, item.sizeBytes));
+  }
+}
+
+export async function releaseBlobsAndDelete(
+  kv: AirBridgeKvStore,
+  blobs: AirBridgeBlobStore,
+  items: Array<{ objectKey: string; sizeBytes: number }>
+): Promise<void> {
+  if (items.length === 0) return;
+  const members = items.map((i) => makeLedgerMember(i.objectKey, i.sizeBytes));
+  const totalBytes = items.reduce((sum, i) => sum + Math.max(0, Math.trunc(i.sizeBytes)), 0);
+  await kv.zrem(STORAGE_LEDGER_KEY, ...members);
+  if (totalBytes > 0) {
+    await kv.incrBy(STORAGE_ACTIVE_BYTES_KEY, -totalBytes);
+  }
+  await blobs.deleteObjects(items.map((i) => i.objectKey));
+}
+
+// ============================================================================
+// Singleton Runtime Provider
+// ============================================================================
+let cachedMemoryKv: MemoryKvStore | null = null;
+let cachedDevBlobs: DevMemoryBlobStore | null = null;
+
+export function getAirBridgeStores(): { kv: AirBridgeKvStore; blobs: AirBridgeBlobStore } {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+
+  const kv: AirBridgeKvStore =
+    upstashUrl && upstashToken
+      ? new UpstashKvStore(upstashUrl, upstashToken)
+      : (cachedMemoryKv ??= new MemoryKvStore());
+
+  const s3Endpoint = process.env.S3_ENDPOINT?.trim();
+  const s3Region = process.env.S3_REGION?.trim();
+  const s3Bucket = process.env.S3_BUCKET?.trim();
+  const s3KeyId = process.env.S3_ACCESS_KEY_ID?.trim();
+  const s3Secret = process.env.S3_SECRET_ACCESS_KEY?.trim();
+
+  const blobs: AirBridgeBlobStore =
+    s3Endpoint && s3Region && s3Bucket && s3KeyId && s3Secret
+      ? new S3BlobStore({
+          endpoint: s3Endpoint,
+          region: s3Region,
+          bucket: s3Bucket,
+          accessKeyId: s3KeyId,
+          secretAccessKey: s3Secret,
+        })
+      : (cachedDevBlobs ??= new DevMemoryBlobStore());
+
+  return { kv, blobs };
+}
