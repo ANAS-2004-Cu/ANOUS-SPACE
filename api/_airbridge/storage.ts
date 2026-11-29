@@ -1,7 +1,19 @@
 import { AwsClient } from 'aws4fetch';
-import { AIRBRIDGE_LIMITS, CapsuleRecord } from './types';
+import { AIRBRIDGE_LIMITS, type CapsuleRecord } from './types.js';
 
 declare const process: { env: Record<string, string | undefined> };
+
+function cleanEnv(raw: string | undefined): string {
+  if (!raw) return '';
+  let val = raw.trim();
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'"))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return val;
+}
 
 export type AtomicClaimOutcome =
   | { status: 'not_found' }
@@ -127,22 +139,31 @@ class UpstashKvStore implements AirBridgeKvStore {
   private readonly token: string;
 
   constructor(url: string, token: string) {
-    this.baseUrl = url.replace(/\/+$/, '');
-    this.token = token;
+    const cleaned = url.trim().replace(/\/+$/, '');
+    this.baseUrl = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+    this.token = token.trim();
   }
 
   private async cmd<T = unknown>(args: (string | number)[]): Promise<T> {
-    const res = await fetch(this.baseUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(args),
-    });
+    let res: Response;
+    try {
+      res = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(args),
+      });
+    } catch (err) {
+      throw new Error(
+        `Upstash Redis connection failed: ${err instanceof Error ? err.message : 'network error'}`
+      );
+    }
+
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw new Error(`Upstash Redis error (${res.status}): ${text.slice(0, 200)}`);
+      throw new Error(`Upstash Redis HTTP ${res.status}: ${text.slice(0, 200)}`);
     }
     const data = (await res.json()) as { result?: T; error?: string };
     if (data.error) {
@@ -200,7 +221,13 @@ class UpstashKvStore implements AirBridgeKvStore {
       local t = redis.call('TTL', KEYS[1])
       return { c, t }
     `;
-    const res = await this.cmd<[number, number]>(['EVAL', lua, 1, key, Math.ceil(windowSeconds)]);
+    const res = await this.cmd<[number, number]>([
+      'EVAL',
+      lua,
+      '1',
+      key,
+      String(Math.ceil(windowSeconds)),
+    ]);
     return {
       count: Number(res?.[0] ?? 1),
       ttlSeconds: Number(res?.[1] ?? windowSeconds),
@@ -208,7 +235,7 @@ class UpstashKvStore implements AirBridgeKvStore {
   }
 
   async zadd(key: string, score: number, member: string): Promise<void> {
-    await this.cmd(['ZADD', key, score, member]);
+    await this.cmd(['ZADD', key, String(score), member]);
   }
 
   async zrem(key: string, ...members: string[]): Promise<void> {
@@ -264,7 +291,7 @@ class UpstashKvStore implements AirBridgeKvStore {
       end
       return nextVal
     `;
-    const res = await this.cmd<number>(['EVAL', lua, 1, key, Math.trunc(delta)]);
+    const res = await this.cmd<number>(['EVAL', lua, '1', key, String(Math.trunc(delta))]);
     return Number(res ?? 0);
   }
 
@@ -277,13 +304,20 @@ class UpstashKvStore implements AirBridgeKvStore {
     const raw = await this.cmd<string>([
       'EVAL',
       CLAIM_CAPSULE_LUA,
-      1,
+      '1',
       key,
-      nowMs,
+      String(nowMs),
       submittedProofHash || '',
-      maxFailedAttempts,
+      String(maxFailedAttempts),
     ]);
-    return JSON.parse(raw) as AtomicClaimOutcome;
+    const outcome = JSON.parse(raw) as AtomicClaimOutcome;
+    // Lua cjson encodes an empty array [] as an empty object {}; normalize back to []
+    if ((outcome.status === 'ok' || outcome.status === 'locked_purged') && outcome.record) {
+      if (!Array.isArray(outcome.record.blobs)) {
+        outcome.record.blobs = [];
+      }
+    }
+    return outcome;
   }
 }
 
@@ -738,19 +772,19 @@ let cachedMemoryKv: MemoryKvStore | null = null;
 let cachedDevBlobs: DevMemoryBlobStore | null = null;
 
 export function getAirBridgeStores(): { kv: AirBridgeKvStore; blobs: AirBridgeBlobStore } {
-  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const upstashUrl = cleanEnv(process.env.UPSTASH_REDIS_REST_URL);
+  const upstashToken = cleanEnv(process.env.UPSTASH_REDIS_REST_TOKEN);
 
   const kv: AirBridgeKvStore =
     upstashUrl && upstashToken
       ? new UpstashKvStore(upstashUrl, upstashToken)
       : (cachedMemoryKv ??= new MemoryKvStore());
 
-  const s3Endpoint = process.env.S3_ENDPOINT?.trim();
-  const s3Region = process.env.S3_REGION?.trim();
-  const s3Bucket = process.env.S3_BUCKET?.trim();
-  const s3KeyId = process.env.S3_ACCESS_KEY_ID?.trim();
-  const s3Secret = process.env.S3_SECRET_ACCESS_KEY?.trim();
+  const s3Endpoint = cleanEnv(process.env.S3_ENDPOINT);
+  const s3Region = cleanEnv(process.env.S3_REGION);
+  const s3Bucket = cleanEnv(process.env.S3_BUCKET);
+  const s3KeyId = cleanEnv(process.env.S3_ACCESS_KEY_ID);
+  const s3Secret = cleanEnv(process.env.S3_SECRET_ACCESS_KEY);
 
   const blobs: AirBridgeBlobStore =
     s3Endpoint && s3Region && s3Bucket && s3KeyId && s3Secret

@@ -7,11 +7,11 @@ import {
   randomTokenHex,
   sha256Hex,
   timingSafeEqual,
-} from './cryptoServer';
-import { checkRateLimit } from './rateLimit';
+} from './cryptoServer.js';
+import { checkRateLimit } from './rateLimit.js';
 import {
-  AirBridgeBlobStore,
-  AirBridgeKvStore,
+  type AirBridgeBlobStore,
+  type AirBridgeKvStore,
   checkStorageCapacity,
   getActiveStorageBytes,
   getAirBridgeStores,
@@ -19,23 +19,23 @@ import {
   registerBlobsInLedger,
   releaseBlobsAndDelete,
   updateBlobsLedgerExpiry,
-} from './storage';
+} from './storage.js';
 import {
   AIRBRIDGE_LIMITS,
-  AirBridgeHttpRequest,
-  AirBridgeHttpResponse,
-  CapsuleBlobRef,
-  CapsuleRecord,
-  CapsuleSummary,
-  EncryptedEnvelope,
-  EncryptionMode,
-  PairingTicketRecord,
-  RetrievalLimit,
-  StreamItemRecord,
-  StreamMetaRecord,
+  type AirBridgeHttpRequest,
+  type AirBridgeHttpResponse,
+  type CapsuleBlobRef,
+  type CapsuleRecord,
+  type CapsuleSummary,
+  type EncryptedEnvelope,
+  type EncryptionMode,
+  type PairingTicketRecord,
+  type RetrievalLimit,
+  type StreamItemRecord,
+  type StreamMetaRecord,
   TTL_PRESET_SECONDS,
-  TtlPreset,
-} from './types';
+  type TtlPreset,
+} from './types.js';
 
 function jsonResponse(
   status: number,
@@ -1230,10 +1230,20 @@ export async function handleAirBridgeRequest(
       }
     }
 
-    return jsonResponse(404, { error: `Unknown AirBridge endpoint: ${method} ${route}` });
+    return jsonResponse(404, {
+      error: `Unknown AirBridge endpoint: ${method} ${route}`,
+      code: 'AIRBRIDGE_NOT_FOUND',
+    });
   } catch (err) {
+    console.error('[AirBridge Handler Error]', {
+      method,
+      route,
+      message: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined,
+    });
     return jsonResponse(500, {
       error: err instanceof Error ? err.message : 'Unexpected AirBridge server error.',
+      code: 'AIRBRIDGE_HANDLER_ERROR',
     });
   }
 }

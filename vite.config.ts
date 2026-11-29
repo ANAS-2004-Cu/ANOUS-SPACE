@@ -1,6 +1,6 @@
 import { defineConfig, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
-import { handleAirBridgeRequest } from './api/_airbridge/handler';
+import { handleAirBridgeRequest } from './api/_airbridge/handler.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

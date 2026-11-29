@@ -49,9 +49,12 @@ async function apiJson<T>(
   }
 
   if (!res.ok) {
+    const code = typeof parsed.code === 'string' ? parsed.code : '';
     const msg =
       typeof parsed.error === 'string'
-        ? parsed.error
+        ? code
+          ? `${parsed.error} (${code})`
+          : parsed.error
         : `Request failed with status ${res.status}`;
     throw new AirBridgeApiError(msg, res.status, parsed);
   }
