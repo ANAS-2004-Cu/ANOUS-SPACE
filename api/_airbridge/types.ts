@@ -1,5 +1,6 @@
 export const AIRBRIDGE_LIMITS = {
   MAX_BUNDLE_BYTES: 200 * 1024 * 1024, // 200 MB
+  MAX_RELAY_BYTES: 4 * 1024 * 1024, // 4 MB safe ceiling under Vercel 4.5 MB serverless body limit
   MAX_FILES_PER_BUNDLE: 25,
   MAX_INLINE_PAYLOAD_BYTES: 350 * 1024, // 350 KB JSON envelope in Redis
   MAX_STREAM_ITEMS: 150,

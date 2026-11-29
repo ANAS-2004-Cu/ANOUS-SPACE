@@ -31,7 +31,13 @@ Omnidirectional, zero-friction transfer and end-to-end encrypted sync bridge bui
 
 - **Single Serverless Entrypoint:** `api/airbridge.ts` (delegating to `api/_airbridge/*`) handles all `/api/airbridge/*` routes via `vercel.json` rewrites, keeping Vercel function usage within Hobby limits.
 - **Upstash Redis (REST):** Capsule metadata, atomic Lua view-burn & brute-force lockout, IP rate limiting, pairing tickets, Private Stream indexes, and a drift-free global active-storage ledger guarding Backblaze B2's 10 GB free tier.
-- **Backblaze B2 (S3-Compatible via `aws4fetch`):** Direct browser-to-object presigned `PUT` / `GET` transfers completely bypassing Vercel's 4.5 MB serverless body limit.
+- **Backblaze B2 (S3-Compatible via `aws4fetch`):** Direct browser-to-object presigned `PUT` / `GET` transfers completely bypassing Vercel's 4.5 MB serverless body limit, with automatic idempotent `PutBucketCors` setup and a transparent server-relay fallback (`POST /api/airbridge/blobs/relay`) for files `<= 4 MB` if `s3_put` CORS is not yet configured.
+- **One-Command Backblaze B2 CORS Setup (for direct uploads > 4 MB up to 200 MB):**
+  Backblaze B2's web dashboard CORS preset omits `s3_put`. Run the included zero-dependency helper once with a key that has `writeBuckets` permission (e.g. your Master Application Key) to enable `s3_get`, `s3_put`, `s3_head`, and `s3_delete`:
+  ```bash
+  npm run airbridge:cors -- --key-id=<KEY_ID> --app-key=<APP_KEY> --bucket=<BUCKET_NAME>
+  ```
+  *(Or omit the flags if `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_BUCKET` are already set in `.env.local`.)*
 - **Local Dev Fallback:** Automatically uses in-memory KV + dev blob endpoints inside `vite.config.ts` when cloud environment variables are omitted.
 
 ---

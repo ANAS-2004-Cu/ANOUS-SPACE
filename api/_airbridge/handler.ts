@@ -1,4 +1,5 @@
 import {
+  createRelayToken,
   deriveCapsuleStorageKey,
   generateSixDigitCode,
   generateUnambiguousCode,
@@ -7,6 +8,7 @@ import {
   randomTokenHex,
   sha256Hex,
   timingSafeEqual,
+  verifyRelayToken,
 } from './cryptoServer.js';
 import { checkRateLimit } from './rateLimit.js';
 import {
@@ -314,6 +316,43 @@ export async function handleAirBridgeRequest(
     }
 
     // ------------------------------------------------------------------------
+    // Server-Side Blob Relay Fallback (<= 4 MB when browser S3 PUT hits CORS)
+    // ------------------------------------------------------------------------
+    if (route === '/blobs/relay' && method === 'POST') {
+      const rl = await checkRateLimit(kv, 'blob_relay', req.clientIp, 40, 600);
+      if (!rl.allowed) {
+        return jsonResponse(
+          429,
+          { error: 'Relay upload rate limit reached. Please retry shortly.' },
+          { 'Retry-After': String(rl.retryAfterSeconds) }
+        );
+      }
+
+      const relayToken = getHeader(req, 'x-relay-token');
+      if (!relayToken) {
+        return jsonResponse(401, { error: 'Missing relay upload token.' });
+      }
+      const verified = await verifyRelayToken(relayToken);
+      if (!verified.ok) {
+        return jsonResponse(403, { error: verified.error });
+      }
+
+      const bytes = req.bodyBytes ?? new TextEncoder().encode(req.bodyText || '');
+      if (bytes.byteLength > AIRBRIDGE_LIMITS.MAX_RELAY_BYTES) {
+        return jsonResponse(413, {
+          error:
+            'File exceeds the 4 MB serverless relay limit. Configure s3_put CORS on Backblaze B2 via `npm run airbridge:cors`.',
+        });
+      }
+      if (bytes.byteLength > verified.maxBytes + 64) {
+        return jsonResponse(400, { error: 'Uploaded payload exceeds presigned file size.' });
+      }
+
+      await blobs.putObject(verified.objectKey, bytes, 'application/octet-stream');
+      return jsonResponse(200, { ok: true, size: bytes.byteLength, relayed: true });
+    }
+
+    // ------------------------------------------------------------------------
     // Quick Capsule: Presign Direct-to-Object File Uploads
     // ------------------------------------------------------------------------
     if (route === '/capsules/presign' && method === 'POST') {
@@ -357,6 +396,8 @@ export async function handleAirBridgeRequest(
         });
       }
 
+      await blobs.ensureBucketCors(kv);
+
       const batchId = randomTokenHex(12);
       const uploads = await Promise.all(
         body.files.map(async (f, index) => {
@@ -367,10 +408,15 @@ export async function handleAirBridgeRequest(
           const objectKey = `cap/${batchId}/${blobId}`;
           const sizeBytes = Math.trunc(Number(f.sizeBytes || 0));
           const presigned = await blobs.presignPut(objectKey, sizeBytes, req.originBase, 600);
+          const relayToken =
+            sizeBytes <= AIRBRIDGE_LIMITS.MAX_RELAY_BYTES
+              ? await createRelayToken(objectKey, sizeBytes, 600)
+              : undefined;
           return {
             blobId,
             objectKey,
             sizeBytes,
+            relayToken,
             ...presigned,
           };
         })
@@ -854,6 +900,8 @@ export async function handleAirBridgeRequest(
           });
         }
 
+        await blobs.ensureBucketCors(kv);
+
         const batchId = randomTokenHex(10);
         const uploads = await Promise.all(
           body.files.map(async (f, index) => {
@@ -864,7 +912,11 @@ export async function handleAirBridgeRequest(
             const objectKey = `str/${streamId}/${batchId}/${blobId}`;
             const sizeBytes = Math.trunc(Number(f.sizeBytes || 0));
             const presigned = await blobs.presignPut(objectKey, sizeBytes, req.originBase, 600);
-            return { blobId, objectKey, sizeBytes, ...presigned };
+            const relayToken =
+              sizeBytes <= AIRBRIDGE_LIMITS.MAX_RELAY_BYTES
+                ? await createRelayToken(objectKey, sizeBytes, 600)
+                : undefined;
+            return { blobId, objectKey, sizeBytes, relayToken, ...presigned };
           })
         );
 

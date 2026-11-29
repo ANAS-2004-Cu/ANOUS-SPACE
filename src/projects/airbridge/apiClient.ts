@@ -62,25 +62,37 @@ async function apiJson<T>(
   return parsed as T;
 }
 
+const MAX_RELAY_BYTES = 4 * 1024 * 1024;
+
 export interface PresignedUploadTarget {
   blobId: string;
   objectKey: string;
   sizeBytes: number;
+  relayToken?: string;
   url: string;
   method: 'PUT';
   headers: Record<string, string>;
 }
 
-export function uploadBlobDirect(
-  target: PresignedUploadTarget,
-  data: Uint8Array | Blob,
+function toOctetBlob(data: Uint8Array | Blob): Blob {
+  if (data instanceof Blob) return data;
+  const copy = new Uint8Array(data.byteLength);
+  copy.set(data);
+  return new Blob([copy.buffer], { type: 'application/octet-stream' });
+}
+
+function sendXhrBinary(
+  method: 'PUT' | 'POST',
+  url: string,
+  headers: Record<string, string>,
+  body: Blob,
   onProgress?: (loaded: number, total: number) => void
-): Promise<void> {
+): Promise<{ status: number; responseText: string }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open(target.method, target.url, true);
+    xhr.open(method, url, true);
 
-    for (const [k, v] of Object.entries(target.headers || {})) {
+    for (const [k, v] of Object.entries(headers)) {
       xhr.setRequestHeader(k, v);
     }
 
@@ -91,31 +103,73 @@ export function uploadBlobDirect(
     };
 
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-      } else {
-        reject(new Error(`Storage upload failed (${xhr.status}).`));
-      }
+      resolve({ status: xhr.status, responseText: xhr.responseText || '' });
     };
 
     xhr.onerror = () => {
-      reject(
-        new Error(
-          'Direct file upload failed. Check network connection or object storage CORS settings.'
-        )
-      );
+      reject(new TypeError('XHR_NETWORK_OR_CORS_ERROR'));
     };
 
-    let body: Blob;
-    if (data instanceof Blob) {
-      body = data;
-    } else {
-      const copy = new Uint8Array(data.byteLength);
-      copy.set(data);
-      body = new Blob([copy.buffer], { type: 'application/octet-stream' });
-    }
     xhr.send(body);
   });
+}
+
+export async function uploadBlobDirect(
+  target: PresignedUploadTarget,
+  data: Uint8Array | Blob,
+  onProgress?: (loaded: number, total: number) => void
+): Promise<void> {
+  const body = toOctetBlob(data);
+
+  try {
+    const directRes = await sendXhrBinary(
+      target.method,
+      target.url,
+      target.headers || {},
+      body,
+      onProgress
+    );
+    if (directRes.status >= 200 && directRes.status < 300) {
+      return;
+    }
+    throw new Error(`Storage upload failed (HTTP ${directRes.status}).`);
+  } catch (err) {
+    const isNetworkOrCors = err instanceof TypeError && err.message === 'XHR_NETWORK_OR_CORS_ERROR';
+    if (!isNetworkOrCors) {
+      throw err;
+    }
+
+    // Automatic server-side relay fallback for blobs <= 4 MB (bypasses browser B2 CORS)
+    if (target.relayToken && body.size <= MAX_RELAY_BYTES) {
+      const relayRes = await sendXhrBinary(
+        'POST',
+        '/api/airbridge/blobs/relay',
+        {
+          'Content-Type': 'application/octet-stream',
+          'X-Relay-Token': target.relayToken,
+        },
+        body,
+        onProgress
+      );
+      if (relayRes.status >= 200 && relayRes.status < 300) {
+        return;
+      }
+      let msg = `Server relay upload failed (HTTP ${relayRes.status}).`;
+      try {
+        const parsed = JSON.parse(relayRes.responseText) as { error?: string };
+        if (parsed.error) msg = parsed.error;
+      } catch {
+        // keep default message
+      }
+      throw new Error(msg);
+    }
+
+    throw new Error(
+      body.size > MAX_RELAY_BYTES
+        ? 'Direct upload blocked by Backblaze B2 CORS for files over 4 MB. Enable s3_put CORS on your bucket by running: npm run airbridge:cors'
+        : 'Direct file upload failed due to network or Backblaze B2 CORS settings. Run `npm run airbridge:cors` to enable s3_put.'
+    );
+  }
 }
 
 export async function downloadBlobBytes(

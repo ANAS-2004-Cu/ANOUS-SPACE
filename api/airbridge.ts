@@ -149,21 +149,27 @@ function readUnreadStream(req: ApiRequest): Promise<Uint8Array> {
   });
 }
 
-async function resolveBody(req: ApiRequest): Promise<{ bodyText: string; bodyBytes?: Uint8Array }> {
+async function resolveBody(
+  req: ApiRequest,
+  isBinary: boolean
+): Promise<{ bodyText: string; bodyBytes?: Uint8Array }> {
   const method = (req.method || 'GET').toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
     return { bodyText: '' };
   }
 
-  if (typeof req.body === 'string') {
-    return { bodyText: req.body };
-  }
-
   if (req.body instanceof Uint8Array || (Buffer && Buffer.isBuffer(req.body))) {
     const bytes = req.body instanceof Uint8Array ? req.body : new Uint8Array(req.body);
     return {
-      bodyText: new TextDecoder().decode(bytes),
+      bodyText: isBinary ? '' : new TextDecoder().decode(bytes),
       bodyBytes: bytes,
+    };
+  }
+
+  if (typeof req.body === 'string') {
+    return {
+      bodyText: req.body,
+      bodyBytes: isBinary ? new TextEncoder().encode(req.body) : undefined,
     };
   }
 
@@ -176,7 +182,7 @@ async function resolveBody(req: ApiRequest): Promise<{ bodyText: string; bodyByt
     const bytes = await readUnreadStream(req);
     if (bytes.byteLength > 0) {
       return {
-        bodyText: new TextDecoder().decode(bytes),
+        bodyText: isBinary ? '' : new TextDecoder().decode(bytes),
         bodyBytes: bytes,
       };
     }
@@ -190,7 +196,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Content-Type, X-Revoke-Token, X-Stream-Auth, X-Pair-Initiator-Token'
+    'Content-Type, X-Revoke-Token, X-Stream-Auth, X-Pair-Initiator-Token, X-Relay-Token'
   );
 
   if (req.method === 'OPTIONS') {
@@ -209,7 +215,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     }
 
-    const { bodyText, bodyBytes } = await resolveBody(req);
+    const isBinary =
+      route === '/blobs/relay' ||
+      route === '/_dev_blob' ||
+      (flatHeaders['content-type'] || '').startsWith('application/octet-stream');
+    const { bodyText, bodyBytes } = await resolveBody(req, isBinary);
 
     const result = await handleAirBridgeRequest({
       method: req.method || 'GET',

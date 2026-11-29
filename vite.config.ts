@@ -351,7 +351,10 @@ export default defineConfig({
             }
           }
 
-          const isBinaryUpload = route === '/_dev_blob' && (req.method || 'GET').toUpperCase() === 'PUT';
+          const reqMethod = (req.method || 'GET').toUpperCase();
+          const isBinaryUpload =
+            (route === '/_dev_blob' && reqMethod === 'PUT') ||
+            (route === '/blobs/relay' && reqMethod === 'POST');
           const bodyBytes = isBinaryUpload ? await readRequestBytes(req) : undefined;
           const bodyText = isBinaryUpload ? '' : await readRequestBody(req);
 
