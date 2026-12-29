@@ -1,4 +1,4 @@
-import type { AirBridgeKvStore } from './storage.js';
+import type { AirBridgeKvStore } from './storage/index.js';
 
 export interface RateLimitResult {
   allowed: boolean;

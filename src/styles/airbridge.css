@@ -823,3 +823,32 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* QR: inline on receipts and in device pairing */
+.ab-pair-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.ab-receipt__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.ab-qr-modal__frame.ab-qr--sm {
+  padding: 4px;
+}
+
+.ab-qr-modal__frame.ab-qr--sm svg {
+  width: 104px;
+  height: 104px;
+}
