@@ -14,6 +14,7 @@ import { Badge, BadgeTone } from '../../../shared/ui/Badge';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { EmailSummary } from '../types';
 import { MessageRow } from './MessageRow';
+import { tr } from '../../../shared/i18n';
 
 export interface InboxViewProps {
   providerLabel: string;
@@ -56,7 +57,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
   autoRefreshSeconds = 10,
   sessionError = false,
   creatingNew = false,
-  emptyDescription = 'Incoming messages for this disposable address will appear here automatically when auto-refresh is on.',
+  emptyDescription = tr('Incoming messages for this disposable address will appear here automatically when auto-refresh is on.', 'ستظهر الرسائل الواردة لهذا العنوان هنا تلقائيًا عند تفعيل التحديث التلقائي.'),
   onBack,
   onCopyAddress,
   onToggleAutoRefresh,
@@ -81,10 +82,10 @@ export const InboxView: React.FC<InboxViewProps> = ({
               variant="secondary"
               size="sm"
               onClick={onBack}
-              aria-label="Back to Providers"
+              aria-label={tr('Back to Providers', 'العودة للمزودين')}
             >
-              <FiArrowLeft size={13} />
-              <span>Providers</span>
+              <FiArrowLeft size={13} className="flip-rtl" />
+              <span>{tr('Providers', 'المزودون')}</span>
             </Button>
 
             <Badge tone="slate" pill>
@@ -97,7 +98,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
               </Badge>
             ))}
 
-            {sessionError && <Badge tone="danger">Session Expired</Badge>}
+            {sessionError && <Badge tone="danger">{tr('Session Expired', 'انتهت الجلسة')}</Badge>}
           </div>
 
           <div className="ui-row ui-row--wrap">
@@ -109,12 +110,12 @@ export const InboxView: React.FC<InboxViewProps> = ({
               aria-pressed={autoRefresh}
               title={
                 autoRefresh
-                  ? `Pause ${autoRefreshSeconds}s auto-refresh`
-                  : `Enable ${autoRefreshSeconds}s auto-refresh`
+                  ? tr(`Pause ${autoRefreshSeconds}s auto-refresh`, `إيقاف التحديث كل ${autoRefreshSeconds} ث`)
+                  : tr(`Enable ${autoRefreshSeconds}s auto-refresh`, `تفعيل التحديث كل ${autoRefreshSeconds} ث`)
               }
             >
               <FiClock size={12} />
-              <span>{autoRefresh ? `Auto ${autoRefreshSeconds}s: ON` : 'Auto: OFF'}</span>
+              <span>{autoRefresh ? tr(`Auto ${autoRefreshSeconds}s: ON`, `تلقائي ${autoRefreshSeconds}ث: يعمل`) : tr('Auto: OFF', 'تلقائي: متوقف')}</span>
             </button>
 
             <Button
@@ -122,10 +123,10 @@ export const InboxView: React.FC<InboxViewProps> = ({
               size="sm"
               onClick={onRefresh}
               disabled={refreshing || creatingNew}
-              aria-label="Refresh Inbox"
+              aria-label={tr('Refresh Inbox', 'تحديث الصندوق')}
             >
               <FiRefreshCw size={13} className={refreshing ? 'icon-spin' : undefined} />
-              <span>Refresh</span>
+              <span>{tr('Refresh', 'تحديث')}</span>
             </Button>
 
             {onNewAddress && (
@@ -134,10 +135,10 @@ export const InboxView: React.FC<InboxViewProps> = ({
                 size="sm"
                 onClick={onNewAddress}
                 loading={creatingNew}
-                aria-label="Generate New Address"
+                aria-label={tr('Generate New Address', 'إنشاء عنوان جديد')}
               >
                 <FiPlus size={13} />
-                <span>New Address</span>
+                <span>{tr('New Address', 'عنوان جديد')}</span>
               </Button>
             )}
           </div>
@@ -160,14 +161,14 @@ export const InboxView: React.FC<InboxViewProps> = ({
                 <label
                   className="scrambled-toggle"
                   data-enabled={scrambledEnabled}
-                  title="Display and copy the scrambled alias while keeping the same inbox session"
+                  title={tr('Display and copy the scrambled alias while keeping the same inbox session', 'عرض ونسخ العنوان المموّه مع الاحتفاظ بنفس الصندوق')}
                 >
                   <input
                     type="checkbox"
                     checked={scrambledEnabled}
                     onChange={(e) => onToggleScrambled(e.target.checked)}
                   />
-                  <span>Scrambled Address</span>
+                  <span>{tr('Scrambled Address', 'عنوان مموّه')}</span>
                 </label>
               )}
 
@@ -175,10 +176,10 @@ export const InboxView: React.FC<InboxViewProps> = ({
                 variant="secondary"
                 size="sm"
                 onClick={() => onCopyAddress(address)}
-                title="Copy Email Address"
+                title={tr('Copy Email Address', 'نسخ عنوان البريد')}
               >
                 <FiCopy size={13} />
-                <span>Copy</span>
+                <span>{tr('Copy', 'نسخ')}</span>
               </Button>
             </div>
           </Surface>
@@ -193,7 +194,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
           className="inbox-session-error-btn animate-enter"
         >
           <FiAlertTriangle size={15} strokeWidth={1.6} className="inbox-error-icon" />
-          <span>Session expired or unreachable. Click here to create a fresh session.</span>
+          <span>{tr('Session expired or unreachable. Click here to create a fresh session.', 'الجلسة انتهت أو غير متاحة. اضغط هنا لإنشاء جلسة جديدة.')}</span>
         </button>
       )}
 
@@ -202,23 +203,21 @@ export const InboxView: React.FC<InboxViewProps> = ({
         <Surface accent="slate" padded={false}>
           <div className="inbox-loading-well">
             <div className="spinner" />
-            <span className="ui-section-subtitle">Loading messages...</span>
+            <span className="ui-section-subtitle">{tr('Loading messages...', 'جارٍ تحميل الرسائل...')}</span>
           </div>
         </Surface>
       ) : emails.length === 0 ? (
         <EmptyState
           icon={<FiInbox size={20} strokeWidth={1.6} />}
-          title={sessionError ? 'Session Unavailable' : 'Inbox is ready and listening'}
+          title={sessionError ? tr('Session Unavailable', 'الجلسة غير متاحة') : tr('Inbox is ready and listening', 'الصندوق جاهز وفي الانتظار')}
           description={
             sessionError
-              ? 'Your temporary session may have expired. Create a new address or return to providers.'
+              ? tr('Your temporary session may have expired. Create a new address or return to providers.', 'قد تكون جلستك المؤقتة انتهت. أنشئ عنوانًا جديدًا أو عد للمزودين.')
               : emptyDescription
           }
           action={
             sessionError && onResetSession ? (
-              <Button variant="primary" size="sm" onClick={onResetSession}>
-                Create Fresh Session
-              </Button>
+              <Button variant="primary" size="sm" onClick={onResetSession}>{tr('Create Fresh Session', 'إنشاء جلسة جديدة')}</Button>
             ) : undefined
           }
         />

@@ -16,6 +16,7 @@ import { Button } from '../../shared/ui/Button';
 import { Input } from '../../shared/ui/Input';
 import { Badge } from '../../shared/ui/Badge';
 import { PRESET_EXTENSIONS, useScratchpad } from './useScratchpad';
+import { tr } from '../../shared/i18n';
 
 export interface ScratchpadPageProps {
   onOpenCommandPalette: () => void;
@@ -58,20 +59,18 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
   return (
     <WorkspaceLayout
       onOpenCommandPalette={onOpenCommandPalette}
-      subtitle="Scratchpad"
+      subtitle={tr('Scratchpad', 'المفكرة')}
       accent="slate"
       width="wide"
     >
       <ToolBanner
         toolId="scratchpad"
         accent="slate"
-        eyebrow="Text & Code Utility"
-        title="Quick Scratchpad & File Maker"
-        description="Persistent text and code scratchpad with JSON formatting, file import, and multi-extension export."
+        eyebrow={tr('Text & Code Utility', 'أداة نصوص وأكواد')}
+        title={tr('Quick Scratchpad & File Maker', 'مفكرة سريعة وصانع ملفات')}
+        description={tr('Persistent text and code scratchpad with JSON formatting, file import, and multi-extension export.', 'مفكرة دائمة للنصوص والأكواد مع تنسيق JSON واستيراد الملفات والتصدير بامتدادات متعددة.')}
         actions={
-          <Badge tone="slate" pill>
-            Auto-Saved Locally
-          </Badge>
+          <Badge tone="slate" pill>{tr('Auto-Saved Locally', 'حفظ تلقائي على جهازك')}</Badge>
         }
       />
 
@@ -99,7 +98,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
               <FiFileText size={12} />
               <span>{resolvedFullFilename}</span>
             </Badge>
-            <span className="mono ui-meta-label hide-on-mobile">Drag &amp; drop supported</span>
+            <span className="mono ui-meta-label hide-on-mobile">{tr('Drag & drop supported', 'يمكنك السحب والإفلات')}</span>
           </div>
 
           <div className="ui-row ui-row--wrap">
@@ -111,7 +110,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
               onClick={() => fileInputRef.current?.click()}
             >
               <FiUpload size={13} strokeWidth={1.6} />
-              <span>Import File</span>
+              <span>{tr('Import File', 'استيراد ملف')}</span>
             </Button>
 
             <Button
@@ -122,7 +121,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
               disabled={!content}
             >
               <FiCopy size={13} strokeWidth={1.6} />
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              <span>{copied ? tr('Copied', 'تم النسخ') : tr('Copy', 'نسخ')}</span>
             </Button>
 
             <Button
@@ -133,7 +132,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
               disabled={!content}
             >
               <FiTrash2 size={13} strokeWidth={1.6} />
-              <span>{confirmClear ? 'Confirm Clear?' : 'Clear'}</span>
+              <span>{confirmClear ? tr('Confirm Clear?', 'تأكيد المسح؟') : tr('Clear', 'مسح')}</span>
             </Button>
           </div>
         </div>
@@ -144,7 +143,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
             <div className="ui-row ui-row--md ui-row--wrap">
               <span className="mono editor-json-bar__label">
                 <FiCode size={13} strokeWidth={1.6} />
-                <span>JSON Tools</span>
+                <span>{tr('JSON Tools', 'أدوات JSON')}</span>
               </span>
 
               {jsonStatus && (
@@ -160,15 +159,9 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
             </div>
 
             <div className="ui-row ui-row--sm">
-              <Button type="button" variant="secondary" size="sm" onClick={handleFormatJson}>
-                Format
-              </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={handleMinifyJson}>
-                Minify
-              </Button>
-              <Button type="button" variant="primary" size="sm" onClick={handleValidateJson}>
-                Validate JSON
-              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={handleFormatJson}>{tr('Format', 'تنسيق')}</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={handleMinifyJson}>{tr('Minify', 'تصغير')}</Button>
+              <Button type="button" variant="primary" size="sm" onClick={handleValidateJson}>{tr('Validate JSON', 'فحص JSON')}</Button>
             </div>
           </div>
         )}
@@ -187,7 +180,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
             onChange={(e) => updateContent(e.target.value)}
             onScroll={handleScrollSync}
             onKeyDown={handleEditorKeyDown}
-            placeholder="Paste code, JSON, .env variables, or markdown notes here... (or drag & drop a file)"
+            placeholder={tr('Paste code, JSON, .env variables, or markdown notes here... (or drag & drop a file)', 'الصق كودًا أو JSON أو متغيرات .env أو ملاحظات Markdown هنا... (أو أفلت ملفًا)')}
             spellCheck={false}
             className="editor-textarea"
           />
@@ -196,15 +189,15 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
         {/* Status Bar */}
         <div className="editor-statusbar">
           <div className="ui-row ui-row--md">
-            <span>Ln {stats.lines}</span>
-            <span>Words {stats.words}</span>
-            <span>Chars {stats.chars}</span>
+            <span>{tr('Ln ', 'سطر ')}{stats.lines}</span>
+            <span>{tr('Words ', 'كلمات ')}{stats.words}</span>
+            <span>{tr('Chars ', 'حروف ')}{stats.chars}</span>
             <span>{stats.bytes} B</span>
           </div>
           <div className="ui-row ui-row--md">
             <span>UTF-8</span>
-            <span>Spaces: 2</span>
-            <span className="editor-statusbar__saved">Auto-Saved</span>
+            <span>{tr('Spaces: 2', 'مسافات: 2')}</span>
+            <span className="editor-statusbar__saved">{tr('Auto-Saved', 'محفوظ تلقائيًا')}</span>
           </div>
         </div>
       </section>
@@ -219,10 +212,8 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
         <div className="ui-stack ui-stack--lg">
           <div className="ui-row--between">
             <div>
-              <h2 className="ui-section-title">Export File</h2>
-              <p className="ui-section-subtitle">
-                Choose a filename and extension to download your notes as a file.
-              </p>
+              <h2 className="ui-section-title">{tr('Export File', 'تصدير ملف')}</h2>
+              <p className="ui-section-subtitle">{tr('Choose a filename and extension to download your notes as a file.', 'اختر اسم الملف وامتداده لتحميل ملاحظاتك كملف.')}</p>
             </div>
             <Badge tone="slate">{resolvedFullFilename}</Badge>
           </div>
@@ -239,7 +230,7 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
                     .filter(Boolean)
                     .join(' ')}
                 >
-                  {ext === 'custom' ? 'Custom...' : ext}
+                  {ext === 'custom' ? tr('Custom...', 'مخصص...') : ext}
                 </button>
               );
             })}
@@ -252,8 +243,8 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
                 mono
                 value={filename}
                 onChange={(e) => setFilename(e.target.value)}
-                placeholder="Filename (e.g. config)"
-                aria-label="Filename"
+                placeholder={tr('Filename (e.g. config)', 'اسم الملف (مثل config)')}
+                aria-label={tr('Filename', 'اسم الملف')}
               />
             </div>
 
@@ -265,14 +256,14 @@ export const ScratchpadPage: React.FC<ScratchpadPageProps> = ({ onOpenCommandPal
                   value={customExt}
                   onChange={(e) => setCustomExt(e.target.value)}
                   placeholder=".yaml"
-                  aria-label="Custom file extension"
+                  aria-label={tr('Custom file extension', 'امتداد ملف مخصص')}
                 />
               </div>
             )}
 
             <Button type="button" variant="primary" size="md" onClick={handleDownloadFile}>
               <FiDownload size={14} />
-              <span>Download {resolvedFullFilename}</span>
+              <span>{tr('Download ', 'تحميل ')}{resolvedFullFilename}</span>
             </Button>
           </div>
         </div>

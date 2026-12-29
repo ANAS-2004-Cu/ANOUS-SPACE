@@ -78,7 +78,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  text-align: right;
+  text-align: start;
   font-family: inherit;
   transition:
     border-color var(--transition-fast),
@@ -110,7 +110,7 @@
   min-width: 740px;
   border-collapse: collapse;
   font-size: 13px;
-  text-align: right;
+  text-align: start;
 }
 
 .gameya-table th {

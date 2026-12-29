@@ -10,6 +10,7 @@ import {
   quotationTotals,
   rowTotal,
 } from '../invoiceModel';
+import { tr } from '../../../shared/i18n';
 
 export interface QuotationEditorProps {
   quotation: Quotation;
@@ -77,7 +78,7 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
           <p className="qs-sheet__sub">{settings.companySubtitle.trim()}</p>
         )}
         {settings.taxId.trim() && (
-          <p className="qs-sheet__tax">ت.ض : {settings.taxId.trim()}</p>
+          <p className="qs-sheet__tax">{tr('Tax ID: ', 'ت.ض : ')}{settings.taxId.trim()}</p>
         )}
       </header>
 
@@ -89,7 +90,7 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
             checked={quotation.includeVat}
             onChange={(e) => onPatchQuotation({ includeVat: e.target.checked })}
           />
-          <span>ضريبة %</span>
+          <span>{tr('Tax %', 'ضريبة %')}</span>
         </label>
         <input
           type="number"
@@ -100,7 +101,7 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
           onChange={(e) =>
             onPatchQuotation({ vatRate: Math.max(0, Number(e.target.value) || 0) })
           }
-          aria-label="نسبة الضريبة"
+          aria-label={tr('Tax rate', 'نسبة الضريبة')}
           className="ui-input ui-input--mono qs-vat-bar__input"
         />
       </div>
@@ -120,22 +121,22 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
           <thead>
             <tr>
               <th>
-                <label className="qs-check-all" title="تحديد الكل">
+                <label className="qs-check-all" title={tr('Select all', 'تحديد الكل')}>
                   <input
                     type="checkbox"
                     checked={allSelected}
                     onChange={onToggleSelectAll}
-                    aria-label="تحديد جميع الأصناف"
+                    aria-label={tr('Select all items', 'تحديد جميع الأصناف')}
                   />
-                  <span>م</span>
+                  <span>{tr('#', 'م')}</span>
                 </label>
               </th>
-              <th>الصنف</th>
-              <th>الكمية</th>
-              <th>الوحدة</th>
-              <th>سعر الوحدة</th>
-              <th>الإجمالي</th>
-              <th>إجراءات</th>
+              <th>{tr('Item', 'الصنف')}</th>
+              <th>{tr('Qty', 'الكمية')}</th>
+              <th>{tr('Unit', 'الوحدة')}</th>
+              <th>{tr('Unit price', 'سعر الوحدة')}</th>
+              <th>{tr('Total', 'الإجمالي')}</th>
+              <th>{tr('Actions', 'إجراءات')}</th>
             </tr>
           </thead>
 
@@ -164,35 +165,34 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                   className="qs-row"
                 >
                   <td className="qs-cell qs-cell--index">
-                    <span className="qs-cell__mobile-label">
-                      صنف {formatNumber(index + 1)}
+                    <span className="qs-cell__mobile-label">{tr('Item ', 'صنف ')}{formatNumber(index + 1)}
                     </span>
                     <div className="qs-index-wrap">
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => onToggleSelect(item.id)}
-                        aria-label={`تحديد الصنف ${index + 1}`}
+                        aria-label={tr(`Select item ${index + 1}`, `تحديد الصنف ${index + 1}`)}
                       />
                       <span className="mono qs-index-num">{formatNumber(index + 1)}</span>
                     </div>
                   </td>
 
                   <td className="qs-cell">
-                    <span className="qs-cell__mobile-label">الصنف</span>
+                    <span className="qs-cell__mobile-label">{tr('Item', 'الصنف')}</span>
                     <input
                       data-cell={`${index}-1`}
                       type="text"
                       value={item.name}
                       onChange={(e) => onUpdateItem(index, { name: e.target.value })}
                       onKeyDown={(e) => handleCellKeyDown(e, index, 1)}
-                      placeholder="وصف الصنف..."
+                      placeholder={tr('Item description...', 'وصف الصنف...')}
                       className="qs-grid-input qs-grid-input--start"
                     />
                   </td>
 
                   <td className="qs-cell">
-                    <span className="qs-cell__mobile-label">الكمية</span>
+                    <span className="qs-cell__mobile-label">{tr('Quantity', 'الكمية')}</span>
                     <input
                       data-cell={`${index}-2`}
                       type="number"
@@ -210,7 +210,7 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                   </td>
 
                   <td className="qs-cell">
-                    <span className="qs-cell__mobile-label">الوحدة</span>
+                    <span className="qs-cell__mobile-label">{tr('Unit', 'الوحدة')}</span>
                     <input
                       data-cell={`${index}-3`}
                       type="text"
@@ -218,13 +218,13 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                       value={item.unit}
                       onChange={(e) => onUpdateItem(index, { unit: e.target.value })}
                       onKeyDown={(e) => handleCellKeyDown(e, index, 3)}
-                      placeholder="الوحدة"
+                      placeholder={tr('Unit', 'الوحدة')}
                       className="qs-grid-input"
                     />
                   </td>
 
                   <td className="qs-cell">
-                    <span className="qs-cell__mobile-label">سعر الوحدة</span>
+                    <span className="qs-cell__mobile-label">{tr('Unit price', 'سعر الوحدة')}</span>
                     <input
                       data-cell={`${index}-4`}
                       type="number"
@@ -243,7 +243,7 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                   </td>
 
                   <td className="qs-cell qs-cell--total">
-                    <span className="qs-cell__mobile-label">الإجمالي</span>
+                    <span className="qs-cell__mobile-label">{tr('Total', 'الإجمالي')}</span>
                     <span className="mono qs-row-total">{formatNumber(lineTotal)}</span>
                   </td>
 
@@ -254,8 +254,8 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                         className="qs-row-btn"
                         disabled={isFirst}
                         onClick={() => onMoveItem(index, index - 1)}
-                        title="تحريك لأعلى"
-                        aria-label="تحريك لأعلى"
+                        title={tr('Move up', 'تحريك لأعلى')}
+                        aria-label={tr('Move up', 'تحريك لأعلى')}
                       >
                         <FiArrowUp size={13} />
                       </button>
@@ -264,8 +264,8 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                         className="qs-row-btn"
                         disabled={isLast}
                         onClick={() => onMoveItem(index, index + 1)}
-                        title="تحريك لأسفل"
-                        aria-label="تحريك لأسفل"
+                        title={tr('Move down', 'تحريك لأسفل')}
+                        aria-label={tr('Move down', 'تحريك لأسفل')}
                       >
                         <FiArrowDown size={13} />
                       </button>
@@ -273,8 +273,8 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                         type="button"
                         className="qs-row-btn"
                         onClick={() => onDuplicateItem(index)}
-                        title="نسخ الصف"
-                        aria-label="نسخ الصف"
+                        title={tr('Duplicate row', 'نسخ الصف')}
+                        aria-label={tr('Duplicate row', 'نسخ الصف')}
                       >
                         <FiCopy size={13} />
                       </button>
@@ -282,14 +282,14 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
                         type="button"
                         className="qs-row-btn qs-row-btn--danger"
                         onClick={() => onRemoveItem(index)}
-                        title="حذف الصف"
-                        aria-label="حذف الصف"
+                        title={tr('Delete row', 'حذف الصف')}
+                        aria-label={tr('Delete row', 'حذف الصف')}
                       >
                         <FiTrash2 size={13} />
                       </button>
                       <span
                         className="qs-drag-handle hide-on-mobile"
-                        title="اسحب لإعادة الترتيب"
+                        title={tr('Drag to reorder', 'اسحب لإعادة الترتيب')}
                       >
                         <FiMove size={13} />
                       </span>
@@ -312,15 +312,13 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
       {/* Bottom Summary: Notes + Totals */}
       <div className="qs-bottom-grid">
         <div className="qs-notes-box">
-          <label htmlFor="qs-notes" className="ui-field__label">
-            ملاحظات / صلاحية العرض (اختياري)
-          </label>
+          <label htmlFor="qs-notes" className="ui-field__label">{tr('Notes / quotation validity (optional)', 'ملاحظات / صلاحية العرض (اختياري)')}</label>
           <textarea
             id="qs-notes"
             rows={3}
             value={quotation.notes}
             onChange={(e) => onPatchQuotation({ notes: e.target.value })}
-            placeholder="مثال: الأسعار صالحة لمدة 15 يوماً من تاريخه..."
+            placeholder={tr('Example: prices are valid for 15 days from this date...', 'مثال: الأسعار صالحة لمدة 15 يوماً من تاريخه...')}
             className="ui-input qs-notes-textarea"
           />
         </div>
@@ -331,21 +329,21 @@ export const QuotationEditor: React.FC<QuotationEditorProps> = ({
               {effectiveVatRate > 0 ? (
                 <>
                   <tr>
-                    <th>الإجمالي</th>
+                    <th>{tr('Total', 'الإجمالي')}</th>
                     <td className="mono">{formatCurrency(subtotal, settings.currency)}</td>
                   </tr>
                   <tr>
-                    <th>الضريبة %{formatNumber(effectiveVatRate)}</th>
+                    <th>{tr('Tax %', 'الضريبة %')}{formatNumber(effectiveVatRate)}</th>
                     <td className="mono">{formatCurrency(vat, settings.currency)}</td>
                   </tr>
                   <tr className="qs-totals-table__grand">
-                    <th>الإجمالي بعد الضريبة</th>
+                    <th>{tr('Total with tax', 'الإجمالي بعد الضريبة')}</th>
                     <td className="mono">{formatCurrency(grandTotal, settings.currency)}</td>
                   </tr>
                 </>
               ) : (
                 <tr className="qs-totals-table__grand">
-                  <th>الإجمالي النهائي</th>
+                  <th>{tr('Grand total', 'الإجمالي النهائي')}</th>
                   <td className="mono">{formatCurrency(grandTotal, settings.currency)}</td>
                 </tr>
               )}

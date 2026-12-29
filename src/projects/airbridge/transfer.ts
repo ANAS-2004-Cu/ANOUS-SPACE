@@ -10,6 +10,7 @@
  */
 import { decryptBytes, encryptBytes } from './crypto';
 import { BlobDownloadDescriptor, BundleItemManifest, StagedFile } from './types';
+import { tr } from '../../shared/i18n';
 
 export const CHUNK_BYTES = 4 * 1024 * 1024;
 const GCM_TAG_BYTES = 16;
@@ -57,7 +58,7 @@ class HttpError extends Error {
 }
 
 function abortError(): DOMException {
-  return new DOMException('Transfer cancelled.', 'AbortError');
+  return new DOMException(tr('Transfer cancelled.', 'تم إلغاء النقل.'), 'AbortError');
 }
 
 export function isAbortError(err: unknown): boolean {
@@ -133,7 +134,7 @@ function relayErrorMessage(body: string, status: number): string {
   } catch {
     // fall through to the generic message
   }
-  return `Server relay failed (HTTP ${status}).`;
+  return tr(`Server relay failed (HTTP ${status}).`, `فشل النقل عبر الخادم (HTTP ${status}).`);
 }
 
 function xhrSend(
@@ -155,7 +156,7 @@ function xhrSend(
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (evt) => onProgress(evt.loaded);
     xhr.onload = () => resolve({ status: xhr.status, responseText: xhr.responseText || '' });
-    xhr.onerror = () => reject(new Error('Network error during upload.'));
+    xhr.onerror = () => reject(new Error(tr('Network error during upload.', 'خطأ في الشبكة أثناء الرفع.')));
     xhr.onabort = () => reject(abortError());
     xhr.onloadend = () => signal.removeEventListener('abort', cancel);
     signal.addEventListener('abort', cancel);
@@ -178,7 +179,7 @@ async function uploadChunk(
       try {
         const res = await xhrSend(target.method, target.url, target.headers, body, signal, onProgress);
         if (res.status >= 200 && res.status < 300) return;
-        throw new Error(`Storage upload failed (HTTP ${res.status}).`);
+        throw new Error(tr(`Storage upload failed (HTTP ${res.status}).`, `فشل الرفع للتخزين (HTTP ${res.status}).`));
       } catch (err) {
         if (signal.aborted || !canRelay) throw err;
       }
@@ -231,7 +232,7 @@ async function downloadChunk(
     if (!route.preferRelay || !source.relayToken) {
       try {
         const res = await fetch(source.url, { signal });
-        if (!res.ok) throw new Error(`File download failed (HTTP ${res.status}).`);
+        if (!res.ok) throw new Error(tr(`File download failed (HTTP ${res.status}).`, `فشل تحميل الملف (HTTP ${res.status}).`));
         return await readBody(res, onProgress);
       } catch (err) {
         if (signal.aborted || !source.relayToken) throw err;
@@ -292,7 +293,7 @@ export async function uploadFiles(options: {
   await runPool(plan.length, signal, async (index, chunkSignal) => {
     const chunk = plan[index];
     const target = targets.get(chunk.blobId);
-    if (!target) throw new Error('Upload URL missing for a file part.');
+    if (!target) throw new Error(tr('Upload URL missing for a file part.', 'رابط رفع أحد أجزاء الملف مفقود.'));
 
     const staged = files[chunk.fileIndex];
     let body: Blob = staged.file.slice(chunk.start, chunk.start + chunk.plainSize);
@@ -341,11 +342,11 @@ export async function downloadFile(options: {
 
   // `blobId` without `chunks` is the single-object format of capsules created before chunking.
   const parts = item.chunks ?? (item.blobId ? [{ blobId: item.blobId, ivB64: item.ivB64 }] : []);
-  if (parts.length === 0) throw new Error('Missing file blob reference.');
+  if (parts.length === 0) throw new Error(tr('Missing file blob reference.', 'مرجع الملف مفقود.'));
 
   const sources = parts.map((p) => {
     const dl = downloads.find((d) => d.blobId === p.blobId);
-    if (!dl) throw new Error('Download URL unavailable for this file.');
+    if (!dl) throw new Error(tr('Download URL unavailable for this file.', 'رابط تحميل هذا الملف غير متاح.'));
     return { ...dl, ivB64: p.ivB64 || dl.ivB64 };
   });
 
@@ -360,7 +361,7 @@ export async function downloadFile(options: {
     const source = sources[index];
     let bytes = await downloadChunk(source, route, chunkSignal, (loaded) => report(index, loaded));
     if (encKey) {
-      if (!source.ivB64) throw new Error('Missing file decryption IV.');
+      if (!source.ivB64) throw new Error(tr('Missing file decryption IV.', 'مفتاح فك تشفير الملف مفقود.'));
       bytes = await decryptBytes(bytes, source.ivB64, encKey);
     }
     buffers[index] = bytes.slice().buffer;
@@ -368,7 +369,7 @@ export async function downloadFile(options: {
 
   const blob = new Blob(buffers, { type: item.mimeType || 'application/octet-stream' });
   if (blob.size !== item.sizeBytes) {
-    throw new Error('Downloaded file is incomplete. Please retry.');
+    throw new Error(tr('Downloaded file is incomplete. Please retry.', 'الملف المحمّل غير مكتمل. حاول مرة أخرى.'));
   }
   return blob;
 }

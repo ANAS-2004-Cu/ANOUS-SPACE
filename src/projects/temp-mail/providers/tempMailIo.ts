@@ -25,6 +25,7 @@ import {
   triggerBlobDownload,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 const TEMPMAIL_IO_CAPABILITIES: ProviderCapabilities = {
   mode: 'token',
@@ -94,12 +95,12 @@ function mapIoDetail(raw: TempMailIoMessageRaw, fallbackTo: string, idx: number)
     id: String(raw.id ?? `tempmailio-${idx}`),
     fromName: sender.name,
     fromAddress: sender.address,
-    subject: raw.subject || '(No subject)',
+    subject: raw.subject || tr('(No subject)', '(بدون عنوان)'),
     preview: (textContent || stripHtml(htmlContent)).slice(0, 120),
     receivedAt: safeIsoDate(raw.created_at),
     hasAttachments: attachments.length > 0,
     toAddresses,
-    text: textContent || '(No content available)',
+    text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
     html: htmlContent || wrapPlainTextAsHtml(textContent),
     attachments,
   };
@@ -158,7 +159,7 @@ export const tempMailIoAdapter: MailProviderAdapter = {
 
     if (!address || !token) {
       throw new ProviderHttpError(
-        'Temp-Mail.io did not return an email address and token.',
+        tr('Temp-Mail.io did not return an email address and token.', 'لم يُرجع Temp-Mail.io عنوانًا ورمزًا.'),
         502,
         'upstream'
       );
@@ -181,7 +182,7 @@ export const tempMailIoAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('temp-mail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active Temp-Mail.io inbox found.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Temp-Mail.io inbox found.', 'لا يوجد صندوق Temp-Mail.io نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<TempMailIoMessageRaw[] | { messages?: TempMailIoMessageRaw[] }>(
@@ -205,7 +206,7 @@ export const tempMailIoAdapter: MailProviderAdapter = {
     const afterSync = refreshed.find((item) => item.id === id);
     if (afterSync) return afterSync;
 
-    throw new ProviderHttpError('Message no longer exists in this inbox.', 404, 'upstream');
+    throw new ProviderHttpError(tr('Message no longer exists in this inbox.', 'الرسالة لم تعد موجودة في الصندوق.'), 404, 'upstream');
   },
 
   async deleteMessage(id: string): Promise<void> {
@@ -219,7 +220,7 @@ export const tempMailIoAdapter: MailProviderAdapter = {
 
   async downloadAttachment(downloadUrl: string, filename: string): Promise<void> {
     if (!downloadUrl) {
-      throw new ProviderHttpError('Attachment download URL is missing.', 400, 'upstream');
+      throw new ProviderHttpError(tr('Attachment download URL is missing.', 'رابط تحميل المرفق مفقود.'), 400, 'upstream');
     }
     const blob = await fetchBinary(proxyUrl(downloadUrl));
     triggerBlobDownload(blob, filename || 'attachment');

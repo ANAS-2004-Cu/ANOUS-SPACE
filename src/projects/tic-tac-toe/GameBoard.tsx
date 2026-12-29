@@ -1,5 +1,6 @@
 import React from 'react';
 import { CellValue } from './gameEngine';
+import { tr } from '../../shared/i18n';
 
 export interface GameBoardProps {
   board: CellValue[];
@@ -64,10 +65,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               type="button"
               onClick={() => onCellClick(idx)}
               className={classes}
-              aria-label={`Square ${idx + 1}${cell ? `: ${cell}` : ''}`}
+              aria-label={tr(`Square ${idx + 1}${cell ? `: ${cell}` : ''}`, `مربع ${idx + 1}${cell ? `: ${cell}` : ''}`)}
               title={
                 isOldest
-                  ? 'Oldest active piece — removed on the next move'
+                  ? tr('Oldest active piece — removed on the next move', 'أقدم قطعة، ستُزال في الحركة التالية')
                   : undefined
               }
             >
@@ -147,7 +148,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 </span>
               )}
 
-              {isOldest && <span className="ttt-cell__oldest-tag">NEXT OUT</span>}
+              {isOldest && <span className="ttt-cell__oldest-tag">{tr('NEXT OUT', 'التالية للخروج')}</span>}
             </button>
           );
         })}

@@ -20,6 +20,7 @@ import {
   stripHtml,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 const INBOXES_CAPABILITIES: ProviderCapabilities = {
   mode: 'stateless',
@@ -103,7 +104,7 @@ export const inboxesAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('inboxes.com');
     if (!account?.address) {
-      throw new ProviderHttpError('No active Inboxes.com address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Inboxes.com address configured.', 'لا يوجد عنوان Inboxes.com نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<{ msgs?: InboxesMessageRaw[] } | InboxesMessageRaw[]>(
@@ -117,7 +118,7 @@ export const inboxesAdapter: MailProviderAdapter = {
         id: String(msg.uid || msg.id || ''),
         fromName: sender.name,
         fromAddress: sender.address,
-        subject: msg.s || msg.subject || '(No subject)',
+        subject: msg.s || msg.subject || tr('(No subject)', '(بدون عنوان)'),
         preview: msg.text ? msg.text.slice(0, 120) : '',
         receivedAt: safeIsoDate(msg.cr || msg.rr || msg.createdAt),
         hasAttachments: false,
@@ -144,12 +145,12 @@ export const inboxesAdapter: MailProviderAdapter = {
       id: String(msg.uid || msg.id || id),
       fromName: sender.name,
       fromAddress: sender.address,
-      subject: msg.s || msg.subject || '(No subject)',
+      subject: msg.s || msg.subject || tr('(No subject)', '(بدون عنوان)'),
       preview: textContent.slice(0, 120),
       receivedAt: safeIsoDate(msg.cr || msg.rr || msg.createdAt),
       hasAttachments: false,
       toAddresses: toList,
-      text: textContent || '(No content available)',
+      text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
       html: htmlContent || wrapPlainTextAsHtml(textContent),
       attachments: [],
     };
@@ -157,7 +158,7 @@ export const inboxesAdapter: MailProviderAdapter = {
 
   async deleteMessage(): Promise<void> {
     throw new ProviderHttpError(
-      'Inboxes.com automatically deletes messages upon expiration.',
+      tr('Inboxes.com automatically deletes messages upon expiration.', 'يحذف Inboxes.com الرسائل تلقائيًا عند انتهاء صلاحيتها.'),
       405,
       'upstream'
     );

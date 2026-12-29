@@ -9,6 +9,7 @@ import {
   getWinningIndices,
   getWinningLine,
 } from './gameEngine';
+import { tr } from '../../shared/i18n';
 
 export function useClassicTicTacToe() {
   const { showAlert } = useAlert();
@@ -78,18 +79,18 @@ export function useClassicTicTacToe() {
 
   const handleClassicSquareClick = (index: number) => {
     if (typeBoard === 1 && count === 5 && winner === null) {
-      showAlert('Round Complete', 'The board is full. Reset the board to start a new round.');
+      showAlert(tr('Round Complete', 'انتهت الجولة'), tr('The board is full. Reset the board to start a new round.', 'اللوحة ممتلئة. أعد اللوحة لبدء جولة جديدة.'));
       return;
     }
 
     if (typeBoard === 2 && count === 9 && winner === null) {
-      showAlert('Round Complete', 'The board is full. Reset the board to start a new round.');
+      showAlert(tr('Round Complete', 'انتهت الجولة'), tr('The board is full. Reset the board to start a new round.', 'اللوحة ممتلئة. أعد اللوحة لبدء جولة جديدة.'));
       return;
     }
 
     if (board[index] || winner) {
       if (winner) {
-        showAlert('Round Complete', `Player ${winner} has already won this round.`);
+        showAlert(tr('Round Complete', 'انتهت الجولة'), tr(`Player ${winner} has already won this round.`, `اللاعب ${winner} فاز بهذه الجولة بالفعل.`));
       }
       return;
     }

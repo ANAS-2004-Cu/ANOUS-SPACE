@@ -1,3 +1,5 @@
+import { tr } from '../../shared/i18n';
+
 export type JsonDiagnostic =
   | { ok: true; data: unknown }
   | { ok: false; error: string };
@@ -14,7 +16,7 @@ export function parseJsonWithDiagnostic(raw: string): JsonDiagnostic {
     const parsed = JSON.parse(raw);
     return { ok: true, data: parsed };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Invalid JSON syntax';
+    const msg = err instanceof Error ? err.message : tr('Invalid JSON syntax', 'صيغة JSON غير صحيحة');
     const posMatch = msg.match(/position\s+(\d+)/i);
     if (posMatch) {
       const pos = Number(posMatch[1]);
@@ -22,7 +24,7 @@ export function parseJsonWithDiagnostic(raw: string): JsonDiagnostic {
       const lines = upToError.split(/\r\n|\r|\n/);
       const line = lines.length;
       const col = lines[lines.length - 1].length + 1;
-      return { ok: false, error: `${msg} (Line ${line}, Column ${col})` };
+      return { ok: false, error: tr(`${msg} (Line ${line}, Column ${col})`, `${msg} (سطر ${line}، عمود ${col})`) };
     }
     return { ok: false, error: msg };
   }

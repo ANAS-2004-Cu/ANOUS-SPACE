@@ -3,6 +3,7 @@ import { useAlert } from '../../shared/context/AlertContext';
 import { copyToClipboard } from '../../shared/utils/clipboard';
 import { recordRecentProject } from '../../shared/utils/recentTools';
 import { isJsonLikeContent, parseJsonWithDiagnostic } from './jsonUtils';
+import { tr } from '../../shared/i18n';
 
 const SCRATCHPAD_STORAGE_KEY = 'anous_scratchpad_content';
 const SCRATCHPAD_FILENAME_KEY = 'anous_scratchpad_filename';
@@ -150,8 +151,8 @@ export function useScratchpad() {
     setJsonStatus(null);
     setConfirmClear(false);
     showToast({
-      title: 'Scratchpad Cleared',
-      message: 'Editor content has been cleared.',
+      title: tr('Scratchpad Cleared', 'تم مسح المفكرة'),
+      message: tr('Editor content has been cleared.', 'تم مسح محتوى المحرر.'),
       type: 'info',
     });
   };
@@ -204,7 +205,7 @@ export function useScratchpad() {
     if (res.ok) {
       setContent(JSON.stringify(res.data, null, 2));
       setSelectedExt('.json');
-      setJsonStatus({ type: 'valid', message: 'Formatted valid JSON (2-space indent).' });
+      setJsonStatus({ type: 'valid', message: tr('Formatted valid JSON (2-space indent).', 'تم تنسيق JSON الصحيح (مسافتان).') });
     } else {
       setJsonStatus({ type: 'invalid', message: res.error });
     }
@@ -216,7 +217,7 @@ export function useScratchpad() {
     if (res.ok) {
       setContent(JSON.stringify(res.data));
       setSelectedExt('.json');
-      setJsonStatus({ type: 'valid', message: 'Minified valid JSON.' });
+      setJsonStatus({ type: 'valid', message: tr('Minified valid JSON.', 'تم تصغير JSON الصحيح.') });
     } else {
       setJsonStatus({ type: 'invalid', message: res.error });
     }
@@ -224,12 +225,12 @@ export function useScratchpad() {
 
   const handleValidateJson = () => {
     if (!content.trim()) {
-      setJsonStatus({ type: 'invalid', message: 'Buffer is empty.' });
+      setJsonStatus({ type: 'invalid', message: tr('Buffer is empty.', 'المحرر فارغ.') });
       return;
     }
     const res = parseJsonWithDiagnostic(content);
     if (res.ok) {
-      setJsonStatus({ type: 'valid', message: 'Valid JSON syntax confirmed.' });
+      setJsonStatus({ type: 'valid', message: tr('Valid JSON syntax confirmed.', 'صيغة JSON صحيحة.') });
     } else {
       setJsonStatus({ type: 'invalid', message: res.error });
     }

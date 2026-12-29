@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FiArrowRight, FiArrowUpRight, FiClock, FiLayers, FiExternalLink } from 'react-icons/fi';
 import {
   PUBLIC_PROJECTS,
+  categoryLabel,
   ProjectCategory,
   ProjectItem,
   resolveInternalTarget,
@@ -19,6 +20,7 @@ import {
 } from '../shared/ui/ToolEmblem';
 import { useVault } from '../shared/context/VaultContext';
 import { getRecentProjectIds, recordRecentProject } from '../shared/utils/recentTools';
+import { count, tr, useLang } from '../shared/i18n';
 
 type WorkspaceFilter = 'All' | 'Tools' | 'Games' | 'Private';
 
@@ -32,6 +34,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
   commandPaletteOpen = false,
 }) => {
   const navigate = useNavigate();
+  const lang = useLang();
   const { isUnlocked, privateProjects, vaultModalOpen } = useVault();
   const [activeTab, setActiveTab] = useState<WorkspaceFilter>('All');
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -83,15 +86,15 @@ export const HubHome: React.FC<HubHomeProps> = ({
 
   const filterOptions: SegmentedOption<WorkspaceFilter>[] = useMemo(() => {
     const base: SegmentedOption<WorkspaceFilter>[] = [
-      { value: 'All', label: 'All' },
-      { value: 'Tools', label: 'Tools' },
-      { value: 'Games', label: 'Games' },
+      { value: 'All', label: tr('All', 'الكل') },
+      { value: 'Tools', label: tr('Tools', 'الأدوات') },
+      { value: 'Games', label: tr('Games', 'الألعاب') },
     ];
     if (isUnlocked) {
-      base.push({ value: 'Private', label: 'Private' });
+      base.push({ value: 'Private', label: tr('Private', 'خاص') });
     }
     return base;
-  }, [isUnlocked]);
+  }, [isUnlocked, lang]);
 
   const handleOpenProject = useCallback(
     (item: ProjectItem) => {
@@ -146,11 +149,9 @@ export const HubHome: React.FC<HubHomeProps> = ({
       accent="terracotta"
       footer={
         <footer className="workspace-footer">
-          <span>© 2026 Anas Gamal</span>
+          <span>{tr('© 2026 Anas Gamal', '© 2026 أنس جمال')}</span>
           <div className="workspace-footer__meta">
-            <span className="mono hide-on-mobile">
-              Press 1–{Math.min(9, keyboardLaunchables.length)} to launch · Ctrl+K to search
-            </span>
+            <span className="mono hide-on-mobile">{tr('Press 1–', 'اضغط 1–')}{Math.min(9, keyboardLaunchables.length)}{tr(' to launch · Ctrl+K to search', ' للفتح · Ctrl+K للبحث')}</span>
             <span className="mono">ANOUS-SPACE</span>
           </div>
         </footer>
@@ -159,21 +160,18 @@ export const HubHome: React.FC<HubHomeProps> = ({
       {/* Warm Editorial Workspace Hero */}
       <section className="hub-hero animate-enter" style={{ ['--stagger-index' as string]: 0 }}>
         <div className="hub-hero__copy">
-          <span className="hub-hero__eyebrow">Anas Gamal · Workspace</span>
-          <h1 className="hub-hero__title">Tools &amp; Projects</h1>
-          <p className="hub-hero__subtitle">
-            Keyboard-friendly utilities, a disposable email client, and mini-games in one fast
-            workspace.
-          </p>
+          <span className="hub-hero__eyebrow">{tr('Anas Gamal · Workspace', 'أنس جمال · مساحة العمل')}</span>
+          <h1 className="hub-hero__title">{tr('Tools & Projects', 'الأدوات والمشاريع')}</h1>
+          <p className="hub-hero__subtitle">{tr('Keyboard-friendly utilities, a disposable email client, and mini-games in one fast workspace.', 'أدوات سريعة تعمل بلوحة المفاتيح، وبريد مؤقت، وألعاب خفيفة في مكان واحد.')}</p>
           <div className="hub-hero__shortcuts hide-on-mobile">
             <span className="hub-hero__shortcut-item">
               <span className="kbd-badge">1–{Math.min(9, keyboardLaunchables.length)}</span>
-              <span>Quick Launch</span>
+              <span>{tr('Quick Launch', 'تشغيل سريع')}</span>
             </span>
             <span>·</span>
             <span className="hub-hero__shortcut-item">
               <span className="kbd-badge">Ctrl K</span>
-              <span>Search</span>
+              <span>{tr('Search', 'بحث')}</span>
             </span>
           </div>
         </div>
@@ -185,13 +183,13 @@ export const HubHome: React.FC<HubHomeProps> = ({
       {recentTools.length > 0 && (
         <section
           className="hub-section animate-enter"
-          aria-label="Recently used tools"
+          aria-label={tr('Recently used tools', 'الأدوات المستخدمة مؤخرًا')}
           style={{ ['--stagger-index' as string]: 1 }}
         >
           <div className="hub-section-label">
             <span className="hub-section-label__title">
               <FiClock size={12} />
-              <span>Recent</span>
+              <span>{tr('Recent', 'الأخيرة')}</span>
             </span>
           </div>
 
@@ -216,7 +214,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
                       <div className="mono recent-chip__path">{tool.to}</div>
                     </div>
                   </div>
-                  <FiArrowRight size={14} className="recent-chip__arrow" />
+                  <FiArrowRight size={14} className="recent-chip__arrow flip-rtl" />
                 </button>
               );
             })}
@@ -227,7 +225,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
       {/* Workspace Mini-Apps & Utilities */}
       <section
         className="hub-section animate-enter"
-        aria-label="Workspace applications"
+        aria-label={tr('Workspace applications', 'تطبيقات مساحة العمل')}
         style={{ ['--stagger-index' as string]: 2 }}
       >
         <div className="hub-toolbar">
@@ -236,19 +234,19 @@ export const HubHome: React.FC<HubHomeProps> = ({
             value={activeTab}
             onChange={setActiveTab}
             accentActive
-            ariaLabel="Filter workspace tools by category"
+            ariaLabel={tr('Filter workspace tools by category', 'تصفية الأدوات حسب الفئة')}
           />
 
           <span className="mono ui-meta-label">
-            {filteredTools.length} {filteredTools.length === 1 ? 'item' : 'items'}
+            {count(filteredTools.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])}
           </span>
         </div>
 
         {filteredTools.length === 0 ? (
           <EmptyState
             icon={<FiLayers size={18} />}
-            title="No tools in this category"
-            description="Switch filters or press Ctrl+K to search all workspace items."
+            title={tr('No tools in this category', 'لا توجد أدوات في هذه الفئة')}
+            description={tr('Switch filters or press Ctrl+K to search all workspace items.', 'غيّر الفلتر أو اضغط Ctrl+K للبحث في كل العناصر.')}
           />
         ) : (
           <div key={activeTab} className="hub-grid">
@@ -273,15 +271,15 @@ export const HubHome: React.FC<HubHomeProps> = ({
                         <span className="workspace-card__icon">
                           <ToolEmblem id={item.id} size={17} />
                         </span>
-                        <Badge tone={badgeTone}>{item.badge || item.category}</Badge>
+                        <Badge tone={badgeTone}>{item.badge || categoryLabel(item.category)}</Badge>
                       </div>
 
                       <div className="ui-row ui-row--sm">
-                        <span className="mono workspace-card__category">{item.category}</span>
+                        <span className="mono workspace-card__category">{categoryLabel(item.category)}</span>
                         {shortcutKey && (
                           <span
                             className="kbd-badge hide-on-mobile"
-                            title={`Press ${shortcutKey} to launch`}
+                            title={tr(`Press ${shortcutKey} to launch`, `اضغط ${shortcutKey} للفتح`)}
                           >
                             {shortcutKey}
                           </span>
@@ -294,11 +292,11 @@ export const HubHome: React.FC<HubHomeProps> = ({
                   </div>
 
                   <div className="workspace-card__footer">
-                    <span>{isExternal ? 'Open Link' : 'Open'}</span>
+                    <span>{isExternal ? tr('Open Link', 'فتح الرابط') : tr('Open', 'فتح')}</span>
                     {isExternal ? (
-                      <FiArrowUpRight size={15} className="workspace-card__arrow" />
+                      <FiArrowUpRight size={15} className="workspace-card__arrow flip-rtl" />
                     ) : (
-                      <FiArrowRight size={15} className="workspace-card__arrow" />
+                      <FiArrowRight size={15} className="workspace-card__arrow flip-rtl" />
                     )}
                   </div>
                 </button>
@@ -312,17 +310,16 @@ export const HubHome: React.FC<HubHomeProps> = ({
       {visibleExternalProjects.length > 0 && (
         <section
           className="hub-section animate-enter"
-          aria-label="External projects"
+          aria-label={tr('External projects', 'مشاريع خارجية')}
           style={{ ['--stagger-index' as string]: 4 }}
         >
           <div className="hub-section-label">
             <span className="hub-section-label__title">
               <FiExternalLink size={12} />
-              <span>External Projects</span>
+              <span>{tr('External Projects', 'مشاريع خارجية')}</span>
             </span>
             <span className="mono ui-meta-label">
-              {visibleExternalProjects.length}{' '}
-              {visibleExternalProjects.length === 1 ? 'link' : 'links'}
+              {count(visibleExternalProjects.length, ['link', 'links'], ['رابط واحد', 'رابطان', 'روابط', 'رابطًا'])}
             </span>
           </div>
 
@@ -349,11 +346,11 @@ export const HubHome: React.FC<HubHomeProps> = ({
 
                     <div className="ui-stack ui-stack--xs ui-flex-1">
                       <div className="ui-row ui-row--wrap">
-                        <Badge tone={badgeTone}>{project.badge || 'External'}</Badge>
+                        <Badge tone={badgeTone}>{project.badge || tr('External', 'خارجي')}</Badge>
                         {shortcutKey && (
                           <span
                             className="kbd-badge hide-on-mobile"
-                            title={`Press ${shortcutKey} to launch`}
+                            title={tr(`Press ${shortcutKey} to launch`, `اضغط ${shortcutKey} للفتح`)}
                           >
                             {shortcutKey}
                           </span>
@@ -375,7 +372,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
                   </div>
 
                   <span className="external-project-card__cta">
-                    <span>Visit GitHub</span>
+                    <span>{tr('Visit GitHub', 'زيارة GitHub')}</span>
                     <FiArrowUpRight size={14} className="external-project-card__cta-arrow" />
                   </span>
                 </button>

@@ -8,6 +8,7 @@ import {
   quotationTotals,
   rowTotal,
 } from '../invoiceModel';
+import { getLang, tr } from '../../../shared/i18n';
 
 let fontsRegistered = false;
 
@@ -136,11 +137,14 @@ export function PdfDocument({
   settings: QuotationSettings;
 }) {
   const { subtotal, vat, grandTotal, effectiveVatRate } = quotationTotals(quotation);
-  const heads = ['م', 'الصنف', 'الكمية', 'الوحدة', 'سعر الوحدة', 'الإجمالي'];
+  const heads = [tr('#', 'م'), tr('Item', 'الصنف'), tr('Qty', 'الكمية'), tr('Unit', 'الوحدة'), tr('Unit price', 'سعر الوحدة'), tr('Total', 'الإجمالي')];
   const hasNotes = quotation.notes.trim().length > 0;
+  const rtl = getLang() === 'ar';
+  const rowDirection = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const startAlign = { textAlign: rtl ? ('right' as const) : ('left' as const) };
 
   return (
-    <Document title="عرض سعر" author={settings.companyName}>
+    <Document title={tr('Quotation', 'عرض سعر')} author={settings.companyName}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.company}>{settings.companyName}</Text>
@@ -148,12 +152,12 @@ export function PdfDocument({
             <Text style={styles.subtitle}>{settings.companySubtitle.trim()}</Text>
           ) : null}
           {settings.taxId.trim() ? (
-            <Text style={styles.tax}>ت.ض : {settings.taxId.trim()}</Text>
+            <Text style={styles.tax}>{tr('Tax ID: ', 'ت.ض : ')}{settings.taxId.trim()}</Text>
           ) : null}
         </View>
 
         <View style={styles.table}>
-          <View style={[styles.row, styles.headRow]} fixed>
+          <View style={[styles.row, rowDirection, styles.headRow]} fixed>
             {heads.map((head, i) => (
               <Text key={head} style={[styles.cell, styles.headCell, { width: COLS[i] }]}>
                 {head}
@@ -162,9 +166,9 @@ export function PdfDocument({
           </View>
 
           {quotation.items.map((item, index) => (
-            <View key={item.id} style={styles.row} wrap={false}>
+            <View key={item.id} style={[styles.row, rowDirection]} wrap={false}>
               <Text style={[styles.cell, { width: COLS[0] }]}>{formatNumber(index + 1)}</Text>
-              <Text style={[styles.cell, styles.nameCell, { width: COLS[1] }]}>
+              <Text style={[styles.cell, styles.nameCell, startAlign, { width: COLS[1] }]}>
                 {item.name || '—'}
               </Text>
               <Text style={[styles.cell, { width: COLS[2] }]}>{formatNumber(item.qty)}</Text>
@@ -177,38 +181,33 @@ export function PdfDocument({
           ))}
         </View>
 
-        <View style={styles.totalsWrap}>
+        <View style={[styles.totalsWrap, { justifyContent: rtl ? 'flex-start' : 'flex-end' }]}>
           <View style={styles.totals}>
             {effectiveVatRate > 0 ? (
               <>
-                <View style={styles.row}>
-                  <Text style={[styles.cell, styles.labelCell]}>الإجمالي</Text>
+                <View style={[styles.row, rowDirection]}>
+                  <Text style={[styles.cell, styles.labelCell, startAlign]}>{tr('Total', 'الإجمالي')}</Text>
                   <Text style={[styles.cell, styles.valueCell]}>
                     {formatCurrency(subtotal, settings.currency)}
                   </Text>
                 </View>
-                <View style={styles.row}>
-                  <Text style={[styles.cell, styles.labelCell]}>
-                    الضريبة %{formatNumber(effectiveVatRate)}
+                <View style={[styles.row, rowDirection]}>
+                  <Text style={[styles.cell, styles.labelCell, startAlign]}>{tr('Tax %', 'الضريبة %')}{formatNumber(effectiveVatRate)}
                   </Text>
                   <Text style={[styles.cell, styles.valueCell]}>
                     {formatCurrency(vat, settings.currency)}
                   </Text>
                 </View>
-                <View style={styles.row}>
-                  <Text style={[styles.cell, styles.labelCell, styles.grandLabel]}>
-                    الإجمالي بعد الضريبة
-                  </Text>
+                <View style={[styles.row, rowDirection]}>
+                  <Text style={[styles.cell, styles.labelCell, startAlign, styles.grandLabel]}>{tr('Total with tax', 'الإجمالي بعد الضريبة')}</Text>
                   <Text style={[styles.cell, styles.valueCell, styles.grandValue]}>
                     {formatCurrency(grandTotal, settings.currency)}
                   </Text>
                 </View>
               </>
             ) : (
-              <View style={styles.row}>
-                <Text style={[styles.cell, styles.labelCell, styles.grandLabel]}>
-                  الإجمالي النهائي
-                </Text>
+              <View style={[styles.row, rowDirection]}>
+                <Text style={[styles.cell, styles.labelCell, startAlign, styles.grandLabel]}>{tr('Grand total', 'الإجمالي النهائي')}</Text>
                 <Text style={[styles.cell, styles.valueCell, styles.grandValue]}>
                   {formatCurrency(grandTotal, settings.currency)}
                 </Text>
@@ -218,8 +217,8 @@ export function PdfDocument({
         </View>
 
         {hasNotes ? (
-          <View style={styles.notesBox}>
-            <Text>ملاحظات: {quotation.notes.trim()}</Text>
+          <View style={[styles.notesBox, startAlign]}>
+            <Text>{tr('Notes: ', 'ملاحظات: ')}{quotation.notes.trim()}</Text>
           </View>
         ) : null}
       </Page>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { FiCheck } from 'react-icons/fi';
 import { Modal } from '../../../shared/ui/Modal';
+import { tr } from '../../../shared/i18n';
 
 export interface DomainSelectModalProps {
   visible: boolean;
@@ -18,12 +19,10 @@ export const DomainSelectModal: React.FC<DomainSelectModalProps> = ({
   onClose,
 }) => {
   return (
-    <Modal open={visible} onClose={onClose} title="Select Domain">
+    <Modal open={visible} onClose={onClose} title={tr('Select Domain', 'اختر النطاق')}>
       <div className="domain-modal-list">
         {domains.length === 0 ? (
-          <div className="ui-section-subtitle" style={{ padding: '14px 12px' }}>
-            No domains available right now.
-          </div>
+          <div className="ui-section-subtitle" style={{ padding: '14px 12px' }}>{tr('No domains available right now.', 'لا توجد نطاقات متاحة حاليًا.')}</div>
         ) : (
           domains.map((item, index) => {
             const isSelected = selectedDomain === item;

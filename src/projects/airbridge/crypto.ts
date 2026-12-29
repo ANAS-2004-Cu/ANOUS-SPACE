@@ -1,4 +1,5 @@
 import { CapsuleBundleManifest, EncryptedEnvelope } from './types';
+import { tr } from '../../shared/i18n';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -295,7 +296,7 @@ export async function decryptJsonEnvelope<T>(
   key: CryptoKey
 ): Promise<T> {
   if (!envelope.encrypted || !envelope.ivB64) {
-    throw new Error('Envelope is not encrypted.');
+    throw new Error(tr('Envelope is not encrypted.', 'المغلف غير مشفّر.'));
   }
   const cipherBytes = base64ToBytes(envelope.ciphertextB64);
   const plainBytes = await decryptBytes(cipherBytes, envelope.ivB64, key);

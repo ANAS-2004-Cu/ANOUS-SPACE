@@ -20,6 +20,7 @@ import {
   stripHtml,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 export const CATCHMAIL_DOMAINS = [
   'catchmail.io',
@@ -129,7 +130,7 @@ export const catchmailAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('catchmail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active Catchmail address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Catchmail address configured.', 'لا يوجد عنوان Catchmail نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<unknown>(
@@ -151,7 +152,7 @@ export const catchmailAdapter: MailProviderAdapter = {
         id: String(msg.id ?? msg._id ?? msg.uid ?? ''),
         fromName: sender.name,
         fromAddress: sender.address,
-        subject: msg.subject || '(No subject)',
+        subject: msg.subject || tr('(No subject)', '(بدون عنوان)'),
         preview,
         receivedAt: safeIsoDate(msg.created_at ?? msg.createdAt ?? msg.date ?? msg.receivedAt),
         hasAttachments: Boolean(
@@ -164,7 +165,7 @@ export const catchmailAdapter: MailProviderAdapter = {
   async fetchMessageDetail(id: string): Promise<EmailDetail> {
     const account = await readAccountStorage('catchmail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active Catchmail address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Catchmail address configured.', 'لا يوجد عنوان Catchmail نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<unknown>(
@@ -189,12 +190,12 @@ export const catchmailAdapter: MailProviderAdapter = {
       id: String(msg.id ?? msg._id ?? msg.uid ?? id),
       fromName: sender.name,
       fromAddress: sender.address,
-      subject: msg.subject || '(No subject)',
+      subject: msg.subject || tr('(No subject)', '(بدون عنوان)'),
       preview: textContent.slice(0, 120),
       receivedAt: safeIsoDate(msg.created_at ?? msg.createdAt ?? msg.date ?? msg.receivedAt),
       hasAttachments: false,
       toAddresses,
-      text: textContent || '(No content available)',
+      text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
       html: htmlContent || wrapPlainTextAsHtml(textContent),
       attachments: [],
     };
@@ -203,7 +204,7 @@ export const catchmailAdapter: MailProviderAdapter = {
   async deleteMessage(id: string): Promise<void> {
     const account = await readAccountStorage('catchmail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active Catchmail address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Catchmail address configured.', 'لا يوجد عنوان Catchmail نشط.'), 401, 'unauthorized');
     }
 
     await fetchJson(

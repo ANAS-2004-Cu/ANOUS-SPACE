@@ -5,6 +5,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Surface } from '../../../shared/ui/Surface';
 import { ProviderMeta } from '../types';
 import { getCapabilityBadges } from '../providers';
+import { tr } from '../../../shared/i18n';
 
 export interface ActiveAddressCardProps {
   address: string;
@@ -41,21 +42,21 @@ export const ActiveAddressCard: React.FC<ActiveAddressCardProps> = ({
         <div className="ui-row--between">
           <div className="ui-row">
             <span className="live-dot" />
-            <span className="ui-section-title">Active {providerMeta.label} Inbox</span>
+            <span className="ui-section-title">{tr('Active ', 'صندوق ')}{providerMeta.label}{tr(' Inbox', ' نشط')}</span>
           </div>
           <div className="provider-cap-strip">
             {hasScrambledAlias && onToggleScrambled && (
               <label
                 className="scrambled-toggle"
                 data-enabled={scrambledEnabled}
-                title="Display and copy the scrambled alias while keeping the same inbox session"
+                title={tr('Display and copy the scrambled alias while keeping the same inbox session', 'عرض ونسخ العنوان المموّه مع الاحتفاظ بنفس الصندوق')}
               >
                 <input
                   type="checkbox"
                   checked={scrambledEnabled}
                   onChange={(e) => onToggleScrambled(e.target.checked)}
                 />
-                <span>Scrambled Address</span>
+                <span>{tr('Scrambled Address', 'عنوان مموّه')}</span>
               </label>
             )}
             {badges.slice(0, 3).map((b) => (
@@ -79,25 +80,25 @@ export const ActiveAddressCard: React.FC<ActiveAddressCardProps> = ({
               variant="secondary"
               size="sm"
               onClick={() => onCopy(address)}
-              title="Copy Email Address"
+              title={tr('Copy Email Address', 'نسخ عنوان البريد')}
             >
               <FiCopy size={13} />
-              <span>Copy</span>
+              <span>{tr('Copy', 'نسخ')}</span>
             </Button>
             {onResetSession && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={onResetSession}
-                title="Clear Saved Address"
-                aria-label="Clear Saved Address"
+                title={tr('Clear Saved Address', 'مسح العنوان المحفوظ')}
+                aria-label={tr('Clear Saved Address', 'مسح العنوان المحفوظ')}
               >
                 <FiTrash2 size={13} />
               </Button>
             )}
             <Button variant="primary" size="sm" onClick={onOpenInbox}>
               <FiInbox size={13} />
-              <span>Open Inbox</span>
+              <span>{tr('Open Inbox', 'فتح الصندوق')}</span>
             </Button>
           </div>
         </Surface>

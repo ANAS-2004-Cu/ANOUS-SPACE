@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /airbridge/c/
+Disallow: /airbridge/pair/
+
+Sitemap: https://anous-space.vercel.app/sitemap.xml
