@@ -14,10 +14,10 @@
 
 ### 2. File Structure
 - `TicTacToePage.tsx`: Main page view providing variant switching (`Classic 3×3` vs `3-Marker Mode`), player mode buttons (`1 Player` / `vs Computer` vs `2 Players`), the conditional **AI Difficulty** selector (`Easy`, `Medium`, `Hard`), and the collapsible **How to Play** rules card.
-- `GameBoard.tsx`: Reusable $3 \times 3$ board component with animated SVG markers (`X` and `O`), hover ghost previews, `NEXT OUT` oldest-piece indicator, and animated winning-line strike overlay.
-- `gameEngine.ts`: Pure game logic (`WINNING_LINES`, `calculateWinner`, `getWinningLine`, `getWinningIndices`) and multi-difficulty AI move selection (`findBestClassicMove`, `findBestThreeMarkerMove`).
-- `useClassicTicTacToe.ts`: Custom React hook managing Classic 1P/2P boards, difficulty selection (`classicDifficulty`), and turn transitions.
-- `useThreeMarkerTicTacToe.ts`: Custom React hook managing 3-Marker FIFO queues (`xPositions`, `oPositions`), difficulty selection (`tmDifficulty`), and 700ms delayed computer turns.
+- `components/GameBoard.tsx`: Reusable $3 \times 3$ board component with animated SVG markers (`X` and `O`), hover ghost previews, `NEXT OUT` oldest-piece indicator, and animated winning-line strike overlay.
+- `lib/gameEngine.ts`: Pure game logic (`WINNING_LINES`, `calculateWinner`, `getWinningLine`, `getWinningIndices`) and multi-difficulty AI move selection (`findBestClassicMove`, `findBestThreeMarkerMove`).
+- `hooks/useClassicTicTacToe.ts`: Custom React hook managing Classic 1P/2P boards, difficulty selection (`classicDifficulty`), and turn transitions.
+- `hooks/useThreeMarkerTicTacToe.ts`: Custom React hook managing 3-Marker FIFO queues (`xPositions`, `oPositions`), difficulty selection (`tmDifficulty`), and 700ms delayed computer turns.
 - `../../styles/games.css`: Scoped styles for the board well, animated SVG strokes, difficulty selector pills, and collapsible rules panel.
 
 ### 3. AI Difficulty Levels (Both Classic & 3-Marker Modes)
@@ -33,8 +33,8 @@ The difficulty selector is displayed automatically whenever playing against the 
 - Clicking **How to Play** in the top banner or expanding the `How to Play` bar beneath the mode switcher reveals a 3-step breakdown tailored dynamically to the active variant (**Classic 3×3 Rules** or **3-Marker FIFO Rules**).
 
 ### 5. Customization Guide
-- **Adjust 3-Marker AI Search Depth:** Modify `const searchDepth = 5;` inside `findBestThreeMarkerMove` in `src/projects/tic-tac-toe/gameEngine.ts`.
-- **Adjust 3-Marker AI Thinking Delay:** Edit the `700` ms timeout in `src/projects/tic-tac-toe/useThreeMarkerTicTacToe.ts`.
+- **Adjust 3-Marker AI Search Depth:** Modify `const searchDepth = 5;` inside `findBestThreeMarkerMove` in `src/features/tic-tac-toe/lib/gameEngine.ts`.
+- **Adjust 3-Marker AI Thinking Delay:** Edit the `700` ms timeout in `src/features/tic-tac-toe/hooks/useThreeMarkerTicTacToe.ts`.
 - **Modify Board & Rules Styling:** Edit `.ttt-board-shell`, `.ttt-difficulty-bar`, and `.game-rules-card` in `src/styles/games.css`.
 
 ---
@@ -58,7 +58,7 @@ The difficulty selector is displayed automatically whenever playing against the 
 - يتضمن التطبيق بطاقة قابلة للطي والفتح (`How to Play`) تشرح قواعد الطور النشط حالياً (الطور الكلاسيكي أو طور الثلاث قطع) بشكل مبسط ومتناسق مع الوضعين الداكن والفاتح.
 
 ### 4. كيفية التخصيص
-- لتعديل خوارزميات الذكاء الاصطناعي أو عمق البحث، راجع الدالتين `findBestClassicMove` و`findBestThreeMarkerMove` في `src/projects/tic-tac-toe/gameEngine.ts`.
+- لتعديل خوارزميات الذكاء الاصطناعي أو عمق البحث، راجع الدالتين `findBestClassicMove` و`findBestThreeMarkerMove` في `src/features/tic-tac-toe/lib/gameEngine.ts`.
 - لتعديل تنسيقات اللوحة وشريط الصعوبة ودليل القواعد، راجع الملف `src/styles/games.css`.
 
 </div>

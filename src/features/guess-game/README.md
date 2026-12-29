@@ -12,7 +12,7 @@
 
 ### 2. File Structure
 - `GuessGamePage.tsx`: View component rendering the `WorkspaceLayout`, `ToolBanner`, collapsible **How to Play** rules card, live status & narrowed range card, numeric guess input with remaining-tries progress bar, and color-coded guess history chips.
-- `useGuessGame.ts`: Custom React hook managing secret number generation (`0–99`), attempt validation, directional/proximity feedback calculation, and live `minBound`–`maxBound` range deduction.
+- `hooks/useGuessGame.ts`: Custom React hook managing secret number generation (`0–99`), attempt validation, directional/proximity feedback calculation, and live `minBound`–`maxBound` range deduction.
 - `../../styles/games.css`: Styles for the large number tile, animated range window track, attempts progress bar, history badges, and collapsible rules card.
 
 ### 3. Inputs, Outputs & Game Rules (`useGuessGame.ts`)
@@ -33,8 +33,8 @@
 - Clicking **How to Play** in the banner or toggling the `How to Play · Number Guess (0–99) Rules` bar expands a 3-card guide explaining the `0–99` range, `10-try` limit, directional/proximity hints, and live range bar.
 
 ### 5. Customization Guide
-- **Change Attempt Limit:** Update `export const MAX_TRIES = 10;` in `src/projects/guess-game/useGuessGame.ts`.
-- **Adjust Proximity Thresholds:** Update the distance checks (`distance <= 10`, `distance <= 25`) in `src/projects/guess-game/useGuessGame.ts` and `GuessGamePage.tsx`.
+- **Change Attempt Limit:** Update `export const MAX_TRIES = 10;` in `src/features/guess-game/hooks/useGuessGame.ts`.
+- **Adjust Proximity Thresholds:** Update the distance checks (`distance <= 10`, `distance <= 25`) in `src/features/guess-game/hooks/useGuessGame.ts` and `GuessGamePage.tsx`.
 
 ---
 
@@ -47,7 +47,7 @@
 
 ### 2. هيكل الملفات
 - `GuessGamePage.tsx`: واجهة المستخدم (دليل طريقة اللعب القابل للطي، بطاقة الحالة والنطاق المحتمل، حقل الإدخال وشريط المحاولات المتبقية، وسجل التخمينات السابقة).
-- `useGuessGame.ts`: الخطاف البرمجي المسؤول عن توليد الرقم السري (`0–99`)، التحقق من المدخلات، حساب المسافة والتلميحات، وتحديث حدود النطاق (`minBound` و`maxBound`).
+- `hooks/useGuessGame.ts`: الخطاف البرمجي المسؤول عن توليد الرقم السري (`0–99`)، التحقق من المدخلات، حساب المسافة والتلميحات، وتحديث حدود النطاق (`minBound` و`maxBound`).
 - `../../styles/games.css`: تنسيقات اللعبة وشريط النطاق ودليل القواعد.
 
 ### 3. قواعد اللعبة ومؤشرات التقارب
@@ -59,6 +59,6 @@
 - **تضييق النطاق التلقائي:** يتم تحديث الحد الأدنى (`minBound`) والحد الأقصى (`maxBound`) تلقائياً بعد كل محاولة لمساعدتك على حصر الرقم الصحيح بسرعة.
 
 ### 4. كيفية التخصيص
-- لتغيير عدد المحاولات المسموحة، عدّل الثابت `MAX_TRIES = 10` في الملف `src/projects/guess-game/useGuessGame.ts`.
+- لتغيير عدد المحاولات المسموحة، عدّل الثابت `MAX_TRIES = 10` في الملف `src/features/guess-game/hooks/useGuessGame.ts`.
 
 </div>
