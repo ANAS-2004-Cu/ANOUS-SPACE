@@ -2,6 +2,7 @@ import React from 'react';
 import { FiCheckCircle } from 'react-icons/fi';
 import { Surface } from '../../../shared/ui/Surface';
 import { TurnComparisonItem, formatMoney } from '../simulation';
+import { tr } from '../../../shared/i18n';
 
 export interface TurnsComparisonGridProps {
   items: TurnComparisonItem[];
@@ -26,15 +27,11 @@ export const TurnsComparisonGrid: React.FC<TurnsComparisonGridProps> = ({
       <div className="ui-stack ui-stack--md">
         <div className="ui-row--between">
           <div>
-            <h2 className="gameya-panel-title">
-              مقارنة صافي الربح حسب شهر القبض (من الشهر 1 إلى الشهر {safeDuration})
+            <h2 className="gameya-panel-title">{tr('Net profit by payout month (month 1 to month ', 'مقارنة صافي الربح حسب شهر القبض (من الشهر 1 إلى الشهر ')}{safeDuration})
             </h2>
-            <p className="ui-section-subtitle">
-              اضغط على أي شهر لمعاينة تفاصيله؛ كلما كان القبض مبكراً زاد الرصيد المستثمر وتضاعف
-              العائد المركب
-            </p>
+            <p className="ui-section-subtitle">{tr('Click any month to preview it. An earlier payout means a larger invested balance and more compounding.', 'اضغط على أي شهر لمعاينة تفاصيله؛ كلما كان القبض مبكراً زاد الرصيد المستثمر وتضاعف العائد المركب')}</p>
           </div>
-          <span className="ui-meta-label">الشهر المحدد حالياً: الشهر {selectedMonth}</span>
+          <span className="ui-meta-label">{tr('Currently selected: month ', 'الشهر المحدد حالياً: الشهر ')}{selectedMonth}</span>
         </div>
 
         <div className="gameya-turns-grid">
@@ -58,8 +55,7 @@ export const TurnsComparisonGrid: React.FC<TurnsComparisonGridProps> = ({
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                  >
-                    الشهر {item.monthNumber}
+                  >{tr('Month ', 'الشهر ')}{item.monthNumber}
                   </span>
                   {isSelected && <FiCheckCircle size={14} className="gameya-sage-icon" />}
                 </div>
@@ -78,8 +74,7 @@ export const TurnsComparisonGrid: React.FC<TurnsComparisonGridProps> = ({
                   {formatMoney(item.netProfit)}
                 </div>
 
-                <span className="gameya-kpi-hint">
-                  صافي داخل الصندوق:{' '}
+                <span className="gameya-kpi-hint">{tr('Net into fund:', 'صافي داخل الصندوق:')}{' '}
                   <span className="mono">{formatMoney(item.netEntered)}</span>
                 </span>
               </button>

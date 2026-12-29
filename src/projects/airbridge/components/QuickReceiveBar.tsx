@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FiArrowRight, FiDownloadCloud } from 'react-icons/fi';
 import { Surface } from '../../../shared/ui/Surface';
 import { Button } from '../../../shared/ui/Button';
+import { tr } from '../../../shared/i18n';
 
 export interface QuickReceiveBarProps {
   loading: boolean;
@@ -34,8 +35,8 @@ export const QuickReceiveBar: React.FC<QuickReceiveBarProps> = ({ loading, onRec
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Receive: enter code (e.g. A7K-92P), custom key, or paste AirBridge link..."
-            aria-label="Enter transfer code, custom key, or AirBridge link"
+            placeholder={tr('Receive: enter code (e.g. A7K-92P), custom key, or paste AirBridge link...', 'للاستلام: اكتب الكود (مثل A7K-92P) أو المفتاح المخصص أو الصق رابط AirBridge...')}
+            aria-label={tr('Enter transfer code, custom key, or AirBridge link', 'أدخل كود النقل أو المفتاح أو رابط AirBridge')}
             className="ab-receive-bar__input mono"
             autoComplete="off"
             spellCheck={false}
@@ -48,8 +49,8 @@ export const QuickReceiveBar: React.FC<QuickReceiveBarProps> = ({ loading, onRec
           loading={loading}
           disabled={!value.trim()}
         >
-          <span>Open Capsule</span>
-          <FiArrowRight size={14} />
+          <span>{tr('Open Capsule', 'فتح الكبسولة')}</span>
+          <FiArrowRight size={14} className="flip-rtl" />
         </Button>
       </form>
     </Surface>

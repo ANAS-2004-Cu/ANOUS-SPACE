@@ -23,6 +23,7 @@ import {
   triggerBlobDownload,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 const GRABMAIL_CAPABILITIES: ProviderCapabilities = {
   mode: 'stateless',
@@ -111,7 +112,7 @@ export const grabMailAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('grabmail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active GrabMail address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active GrabMail address configured.', 'لا يوجد عنوان GrabMail نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<{ messages?: GrabMailMessageRaw[] } | GrabMailMessageRaw[]>(
@@ -130,7 +131,7 @@ export const grabMailAdapter: MailProviderAdapter = {
         id: String(msg.id ?? ''),
         fromName: sender.name,
         fromAddress: sender.address,
-        subject: msg.subject || '(No subject)',
+        subject: msg.subject || tr('(No subject)', '(بدون عنوان)'),
         preview: textBody.slice(0, 120),
         receivedAt: safeIsoDate(msg.date ?? msg.created_at),
         hasAttachments: hasAtt,
@@ -141,7 +142,7 @@ export const grabMailAdapter: MailProviderAdapter = {
   async fetchMessageDetail(id: string): Promise<EmailDetail> {
     const account = await readAccountStorage('grabmail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active GrabMail address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active GrabMail address configured.', 'لا يوجد عنوان GrabMail نشط.'), 401, 'unauthorized');
     }
 
     const msg = await fetchJson<GrabMailMessageRaw>(
@@ -185,12 +186,12 @@ export const grabMailAdapter: MailProviderAdapter = {
       id: String(msg.id ?? id),
       fromName: sender.name,
       fromAddress: sender.address,
-      subject: msg.subject || '(No subject)',
+      subject: msg.subject || tr('(No subject)', '(بدون عنوان)'),
       preview: textContent.slice(0, 120),
       receivedAt: safeIsoDate(msg.date ?? msg.created_at),
       hasAttachments: attachments.length > 0,
       toAddresses,
-      text: textContent || '(No content available)',
+      text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
       html: htmlContent || wrapPlainTextAsHtml(textContent),
       attachments,
     };
@@ -199,7 +200,7 @@ export const grabMailAdapter: MailProviderAdapter = {
   async deleteMessage(id: string): Promise<void> {
     const account = await readAccountStorage('grabmail.io');
     if (!account?.address) {
-      throw new ProviderHttpError('No active GrabMail address configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active GrabMail address configured.', 'لا يوجد عنوان GrabMail نشط.'), 401, 'unauthorized');
     }
 
     await fetchJson(
@@ -210,7 +211,7 @@ export const grabMailAdapter: MailProviderAdapter = {
 
   async downloadAttachment(downloadUrl: string, filename: string): Promise<void> {
     if (!downloadUrl) {
-      throw new ProviderHttpError('Attachment download URL is missing.', 400, 'upstream');
+      throw new ProviderHttpError(tr('Attachment download URL is missing.', 'رابط تحميل المرفق مفقود.'), 400, 'upstream');
     }
     const blob = await fetchBinary(proxyUrl(downloadUrl));
     triggerBlobDownload(blob, filename || 'attachment');

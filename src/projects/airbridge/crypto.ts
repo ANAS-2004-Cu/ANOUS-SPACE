@@ -1,4 +1,5 @@
 import { CapsuleBundleManifest, EncryptedEnvelope } from './types';
+import { tr } from '../../shared/i18n';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -63,7 +64,33 @@ export function normalizeCustomKey(raw: string): string {
   return raw.trim();
 }
 
+/**
+ * Lookup id of a custom key capsule. The server sees this value, so it is stretched
+ * with PBKDF2 to make guessing the passphrase from it expensive.
+ */
 export async function computeCustomKeyLookupHash(rawKey: string): Promise<string> {
+  const baseKey = await window.crypto.subtle.importKey(
+    'raw',
+    encoder.encode(normalizeCustomKey(rawKey)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await window.crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: encoder.encode('airbridge:lookup:v2'),
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    baseKey,
+    256
+  );
+  return bytesToHex(new Uint8Array(bits));
+}
+
+/** Lookup id used by capsules created before v2. Safe to delete 30 days after deploy. */
+export async function computeLegacyCustomKeyLookupHash(rawKey: string): Promise<string> {
   const normalized = normalizeCustomKey(rawKey);
   return sha256Hex(`airbridge:lookup:v1:${normalized}`);
 }
@@ -269,7 +296,7 @@ export async function decryptJsonEnvelope<T>(
   key: CryptoKey
 ): Promise<T> {
   if (!envelope.encrypted || !envelope.ivB64) {
-    throw new Error('Envelope is not encrypted.');
+    throw new Error(tr('Envelope is not encrypted.', 'المغلف غير مشفّر.'));
   }
   const cipherBytes = base64ToBytes(envelope.ciphertextB64);
   const plainBytes = await decryptBytes(cipherBytes, envelope.ivB64, key);

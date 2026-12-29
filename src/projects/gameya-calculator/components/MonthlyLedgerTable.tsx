@@ -4,6 +4,7 @@ import { Surface } from '../../../shared/ui/Surface';
 import { Button } from '../../../shared/ui/Button';
 import { Badge, BadgeTone } from '../../../shared/ui/Badge';
 import { MonthlyLedgerRow, formatMoney } from '../simulation';
+import { tr } from '../../../shared/i18n';
 
 export interface MonthlyLedgerTableProps {
   rows: MonthlyLedgerRow[];
@@ -28,19 +29,15 @@ export const MonthlyLedgerTable: React.FC<MonthlyLedgerTableProps> = ({
       <div className="ui-stack ui-stack--md">
         <div className="ui-row--between">
           <div>
-            <h2 className="gameya-panel-title">
-              الجدول التفصيلي لحركة الصندوق والأقساط شهرياً
-            </h2>
-            <p className="ui-section-subtitle">
-              يوضح الرصيد المستثمر بعد القسط، المديونية المتراكمة، وعائد نهاية كل شهر من الشهر 1 إلى
-              الشهر {safeDuration}
+            <h2 className="gameya-panel-title">{tr('Monthly fund and instalment ledger', 'الجدول التفصيلي لحركة الصندوق والأقساط شهرياً')}</h2>
+            <p className="ui-section-subtitle">{tr('Shows the invested balance after each instalment, accumulated debt and month-end return from month 1 to month ', 'يوضح الرصيد المستثمر بعد القسط، المديونية المتراكمة، وعائد نهاية كل شهر من الشهر 1 إلى الشهر ')}{safeDuration}
             </p>
           </div>
 
           <Button type="button" variant="secondary" size="sm" onClick={onToggle}>
             {expanded ? <FiChevronUp size={14} /> : <FiChevronDown size={14} />}
             <span>
-              {expanded ? 'إخفاء الجدول التفصيلي' : 'عرض الجدول التفصيلي لكل شهر'}
+              {expanded ? tr('Hide detailed ledger', 'إخفاء الجدول التفصيلي') : tr('Show the monthly ledger', 'عرض الجدول التفصيلي لكل شهر')}
             </span>
           </Button>
         </div>
@@ -50,13 +47,13 @@ export const MonthlyLedgerTable: React.FC<MonthlyLedgerTableProps> = ({
             <table className="gameya-table">
               <thead>
                 <tr>
-                  <th>رقم الشهر</th>
-                  <th>الشهر والسنة</th>
-                  <th>حركة الشهر (يوم 1)</th>
-                  <th>الدين المتراكم</th>
-                  <th>المبلغ المستثمر (بعد القسط)</th>
-                  <th>عائد الشهر</th>
-                  <th>الرصيد آخر الشهر</th>
+                  <th>{tr('Month #', 'رقم الشهر')}</th>
+                  <th>{tr('Month & year', 'الشهر والسنة')}</th>
+                  <th>{tr('Activity (day 1)', 'حركة الشهر (يوم 1)')}</th>
+                  <th>{tr('Accumulated debt', 'الدين المتراكم')}</th>
+                  <th>{tr('Invested (after instalment)', 'المبلغ المستثمر (بعد القسط)')}</th>
+                  <th>{tr('Month return', 'عائد الشهر')}</th>
+                  <th>{tr('Month-end balance', 'الرصيد آخر الشهر')}</th>
                 </tr>
               </thead>
               <tbody>

@@ -26,6 +26,7 @@ import {
   StreamProfileKind,
 } from '../types';
 import { SmartFileCard, SmartTextCard } from './SmartContentCard';
+import { tr } from '../../../shared/i18n';
 
 type StreamFilter = 'all' | 'pinned' | 'text' | 'files';
 
@@ -100,12 +101,11 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
             <div className="ui-row ui-row--sm ui-row--wrap">
               <Badge tone="sage" pill>
                 <FiShield size={11} />
-                <span>E2EE Private Stream</span>
+                <span>{tr('E2EE Private Stream', 'القناة الخاصة المشفّرة')}</span>
               </Badge>
-              <span className="ab-stream-bar__name">{profile?.label || 'Initializing...'}</span>
+              <span className="ab-stream-bar__name">{profile?.label || tr('Initializing...', 'جارٍ التهيئة...')}</span>
               {profile && (
-                <span className="mono ui-meta-label">
-                  ID: {profile.streamId.slice(0, 8)}… · {items.length}/
+                <span className="mono ui-meta-label">{tr('ID: ', 'المعرّف: ')}{profile.streamId.slice(0, 8)}… · {items.length}/
                   {AIRBRIDGE_UI_LIMITS.MAX_STREAM_ITEMS}
                 </span>
               )}
@@ -114,11 +114,11 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
             <div className="ui-row ui-row--sm ui-row--wrap">
               <Button variant="secondary" size="sm" onClick={onOpenPairing}>
                 <FiLink size={13} />
-                <span>Link Device</span>
+                <span>{tr('Link Device', 'ربط جهاز')}</span>
               </Button>
               <Button variant="secondary" size="sm" onClick={onSyncNow} loading={isSyncing}>
                 <FiRefreshCw size={13} />
-                <span>Sync</span>
+                <span>{tr('Sync', 'مزامنة')}</span>
               </Button>
             </div>
           </div>
@@ -136,7 +136,7 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                   ].join(' ')}
                 >
                   <FiUnlock size={11} />
-                  <span>Vault Personal</span>
+                  <span>{tr('Vault Personal', 'قناة الخزنة الشخصية')}</span>
                 </button>
               )}
               <button
@@ -148,7 +148,7 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                 ].join(' ')}
               >
                 <FiRadio size={11} />
-                <span>Paired Device Room</span>
+                <span>{tr('Paired Device Room', 'غرفة أجهزة مرتبطة')}</span>
               </button>
               {hasCustomChannel && customChannelName && (
                 <button
@@ -168,10 +168,10 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                   type="button"
                   className="ab-mini-pill"
                   onClick={onRegenerateAnon}
-                  title="Generate a fresh isolated anonymous stream key on this device"
+                  title={tr('Generate a fresh isolated anonymous stream key on this device', 'إنشاء مفتاح قناة مجهولة جديدة على هذا الجهاز')}
                 >
                   <FiRotateCcw size={11} />
-                  <span>New Room</span>
+                  <span>{tr('New Room', 'غرفة جديدة')}</span>
                 </button>
               )}
             </div>
@@ -185,17 +185,16 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                   className={['ab-mini-pill', filter === f ? 'ab-mini-pill--active' : ''].join(' ')}
                 >
                   {f === 'all'
-                    ? `All (${items.length})`
+                    ? tr(`All (${items.length})`, `الكل (${items.length})`)
                     : f === 'pinned'
-                      ? `Pinned (${pinnedCount})`
+                      ? tr(`Pinned (${pinnedCount})`, `المثبت (${pinnedCount})`)
                       : f === 'text'
-                        ? 'Text'
-                        : 'Files'}
+                        ? tr('Text', 'النصوص')
+                        : tr('Files', 'الملفات')}
                 </button>
               ))}
               {lastSyncedAt && (
-                <span className="mono ui-meta-label hide-on-mobile">
-                  Synced {formatRelativeTime(lastSyncedAt)}
+                <span className="mono ui-meta-label hide-on-mobile">{tr('Synced ', 'متزامن ')}{formatRelativeTime(lastSyncedAt)}
                 </span>
               )}
             </div>
@@ -213,23 +212,23 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
       {isLoading && items.length === 0 ? (
         <Surface variant="default" padded>
           <div className="ui-empty-state">
-            <span className="mono ui-meta-label">Decrypting Private Stream...</span>
+            <span className="mono ui-meta-label">{tr('Decrypting Private Stream...', 'جارٍ فك تشفير القناة...')}</span>
           </div>
         </Surface>
       ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={<FiRadio size={18} />}
-          title={items.length === 0 ? 'Your Private Stream is empty' : 'No items match this filter'}
+          title={items.length === 0 ? tr('Your Private Stream is empty', 'قناتك الخاصة فارغة') : tr('No items match this filter', 'لا توجد عناصر تطابق الفلتر')}
           description={
             items.length === 0
-              ? 'Drop files, paste screenshots, or send notes above. Link another phone or desktop via a 6-digit code or channel passphrase for instant E2EE sync.'
-              : 'Switch filters above to view all synced items.'
+              ? tr('Drop files, paste screenshots, or send notes above. Link another phone or desktop via a 6-digit code or channel passphrase for instant E2EE sync.', 'أفلت ملفات أو الصق لقطات أو أرسل ملاحظات من الأعلى. اربط هاتفًا أو كمبيوتر آخر بكود من 6 أرقام أو بعبارة سرية لمزامنة مشفّرة فورية.')
+              : tr('Switch filters above to view all synced items.', 'غيّر الفلتر بالأعلى لعرض كل العناصر.')
           }
           action={
             items.length === 0 ? (
               <Button variant="secondary" size="sm" onClick={onOpenPairing}>
                 <FiLink size={13} />
-                <span>Link Another Device</span>
+                <span>{tr('Link Another Device', 'ربط جهاز آخر')}</span>
               </Button>
             ) : undefined
           }
@@ -255,7 +254,7 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                       {item.pinned && (
                         <Badge tone="ochre" pill>
                           <FiBookmark size={11} />
-                          <span>Pinned · Never Expires</span>
+                          <span>{tr('Pinned · Never Expires', 'مثبت · لا ينتهي')}</span>
                         </Badge>
                       )}
                       {item.manifest?.deviceLabel && (
@@ -267,7 +266,7 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                       {!item.pinned && item.expiresAt && (
                         <span className="mono ui-meta-label ab-inline-meta">
                           <FiClock size={11} />
-                          <span>{formatCountdown(item.expiresAt)} left</span>
+                          <span>{formatCountdown(item.expiresAt)}{tr(' left', ' متبقية')}</span>
                         </span>
                       )}
                     </div>
@@ -280,7 +279,7 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                           onClick={() => onDownloadAllFiles(item)}
                         >
                           <FiDownload size={12} />
-                          <span>ZIP ({fileEntries.length})</span>
+                          <span>{tr('ZIP (', 'ZIP (')}{fileEntries.length})</span>
                         </Button>
                       )}
                       <Button
@@ -289,19 +288,19 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                         onClick={() => onTogglePin(item)}
                         title={
                           item.pinned
-                            ? 'Unpin (returns to 30-day rolling retention)'
-                            : 'Pin permanently so this item never expires'
+                            ? tr('Unpin (returns to 30-day rolling retention)', 'إلغاء التثبيت (يعود للحذف بعد 30 يومًا)')
+                            : tr('Pin permanently so this item never expires', 'تثبيت دائم حتى لا تنتهي صلاحيته')
                         }
                       >
                         <FiBookmark size={12} />
-                        <span>{item.pinned ? 'Pinned' : 'Pin'}</span>
+                        <span>{item.pinned ? tr('Pinned', 'مثبت') : tr('Pin', 'تثبيت')}</span>
                       </Button>
                       <button
                         type="button"
                         className="icon-btn icon-btn--ghost-danger"
                         onClick={() => onDeleteItem(item.id)}
-                        title="Delete item permanently"
-                        aria-label="Delete item"
+                        title={tr('Delete item permanently', 'حذف العنصر نهائيًا')}
+                        aria-label={tr('Delete item', 'حذف العنصر')}
                       >
                         <FiTrash2 size={14} />
                       </button>

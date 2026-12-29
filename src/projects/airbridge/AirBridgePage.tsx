@@ -18,6 +18,7 @@ import { SenderReceiptCard } from './components/SenderReceiptCard';
 import { AIRBRIDGE_UI_LIMITS, AirBridgeMode, StagedFile } from './types';
 import { usePrivateStream } from './usePrivateStream';
 import { useQuickCapsule } from './useQuickCapsule';
+import { count, tr } from '../../shared/i18n';
 
 export interface AirBridgePageProps {
   onOpenCommandPalette: () => void;
@@ -118,14 +119,14 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       }
       if (sizeExceeded) {
         showToast({
-          title: '200 MB Limit',
-          message: 'Some files were skipped because the bundle exceeds 200 MB.',
+          title: tr('200 MB Limit', 'الحد 200 ميجا'),
+          message: tr('Some files were skipped because the bundle exceeds 200 MB.', 'تم تجاهل بعض الملفات لأن المجموعة تتجاوز 200 ميجابايت.'),
           type: 'warning',
         });
       } else if (skippedCount > 0) {
         showToast({
-          title: '25 File Limit',
-          message: `Maximum ${AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE} files allowed per bundle.`,
+          title: tr('25 File Limit', 'الحد 25 ملفًا'),
+          message: tr(`Maximum ${AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE} files allowed per bundle.`, `الحد الأقصى ${AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE} ملفًا في المجموعة الواحدة.`),
           type: 'warning',
         });
       }
@@ -170,6 +171,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       if (dragDepthRef.current === 0) setIsDragging(false);
     };
     const onDrop = (e: DragEvent) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
       e.preventDefault();
       dragDepthRef.current = 0;
       setIsDragging(false);
@@ -229,8 +231,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         e.preventDefault();
         addFilesToStage(pastedFiles);
         showToast({
-          title: 'Clipboard Captured',
-          message: `Staged ${pastedFiles.length} ${pastedFiles.length === 1 ? 'item' : 'items'} from clipboard.`,
+          title: tr('Clipboard Captured', 'تم التقاط الحافظة'),
+          message: tr(`Staged ${count(pastedFiles.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} from clipboard.`, `تمت إضافة ${count(pastedFiles.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} من الحافظة.`),
           type: 'info',
         });
         return;
@@ -244,8 +246,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         e.preventDefault();
         setComposerText((prev) => (prev ? `${prev}\n${pastedText}` : pastedText));
         showToast({
-          title: 'Text Pasted',
-          message: 'Clipboard text staged in AirBridge.',
+          title: tr('Text Pasted', 'تم لصق النص'),
+          message: tr('Clipboard text staged in AirBridge.', 'تمت إضافة نص الحافظة إلى AirBridge.'),
           type: 'info',
         });
       }
@@ -261,14 +263,14 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       if (res.ok) {
         clearComposer();
         showToast({
-          title: 'Capsule Created',
+          title: tr('Capsule Created', 'تم إنشاء الكبسولة'),
           message: res.receipt.displayCode
-            ? `Code ${res.receipt.displayCode} is ready to share.`
-            : 'Encrypted custom-key capsule is live.',
+            ? tr(`Code ${res.receipt.displayCode} is ready to share.`, `الكود ${res.receipt.displayCode} جاهز للمشاركة.`)
+            : tr('Encrypted custom-key capsule is live.', 'الكبسولة المشفّرة بالمفتاح المخصص أصبحت متاحة.'),
           type: 'success',
         });
       } else {
-        showToast({ title: 'Transfer Failed', message: res.error, type: 'error' });
+        showToast({ title: tr('Transfer Failed', 'فشل الإرسال'), message: res.error, type: 'error' });
       }
     } else {
       const res = await stream.pushToStream(composerText, stagedFiles, streamPinOnPush);
@@ -276,12 +278,12 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         clearComposer();
         setStreamPinOnPush(false);
         showToast({
-          title: 'Synced to Stream',
-          message: 'Encrypted item pushed across all linked devices.',
+          title: tr('Synced to Stream', 'تمت المزامنة'),
+          message: tr('Encrypted item pushed across all linked devices.', 'تم إرسال العنصر المشفّر لكل الأجهزة المرتبطة.'),
           type: 'success',
         });
       } else {
-        showToast({ title: 'Sync Failed', message: res.error, type: 'error' });
+        showToast({ title: tr('Sync Failed', 'فشلت المزامنة'), message: res.error, type: 'error' });
       }
     }
   };
@@ -289,7 +291,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
   const handleReceiveSubmit = async (query: string) => {
     const res = await capsule.lookupCapsule(query);
     if (!res.ok && res.error) {
-      showToast({ title: 'Lookup Failed', message: res.error, type: 'error' });
+      showToast({ title: tr('Lookup Failed', 'فشل البحث'), message: res.error, type: 'error' });
     }
   };
 
@@ -311,20 +313,20 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       <ToolBanner
         toolId="airbridge"
         accent="terracotta"
-        eyebrow="Omnidirectional Zero-Friction Transfer & Sync"
+        eyebrow={tr('Omnidirectional Zero-Friction Transfer & Sync', 'نقل ومزامنة سريعة من أي جهاز')}
         title="AirBridge"
-        description="Move text, links, code, screenshots, and multi-file bundles across any devices in seconds — with Zero-Knowledge E2EE, bot-safe self-destructing capsules, and live Private Streams."
+        description={tr('Move text, links, code, screenshots, and multi-file bundles across any devices in seconds — with Zero-Knowledge E2EE, bot-safe self-destructing capsules, and live Private Streams.', 'انقل النصوص والروابط والأكواد ولقطات الشاشة ومجموعات الملفات بين أي أجهزة في ثوانٍ، بتشفير لا يعرف فيه الخادم محتواك، وكبسولات تحذف نفسها، وقناة خاصة مباشرة.')}
         actions={
           <div className="ui-row ui-row--sm ui-row--wrap">
             {isVaultUnlocked && (
               <Badge tone="sage" pill>
                 <FiUnlock size={11} />
-                <span>Vault Shortcut Ready</span>
+                <span>{tr('Vault Shortcut Ready', 'اختصار الخزنة جاهز')}</span>
               </Badge>
             )}
             <Badge tone="accent" pill>
               <FiShield size={11} />
-              <span>200 MB · E2EE</span>
+              <span>{tr('200 MB · E2EE', '200 ميجا · تشفير تام')}</span>
             </Badge>
           </div>
         }
@@ -342,7 +344,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
               label: (
                 <>
                   <FiSend size={13} />
-                  <span>Quick Capsule</span>
+                  <span>{tr('Quick Capsule', 'كبسولة سريعة')}</span>
                 </>
               ),
             },
@@ -351,7 +353,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
               label: (
                 <>
                   <FiRadio size={13} />
-                  <span>Private Stream</span>
+                  <span>{tr('Private Stream', 'القناة الخاصة')}</span>
                 </>
               ),
             },
@@ -359,13 +361,13 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
           value={mode}
           onChange={setMode}
           accentActive
-          ariaLabel="Switch AirBridge mode"
+          ariaLabel={tr('Switch AirBridge mode', 'تبديل وضع AirBridge')}
         />
 
         <span className="mono ui-meta-label hide-on-mobile">
           {mode === 'capsule'
-            ? 'Stateless 6-char codes or custom E2EE keys · Burn after reading'
-            : 'Persistent E2EE multi-device sync · 30d retention + Permanent Pins'}
+            ? tr('Stateless 6-char codes or custom E2EE keys · Burn after reading', 'أكواد من 6 خانات أو مفتاح مشفّر مخصص · حذف بعد القراءة')
+            : tr('Persistent E2EE multi-device sync · 30d retention + Permanent Pins', 'مزامنة مشفّرة دائمة بين أجهزتك · تُحفظ 30 يومًا + تثبيت دائم')}
         </span>
       </div>
 
@@ -387,8 +389,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
           if (capsule.revealed) {
             void capsule.fetchAndDecryptFile(capsule.revealed, item).catch((err) =>
               showToast({
-                title: 'Preview Failed',
-                message: err instanceof Error ? err.message : 'Unable to load preview.',
+                title: tr('Preview Failed', 'فشلت المعاينة'),
+                message: err instanceof Error ? err.message : tr('Unable to load preview.', 'تعذر تحميل المعاينة.'),
                 type: 'error',
               })
             );
@@ -397,8 +399,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         onDownloadFile={(item) =>
           void capsule.downloadSingleFile(item).catch((err) =>
             showToast({
-              title: 'Download Failed',
-              message: err instanceof Error ? err.message : 'Unable to download file.',
+              title: tr('Download Failed', 'فشل التحميل'),
+              message: err instanceof Error ? err.message : tr('Unable to download file.', 'تعذر تحميل الملف.'),
               type: 'error',
             })
           )
@@ -406,8 +408,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         onDownloadAll={() =>
           void capsule.downloadAllBundleFiles().catch((err) =>
             showToast({
-              title: 'Bundle Download Failed',
-              message: err instanceof Error ? err.message : 'Unable to build ZIP bundle.',
+              title: tr('Bundle Download Failed', 'فشل تحميل المجموعة'),
+              message: err instanceof Error ? err.message : tr('Unable to build ZIP bundle.', 'تعذر إنشاء ملف ZIP.'),
               type: 'error',
             })
           )
@@ -428,8 +430,9 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         isBusy={mode === 'capsule' ? capsule.isSending : stream.isPushing}
         busyPhase={mode === 'capsule' ? capsule.sendPhase : stream.pushPhase}
         progress={mode === 'capsule' ? capsule.uploadProgress : stream.pushProgress}
-        submitLabel={mode === 'capsule' ? 'Create Capsule' : 'Push to Stream'}
+        submitLabel={mode === 'capsule' ? tr('Create Capsule', 'إنشاء كبسولة') : tr('Push to Stream', 'إرسال للقناة')}
         onSubmit={handleSubmitComposer}
+        onCancel={mode === 'capsule' ? capsule.cancelSend : stream.cancelPush}
         optionsSlot={
           mode === 'capsule' ? (
             <CapsuleOptionsBar
@@ -458,16 +461,15 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
                   disabled={stream.isPushing}
                 >
                   <FiBookmark size={12} />
-                  <span>{streamPinOnPush ? 'Pin Permanently: On' : 'Pin Permanently'}</span>
+                  <span>{streamPinOnPush ? tr('Pin Permanently: On', 'التثبيت الدائم: مفعّل') : tr('Pin Permanently', 'تثبيت دائم')}</span>
                 </button>
                 <span className="ui-field__hint">
                   {streamPinOnPush
-                    ? 'Pinned items never auto-expire.'
-                    : 'Unpinned items auto-expire after 30 days.'}
+                    ? tr('Pinned items never auto-expire.', 'العناصر المثبتة لا تنتهي صلاحيتها.')
+                    : tr('Unpinned items auto-expire after 30 days.', 'العناصر غير المثبتة تُحذف بعد 30 يومًا.')}
                 </span>
               </div>
-              <span className="mono ui-meta-label">
-                Target: {stream.profile?.label || 'Private Stream'}
+              <span className="mono ui-meta-label">{tr('Target: ', 'الوجهة: ')}{stream.profile?.label || tr('Private Stream', 'القناة الخاصة')}
               </span>
             </div>
           )
@@ -506,32 +508,32 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
           onRegenerateAnon={() => {
             stream.regenerateAnonymousRoom();
             showToast({
-              title: 'New Room Generated',
-              message: 'Created a fresh isolated anonymous stream key on this device.',
+              title: tr('New Room Generated', 'تم إنشاء غرفة جديدة'),
+              message: tr('Created a fresh isolated anonymous stream key on this device.', 'تم إنشاء مفتاح قناة مجهولة ومعزولة على هذا الجهاز.'),
               type: 'info',
             });
           }}
           onTogglePin={(item) =>
             void stream.handleTogglePin(item).then((res) => {
               if (!res.ok) {
-                showToast({ title: 'Pin Failed', message: res.error, type: 'error' });
+                showToast({ title: tr('Pin Failed', 'فشل التثبيت'), message: res.error, type: 'error' });
               }
             })
           }
           onDeleteItem={(id) =>
             void stream.handleDeleteItem(id).then((res) => {
               if (res.ok) {
-                showToast({ title: 'Deleted', message: 'Item purged from stream.', type: 'success' });
+                showToast({ title: tr('Deleted', 'تم الحذف'), message: tr('Item purged from stream.', 'تم حذف العنصر من القناة.'), type: 'success' });
               } else {
-                showToast({ title: 'Delete Failed', message: res.error, type: 'error' });
+                showToast({ title: tr('Delete Failed', 'فشل الحذف'), message: res.error, type: 'error' });
               }
             })
           }
           onPreviewFile={(sItem, fItem) =>
             void stream.fetchAndDecryptStreamFile(sItem, fItem).catch((err) =>
               showToast({
-                title: 'Preview Failed',
-                message: err instanceof Error ? err.message : 'Unable to decrypt image.',
+                title: tr('Preview Failed', 'فشلت المعاينة'),
+                message: err instanceof Error ? err.message : tr('Unable to decrypt image.', 'تعذر فك تشفير الصورة.'),
                 type: 'error',
               })
             )
@@ -539,8 +541,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
           onDownloadFile={(sItem, fItem) =>
             void stream.downloadStreamFile(sItem, fItem).catch((err) =>
               showToast({
-                title: 'Download Failed',
-                message: err instanceof Error ? err.message : 'Unable to decrypt file.',
+                title: tr('Download Failed', 'فشل التحميل'),
+                message: err instanceof Error ? err.message : tr('Unable to decrypt file.', 'تعذر فك تشفير الملف.'),
                 type: 'error',
               })
             )
@@ -548,8 +550,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
           onDownloadAllFiles={(sItem) =>
             void stream.downloadAllStreamItemFiles(sItem).catch((err) =>
               showToast({
-                title: 'ZIP Download Failed',
-                message: err instanceof Error ? err.message : 'Unable to package files.',
+                title: tr('ZIP Download Failed', 'فشل تحميل ZIP'),
+                message: err instanceof Error ? err.message : tr('Unable to package files.', 'تعذر تجميع الملفات.'),
                 type: 'error',
               })
             )

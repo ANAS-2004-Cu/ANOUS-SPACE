@@ -4,6 +4,7 @@ import { Modal } from '../../../shared/ui/Modal';
 import { Button } from '../../../shared/ui/Button';
 import { Quotation, QuotationSettings } from '../invoiceModel';
 import { PRINT_WIDTH, PrintTemplate } from './PrintTemplate';
+import { tr } from '../../../shared/i18n';
 
 export interface PreviewModalProps {
   open: boolean;
@@ -62,9 +63,9 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
       open={open}
       onClose={onClose}
       wide
-      title={<span className="rtl-arabic">معاينة عرض السعر قبل التصدير</span>}
+      title={<span className="rtl-arabic">{tr('Preview before export', 'معاينة عرض السعر قبل التصدير')}</span>}
     >
-      <div className="qs-preview-modal" dir="rtl">
+      <div className="qs-preview-modal">
         <div ref={viewportRef} className="qs-preview-viewport">
           <div
             className="qs-preview-stage"
@@ -89,7 +90,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
         <div className="qs-preview-actions">
           <Button type="button" variant="primary" size="sm" onClick={onPrint}>
             <FiPrinter size={13} />
-            <span>طباعة</span>
+            <span>{tr('Print', 'طباعة')}</span>
           </Button>
           <Button
             type="button"
@@ -100,7 +101,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
             onClick={onExportPng}
           >
             <FiImage size={13} />
-            <span>تصدير صورة PNG</span>
+            <span>{tr('Export PNG', 'تصدير صورة PNG')}</span>
           </Button>
           <Button
             type="button"
@@ -111,7 +112,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
             onClick={onExportPdf}
           >
             <FiFileText size={13} />
-            <span>تصدير PDF</span>
+            <span>{tr('Export PDF', 'تصدير PDF')}</span>
           </Button>
         </div>
       </div>

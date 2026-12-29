@@ -13,6 +13,7 @@ import {
 import { ProviderHttpError } from './providers/http';
 import { writeAccountStorage } from './storage';
 import { InboxView } from './components/InboxView';
+import { tr } from '../../shared/i18n';
 
 export interface TempMailInboxPageProps {
   onOpenCommandPalette: () => void;
@@ -57,8 +58,8 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
         if (err instanceof ProviderHttpError && err.status === 429) {
           if (!silent) {
             showToast({
-              title: 'Rate Limit Reached',
-              message: err.message || 'Provider rate limit reached. Retrying shortly.',
+              title: tr('Rate Limit Reached', 'تم بلوغ الحد'),
+              message: err.message || tr('Provider rate limit reached. Retrying shortly.', 'بلغت حد الطلبات لدى المزود. ستتم إعادة المحاولة قريبًا.'),
               type: 'warning',
             });
           }
@@ -70,9 +71,9 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
           const msg =
             err instanceof Error && err.message
               ? err.message
-              : 'Failed to sync inbox. Please try again.';
+              : tr('Failed to sync inbox. Please try again.', 'تعذرت مزامنة الصندوق. حاول مرة أخرى.');
           showToast({
-            title: 'Inbox Sync Failed',
+            title: tr('Inbox Sync Failed', 'فشلت مزامنة الصندوق'),
             message: msg,
             type: 'error',
           });
@@ -107,8 +108,8 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
           }
 
           showToast({
-            title: 'No Active Inbox',
-            message: `No active ${meta.label} address found. Set up an address first.`,
+            title: tr('No Active Inbox', 'لا يوجد صندوق نشط'),
+            message: tr(`No active ${meta.label} address found. Set up an address first.`, `لا يوجد عنوان ${meta.label} نشط. أنشئ عنوانًا أولًا.`),
             type: 'warning',
           });
           navigate(`/temp-mail?provider=${encodeURIComponent(activeProvider)}`, {
@@ -126,9 +127,9 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
         const msg =
           err instanceof Error && err.message
             ? err.message
-            : 'Failed to load inbox session. Please try again.';
+            : tr('Failed to load inbox session. Please try again.', 'تعذر تحميل جلسة الصندوق. حاول مرة أخرى.');
         showToast({
-          title: 'Session Error',
+          title: tr('Session Error', 'خطأ في الجلسة'),
           message: msg,
           type: 'error',
         });
@@ -162,14 +163,14 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
     try {
       await writeClipboard(target);
       showToast({
-        title: 'Copied',
-        message: 'Email address copied to clipboard.',
+        title: tr('Copied', 'تم النسخ'),
+        message: tr('Email address copied to clipboard.', 'تم نسخ عنوان البريد.'),
         type: 'success',
       });
     } catch {
       showToast({
-        title: 'Copy Failed',
-        message: 'Failed to copy email address.',
+        title: tr('Copy Failed', 'فشل النسخ'),
+        message: tr('Failed to copy email address.', 'تعذر نسخ عنوان البريد.'),
         type: 'error',
       });
     }
@@ -192,7 +193,7 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
       setEmails([]);
       setSessionError(false);
       showToast({
-        title: 'New Address Ready',
+        title: tr('New Address Ready', 'العنوان الجديد جاهز'),
         message: fresh.address,
         type: 'success',
       });
@@ -200,9 +201,9 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : `Failed to generate a new ${meta.label} address.`;
+          : tr(`Failed to generate a new ${meta.label} address.`, `تعذر إنشاء عنوان ${meta.label} جديد.`);
       showToast({
-        title: 'Session Reset Failed',
+        title: tr('Session Reset Failed', 'فشلت إعادة تعيين الجلسة'),
         message: msg,
         type: 'error',
       });
@@ -229,17 +230,17 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
       await adapter.deleteMessage(id);
       setEmails((prev) => prev.filter((item) => item.id !== id));
       showToast({
-        title: 'Message Deleted',
-        message: 'Removed from inbox.',
+        title: tr('Message Deleted', 'تم حذف الرسالة'),
+        message: tr('Removed from inbox.', 'أُزيلت من الصندوق.'),
         type: 'info',
       });
     } catch (err) {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : 'Failed to delete email. Please try again.';
+          : tr('Failed to delete email. Please try again.', 'تعذر حذف الرسالة. حاول مرة أخرى.');
       showToast({
-        title: 'Delete Failed',
+        title: tr('Delete Failed', 'فشل الحذف'),
         message: msg,
         type: 'error',
       });
@@ -255,7 +256,7 @@ export const TempMailInboxPage: React.FC<TempMailInboxPageProps> = ({ onOpenComm
   return (
     <WorkspaceLayout
       onOpenCommandPalette={onOpenCommandPalette}
-      subtitle={`${meta.label} Inbox`}
+      subtitle={tr(`${meta.label} Inbox`, `صندوق ${meta.label}`)}
       accent="slate"
       width="medium"
     >

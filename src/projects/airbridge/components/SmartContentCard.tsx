@@ -24,6 +24,7 @@ import {
   tokenizeCodeLine,
 } from '../contentDetect';
 import { BundleItemManifest, DecryptedFileArtifact } from '../types';
+import { count, tr } from '../../../shared/i18n';
 
 // ============================================================================
 // Collapsible JSON Tree Node
@@ -99,12 +100,12 @@ const JsonTreeNode: React.FC<JsonTreeNodeProps> = ({ label, value, depth = 0 }) 
         className="ab-json-toggle"
         onClick={() => setCollapsed((c) => !c)}
       >
-        {collapsed ? <FiChevronRight size={12} /> : <FiChevronDown size={12} />}
+        {collapsed ? <FiChevronRight size={12} className="flip-rtl" /> : <FiChevronDown size={12} />}
         {label !== undefined && <span className="ab-json-key">"{label}": </span>}
         <span className="ab-json-punct">{openBracket}</span>
         {collapsed && (
           <span className="ab-json-summary">
-            {entries.length} {entries.length === 1 ? 'item' : 'items'} {closeBracket}
+            {count(entries.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} {closeBracket}
           </span>
         )}
       </button>
@@ -147,14 +148,14 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
         : text;
     await copyText(out);
     setCopied(true);
-    showToast({ title: 'Copied', message: 'Text copied to clipboard.', type: 'success' });
+    showToast({ title: tr('Copied', 'تم النسخ'), message: tr('Text copied to clipboard.', 'تم نسخ النص.'), type: 'success' });
     window.setTimeout(() => setCopied(false), 1600);
   };
 
   const handleCopyColor = async (value: string) => {
     await copyText(value);
     setCopiedColor(value);
-    showToast({ title: 'Color Copied', message: value, type: 'success' });
+    showToast({ title: tr('Color Copied', 'تم نسخ اللون'), message: value, type: 'success' });
     window.setTimeout(() => setCopiedColor(null), 1400);
   };
 
@@ -175,22 +176,18 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
                 ' '
               )}
               onClick={() => setJsonView('tree')}
-            >
-              Tree
-            </button>
+            >{tr('Tree', 'شجرة')}</button>
             <button
               type="button"
               className={['ab-mini-pill', jsonView === 'pretty' ? 'ab-mini-pill--active' : ''].join(
                 ' '
               )}
               onClick={() => setJsonView('pretty')}
-            >
-              Pretty
-            </button>
+            >{tr('Pretty', 'منسّق')}</button>
           </div>
           <Button variant="secondary" size="sm" onClick={handleCopyAll}>
             {copied ? <FiCheck size={12} /> : <FiCopy size={12} />}
-            <span>{copied ? 'Copied' : 'Copy JSON'}</span>
+            <span>{copied ? tr('Copied', 'تم النسخ') : tr('Copy JSON', 'نسخ JSON')}</span>
           </Button>
         </div>
 
@@ -212,13 +209,12 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
         <div className="ab-smart-card__head">
           <Badge tone="accent">
             <FiSliders size={11} />
-            <span>
-              Color {detected.colors.length === 1 ? 'Swatch' : `Palette (${detected.colors.length})`}
+            <span>{tr('Color ', 'لون ')}{detected.colors.length === 1 ? tr('Swatch', 'عينة') : tr(`Palette (${detected.colors.length})`, `لوحة ألوان (${detected.colors.length})`)}
             </span>
           </Badge>
           <Button variant="secondary" size="sm" onClick={handleCopyAll}>
             {copied ? <FiCheck size={12} /> : <FiCopy size={12} />}
-            <span>{copied ? 'Copied' : 'Copy All'}</span>
+            <span>{copied ? tr('Copied', 'تم النسخ') : tr('Copy All', 'نسخ الكل')}</span>
           </Button>
         </div>
 
@@ -233,9 +229,9 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
                   color: c.isLight ? '#141210' : '#FAF8F5',
                 }}
                 onClick={() => handleCopyColor(c.hex)}
-                title={`Copy ${c.hex}`}
+                title={tr(`Copy ${c.hex}`, `نسخ ${c.hex}`)}
               >
-                <span className="mono">{copiedColor === c.hex ? 'Copied' : c.hex}</span>
+                <span className="mono">{copiedColor === c.hex ? tr('Copied', 'تم النسخ') : c.hex}</span>
               </button>
               <div className="ab-color-tile__meta mono">
                 <button
@@ -267,11 +263,11 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
         <div className="ab-smart-card__head">
           <Badge tone="slate">
             <FiLink2 size={11} />
-            <span>{detected.links.length === 1 ? 'Link' : `${detected.links.length} Links`}</span>
+            <span>{detected.links.length === 1 ? tr('Link', 'رابط') : tr(`${detected.links.length} Links`, `${detected.links.length} روابط`)}</span>
           </Badge>
           <Button variant="secondary" size="sm" onClick={handleCopyAll}>
             {copied ? <FiCheck size={12} /> : <FiCopy size={12} />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+            <span>{copied ? tr('Copied', 'تم النسخ') : tr('Copy', 'نسخ')}</span>
           </Button>
         </div>
 
@@ -295,7 +291,7 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
                   size="sm"
                   onClick={() => {
                     void copyText(link.url);
-                    showToast({ title: 'URL Copied', message: link.host, type: 'success' });
+                    showToast({ title: tr('URL Copied', 'تم نسخ الرابط'), message: link.host, type: 'success' });
                   }}
                 >
                   <FiCopy size={12} />
@@ -306,7 +302,7 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
                   rel="noopener noreferrer"
                   className="ui-btn ui-btn--secondary ui-btn--sm"
                 >
-                  <span>Open</span>
+                  <span>{tr('Open', 'فتح')}</span>
                   <FiExternalLink size={12} />
                 </a>
               </div>
@@ -329,7 +325,7 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
           </Badge>
           <Button variant="secondary" size="sm" onClick={handleCopyAll}>
             {copied ? <FiCheck size={12} /> : <FiCopy size={12} />}
-            <span>{copied ? 'Copied' : 'Copy Code'}</span>
+            <span>{copied ? tr('Copied', 'تم النسخ') : tr('Copy Code', 'نسخ الكود')}</span>
           </Button>
         </div>
 
@@ -360,10 +356,10 @@ export const SmartTextCard: React.FC<SmartTextCardProps> = ({ text }) => {
   return (
     <div className="ab-smart-card">
       <div className="ab-smart-card__head">
-        <Badge tone="neutral">Text Note</Badge>
+        <Badge tone="neutral">{tr('Text Note', 'ملاحظة نصية')}</Badge>
         <Button variant="secondary" size="sm" onClick={handleCopyAll}>
           {copied ? <FiCheck size={12} /> : <FiCopy size={12} />}
-          <span>{copied ? 'Copied' : 'Copy Text'}</span>
+          <span>{copied ? tr('Copied', 'تم النسخ') : tr('Copy Text', 'نسخ النص')}</span>
         </Button>
       </div>
       <div className="ab-text-body">{text}</div>
@@ -401,14 +397,14 @@ export const SmartFileCard: React.FC<SmartFileCardProps> = ({
     try {
       await copyImageBlobToClipboard(artifact.blob);
       showToast({
-        title: 'Image Copied',
-        message: 'Image copied to clipboard as PNG.',
+        title: tr('Image Copied', 'تم نسخ الصورة'),
+        message: tr('Image copied to clipboard as PNG.', 'تم نسخ الصورة بصيغة PNG.'),
         type: 'success',
       });
     } catch (err) {
       showToast({
-        title: 'Copy Unavailable',
-        message: err instanceof Error ? err.message : 'Browser blocked image clipboard write.',
+        title: tr('Copy Unavailable', 'النسخ غير متاح'),
+        message: err instanceof Error ? err.message : tr('Browser blocked image clipboard write.', 'المتصفح منع نسخ الصورة.'),
         type: 'warning',
       });
     } finally {
@@ -422,7 +418,7 @@ export const SmartFileCard: React.FC<SmartFileCardProps> = ({
         <div className="ab-file-card__image-wrap">
           <img
             src={artifact.objectUrl}
-            alt={item.name || 'Transferred image'}
+            alt={item.name || tr('Transferred image', 'صورة منقولة')}
             className="ab-file-card__image"
           />
         </div>
@@ -435,7 +431,7 @@ export const SmartFileCard: React.FC<SmartFileCardProps> = ({
           </span>
           <div className="ui-flex-1">
             <div className="ab-file-card__name ui-truncate" title={item.name}>
-              {item.name || 'Untitled file'}
+              {item.name || tr('Untitled file', 'ملف بدون اسم')}
             </div>
             <div className="mono ui-meta-label">
               {formatBytes(item.sizeBytes)} · {item.mimeType || 'application/octet-stream'}
@@ -447,7 +443,7 @@ export const SmartFileCard: React.FC<SmartFileCardProps> = ({
           {isImage && !artifact && onPreviewLoad && (
             <Button variant="secondary" size="sm" onClick={onPreviewLoad} loading={isBusy}>
               <FiImage size={12} />
-              <span>Preview</span>
+              <span>{tr('Preview', 'معاينة')}</span>
             </Button>
           )}
           {isImage && artifact && (
@@ -458,12 +454,12 @@ export const SmartFileCard: React.FC<SmartFileCardProps> = ({
               loading={copyingImg}
             >
               <FiCopy size={12} />
-              <span>Copy Image</span>
+              <span>{tr('Copy Image', 'نسخ الصورة')}</span>
             </Button>
           )}
           <Button variant="primary" size="sm" onClick={onDownload} loading={isBusy}>
             <FiDownload size={12} />
-            <span>{isBusy ? `${downloadProgress}%` : 'Download'}</span>
+            <span>{isBusy ? `${downloadProgress}%` : tr('Download', 'تحميل')}</span>
           </Button>
         </div>
       </div>

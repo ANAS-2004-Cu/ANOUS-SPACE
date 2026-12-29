@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { FiX } from 'react-icons/fi';
+import { tr } from '../i18n';
 
 export interface ModalProps {
   open: boolean;
@@ -56,7 +57,7 @@ export const Modal: React.FC<ModalProps> = ({
               type="button"
               onClick={onClose}
               className="icon-btn icon-btn--sm"
-              aria-label="Close modal"
+              aria-label={tr('Close modal', 'إغلاق النافذة')}
             >
               <FiX size={15} />
             </button>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Surface } from '../../../shared/ui/Surface';
 import { Badge } from '../../../shared/ui/Badge';
 import { PayoutMode, SimulationResult, formatMoney } from '../simulation';
+import { tr } from '../../../shared/i18n';
 
 export interface ProfitSummaryPanelProps {
   simulation: SimulationResult;
@@ -39,11 +40,11 @@ export const ProfitSummaryPanel: React.FC<ProfitSummaryPanelProps> = ({
     >
       <div className="ui-stack ui-stack--lg">
         <div className="ui-row--between">
-          <span className="gameya-panel-title">ملخص العائد وصافي الربح</span>
+          <span className="gameya-panel-title">{tr('Return and net profit summary', 'ملخص العائد وصافي الربح')}</span>
           <Badge tone={isPositiveProfit ? 'sage' : 'neutral'} pill>
             {payoutMode === 'full'
-              ? `قبض الشهر ${safeFullMonth}`
-              : `قبض الشهر ${safeFirstHalf} و ${safeSecondHalf}`}
+              ? tr(`Paid out in month ${safeFullMonth}`, `قبض الشهر ${safeFullMonth}`)
+              : tr(`Paid out in months ${safeFirstHalf} and ${safeSecondHalf}`, `قبض الشهر ${safeFirstHalf} و ${safeSecondHalf}`)}
           </Badge>
         </div>
 
@@ -56,12 +57,11 @@ export const ProfitSummaryPanel: React.FC<ProfitSummaryPanelProps> = ({
             .filter(Boolean)
             .join(' ')}
         >
-          <span className="gameya-hero-label">صافي الربح النهائي في نهاية الجمعية</span>
+          <span className="gameya-hero-label">{tr('Final net profit at the end of the jameya', 'صافي الربح النهائي في نهاية الجمعية')}</span>
           <div className={`mono gameya-hero-amount ${amountModifier}`}>
             {formatMoney(simulation.netProfit)}
           </div>
-          <span className="gameya-hero-sub">
-            بعد سداد جميع أقساط الجمعية بالكامل ({safeDuration} أقساط ={' '}
+          <span className="gameya-hero-sub">{tr('After paying every instalment in full (', 'بعد سداد جميع أقساط الجمعية بالكامل (')}{safeDuration}{tr(' instalments =', ' أقساط =')}{' '}
             <span className="mono">{formatMoney(simulation.totalAssociationAmount)}</span>)
           </span>
         </div>
@@ -74,11 +74,11 @@ export const ProfitSummaryPanel: React.FC<ProfitSummaryPanelProps> = ({
             padded={false}
             className="gameya-kpi-well"
           >
-            <span className="gameya-kpi-label">إجمالي العوائد المكتسبة</span>
+            <span className="gameya-kpi-label">{tr('Total returns earned', 'إجمالي العوائد المكتسبة')}</span>
             <span className="mono gameya-kpi-value gameya-kpi-value--sage">
               {formatMoney(simulation.totalInterest)}
             </span>
-            <span className="gameya-kpi-hint">مجموع أرباح الصندوق الشهرية</span>
+            <span className="gameya-kpi-hint">{tr('Sum of the fund\'s monthly profits', 'مجموع أرباح الصندوق الشهرية')}</span>
           </Surface>
 
           <Surface
@@ -87,20 +87,17 @@ export const ProfitSummaryPanel: React.FC<ProfitSummaryPanelProps> = ({
             padded={false}
             className="gameya-kpi-well"
           >
-            <span className="gameya-kpi-label">صافي المبلغ الداخل للصندوق عند القبض</span>
+            <span className="gameya-kpi-label">{tr('Net amount entering the fund at payout', 'صافي المبلغ الداخل للصندوق عند القبض')}</span>
             <span className="mono gameya-kpi-value">
               {formatMoney(simulation.netEnteredFundAtPayout)}
             </span>
-            <span className="gameya-kpi-hint">بعد خصم المديونية السابقة وقسط الشهر</span>
+            <span className="gameya-kpi-hint">{tr('After deducting previous debt and this month\'s instalment', 'بعد خصم المديونية السابقة وقسط الشهر')}</span>
           </Surface>
         </div>
 
         {/* Rule Summary Box */}
         <Surface as="div" variant="recessed" padded={false} className="gameya-rule-box">
-          <strong className="gameya-summary-val">آلية الحساب (يوم 1 من كل شهر):</strong> عند
-          حلول شهر القبض يُضاف المبلغ للصندوق، ثم تُسدد أي أقساط سابقة متراكمة كمديونية أولاً،
-          ويُخصم قسط الشهر الحالي، ثم يُستثمر الرصيد المتبقي بعائد شهري مركب (
-          <span className="mono">{monthlyRatePercent}%</span>).
+          <strong className="gameya-summary-val">{tr('How it works (1st of every month):', 'آلية الحساب (يوم 1 من كل شهر):')}</strong>{tr(' In the payout month the amount enters the fund, any accumulated debt is repaid first, the current instalment is deducted, then the rest is invested at a monthly compound return (', ' عند حلول شهر القبض يُضاف المبلغ للصندوق، ثم تُسدد أي أقساط سابقة متراكمة كمديونية أولاً، ويُخصم قسط الشهر الحالي، ثم يُستثمر الرصيد المتبقي بعائد شهري مركب (')}<span className="mono">{monthlyRatePercent}%</span>).
         </Surface>
       </div>
     </Surface>

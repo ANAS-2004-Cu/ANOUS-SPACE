@@ -20,6 +20,7 @@ import {
   stripHtml,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 const TEMPMAIL_LOL_CAPABILITIES: ProviderCapabilities = {
   mode: 'token',
@@ -70,12 +71,12 @@ function mapLolDetail(raw: TempMailLolEmailRaw, fallbackTo: string, index: numbe
     id,
     fromName: sender.name,
     fromAddress: sender.address,
-    subject: raw.subject || '(No subject)',
+    subject: raw.subject || tr('(No subject)', '(بدون عنوان)'),
     preview: (textContent || stripHtml(htmlContent)).slice(0, 120),
     receivedAt: safeIsoDate(raw.createdAt ?? raw.created_at ?? raw.date),
     hasAttachments: false,
     toAddresses,
-    text: textContent || '(No content available)',
+    text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
     html: htmlContent || wrapPlainTextAsHtml(textContent),
     attachments: [],
   };
@@ -101,7 +102,7 @@ export const tempMailLolAdapter: MailProviderAdapter = {
 
     if (!address || !token) {
       throw new ProviderHttpError(
-        'Tempmail.lol did not return an inbox address and token.',
+        tr('Tempmail.lol did not return an inbox address and token.', 'لم يُرجع Tempmail.lol عنوانًا ورمزًا.'),
         502,
         'upstream'
       );
@@ -124,7 +125,7 @@ export const tempMailLolAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('tempmail.lol');
     if (!account?.token) {
-      throw new ProviderHttpError('No active Tempmail.lol inbox token.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Tempmail.lol inbox token.', 'لا يوجد رمز صندوق Tempmail.lol نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<
@@ -134,7 +135,7 @@ export const tempMailLolAdapter: MailProviderAdapter = {
     });
 
     if (!Array.isArray(res) && res?.inbox?.expired) {
-      throw new ProviderHttpError('Tempmail.lol inbox has expired.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('Tempmail.lol inbox has expired.', 'انتهت صلاحية صندوق Tempmail.lol.'), 401, 'unauthorized');
     }
 
     const rawEmails = Array.isArray(res) ? res : res?.emails || [];
@@ -154,12 +155,12 @@ export const tempMailLolAdapter: MailProviderAdapter = {
     const afterSync = refreshed.find((item) => item.id === id);
     if (afterSync) return afterSync;
 
-    throw new ProviderHttpError('Message no longer exists in this inbox.', 404, 'upstream');
+    throw new ProviderHttpError(tr('Message no longer exists in this inbox.', 'الرسالة لم تعد موجودة في الصندوق.'), 404, 'upstream');
   },
 
   async deleteMessage(): Promise<void> {
     throw new ProviderHttpError(
-      'Tempmail.lol inboxes expire automatically and do not support deleting individual messages.',
+      tr('Tempmail.lol inboxes expire automatically and do not support deleting individual messages.', 'صناديق Tempmail.lol تنتهي تلقائيًا ولا تدعم حذف رسائل منفردة.'),
       405,
       'upstream'
     );

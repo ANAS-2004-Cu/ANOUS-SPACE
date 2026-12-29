@@ -20,6 +20,7 @@ import { useTheme } from '../../shared/context/ThemeContext';
 import { copyToClipboard as writeClipboard } from '../../shared/utils/clipboard';
 import { EmailDetail, normalizeProviderId } from './types';
 import { PROVIDER_ADAPTERS, PROVIDERS_META } from './providers';
+import { getLang, tr } from '../../shared/i18n';
 
 export interface EmailDetailPageProps {
   onOpenCommandPalette: () => void;
@@ -52,9 +53,9 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : 'Failed to load email details. Please try again.';
+          : tr('Failed to load email details. Please try again.', 'تعذر تحميل تفاصيل الرسالة. حاول مرة أخرى.');
       showToast({
-        title: 'Load Failed',
+        title: tr('Load Failed', 'فشل التحميل'),
         message: msg,
         type: 'error',
       });
@@ -66,8 +67,8 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
   useEffect(() => {
     if (!id) {
       showToast({
-        title: 'Invalid Email',
-        message: 'Missing email identifier.',
+        title: tr('Invalid Email', 'رسالة غير صالحة'),
+        message: tr('Missing email identifier.', 'معرّف الرسالة مفقود.'),
         type: 'error',
       });
       navigate('/temp-mail', { replace: true });
@@ -97,15 +98,15 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
     try {
       await adapter.deleteMessage(email.id);
       showToast({
-        title: 'Email Deleted',
-        message: 'Message removed from inbox.',
+        title: tr('Email Deleted', 'تم حذف الرسالة'),
+        message: tr('Message removed from inbox.', 'أُزيلت من صندوق الوارد.'),
         type: 'info',
       });
       handleBack();
     } catch {
       showToast({
-        title: 'Delete Failed',
-        message: 'Failed to delete email. Please try again.',
+        title: tr('Delete Failed', 'فشل الحذف'),
+        message: tr('Failed to delete email. Please try again.', 'تعذر حذف الرسالة. حاول مرة أخرى.'),
         type: 'error',
       });
     }
@@ -117,7 +118,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
     if (Number.isNaN(date.getTime())) {
       return rawString.length <= 24 ? rawString : '';
     }
-    return date.toLocaleString('en-US', {
+    return date.toLocaleString(getLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
       weekday: 'short',
       year: 'numeric',
       month: 'short',
@@ -131,14 +132,14 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
     try {
       await writeClipboard(text);
       showToast({
-        title: 'Copied',
-        message: 'Content copied to clipboard.',
+        title: tr('Copied', 'تم النسخ'),
+        message: tr('Content copied to clipboard.', 'تم نسخ المحتوى.'),
         type: 'success',
       });
     } catch {
       showToast({
-        title: 'Copy Failed',
-        message: 'Failed to copy text to clipboard.',
+        title: tr('Copy Failed', 'فشل النسخ'),
+        message: tr('Failed to copy text to clipboard.', 'تعذر نسخ النص.'),
         type: 'error',
       });
     }
@@ -183,7 +184,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
   return (
     <WorkspaceLayout
       onOpenCommandPalette={onOpenCommandPalette}
-      subtitle={email?.subject || 'Message Detail'}
+      subtitle={email?.subject || tr('Message Detail', 'تفاصيل الرسالة')}
       accent="slate"
       width="medium"
     >
@@ -193,8 +194,8 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
       >
         <div className="ui-row">
           <Button variant="secondary" size="sm" onClick={handleBack}>
-            <FiArrowLeft size={13} />
-            <span>Back to Inbox</span>
+            <FiArrowLeft size={13} className="flip-rtl" />
+            <span>{tr('Back to Inbox', 'العودة للوارد')}</span>
           </Button>
           <Badge tone="slate" pill>
             {meta.label}
@@ -209,7 +210,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
               onClick={() => setShowHtml(!showHtml)}
             >
               {showHtml ? <FiFileText size={13} /> : <FiCode size={13} />}
-              <span>View {showHtml ? 'Plain Text' : 'HTML'}</span>
+              <span>{tr('View ', 'عرض ')}{showHtml ? tr('Plain Text', 'نص عادي') : 'HTML'}</span>
             </Button>
             <Button
               variant="secondary"
@@ -217,12 +218,12 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
               onClick={() => copyToClipboard(email.text)}
             >
               <FiCopy size={13} />
-              <span>Copy Content</span>
+              <span>{tr('Copy Content', 'نسخ المحتوى')}</span>
             </Button>
             {adapter.capabilities.supportsDelete && (
               <Button variant="danger" size="sm" onClick={handleDeleteEmail}>
                 <FiTrash2 size={13} />
-                <span>{confirmDelete ? 'Confirm Delete?' : 'Delete'}</span>
+                <span>{confirmDelete ? tr('Confirm Delete?', 'تأكيد الحذف؟') : tr('Delete', 'حذف')}</span>
               </Button>
             )}
           </div>
@@ -233,18 +234,16 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
         <Surface accent="slate" padded={false}>
           <div className="inbox-loading-well">
             <div className="spinner" />
-            <span className="ui-section-subtitle">Loading email content...</span>
+            <span className="ui-section-subtitle">{tr('Loading email content...', 'جارٍ تحميل محتوى الرسالة...')}</span>
           </div>
         </Surface>
       ) : !email ? (
         <EmptyState
           icon={<FiAlertCircle size={20} color="var(--status-danger)" />}
-          title="Failed to load email"
-          description="The requested message could not be retrieved from the provider."
+          title={tr('Failed to load email', 'تعذر تحميل الرسالة')}
+          description={tr('The requested message could not be retrieved from the provider.', 'تعذر جلب الرسالة المطلوبة من المزود.')}
           action={
-            <Button variant="primary" size="sm" onClick={fetchEmailDetails}>
-              Try Again
-            </Button>
+            <Button variant="primary" size="sm" onClick={fetchEmailDetails}>{tr('Try Again', 'إعادة المحاولة')}</Button>
           }
         />
       ) : (
@@ -256,13 +255,13 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
             style={{ ['--stagger-index' as string]: 1 }}
           >
             <div className="ui-stack ui-stack--md">
-              <h1 className="email-detail-subject">{email.subject || '(No subject)'}</h1>
+              <h1 className="email-detail-subject">{email.subject || tr('(No subject)', '(بدون عنوان)')}</h1>
 
               <div className="ui-row--between email-detail-meta">
                 <div className="ui-row ui-row--md ui-flex-1">
                   <div className="avatar-circle">{senderInitial}</div>
                   <div className="ui-flex-1">
-                    <div className="message-row__sender">{email.fromName || 'Unknown'}</div>
+                    <div className="message-row__sender">{email.fromName || tr('Unknown', 'غير معروف')}</div>
                     <div className="mono ui-section-subtitle" style={{ wordBreak: 'break-all' }}>
                       {email.fromAddress}
                     </div>
@@ -274,7 +273,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
 
               {email.toAddresses.length > 0 && (
                 <div className="ui-section-subtitle">
-                  <span className="ui-meta-label">To: </span>
+                  <span className="ui-meta-label">{tr('To: ', 'إلى: ')}</span>
                   <span className="mono">{email.toAddresses.join(', ')}</span>
                 </div>
               )}
@@ -284,7 +283,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
           <Surface padded={false} className="email-detail-frame-wrap">
             {showHtml ? (
               <iframe
-                title="Email Content"
+                title={tr('Email Content', 'محتوى الرسالة')}
                 className="email-detail-iframe"
                 srcDoc={htmlWrapper}
                 sandbox="allow-popups allow-popups-to-escape-sandbox"
@@ -297,7 +296,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
                   copyToClipboard(email.text);
                 }}
               >
-                {email.text || 'No content available'}
+                {email.text || tr('No content available', 'لا يوجد محتوى')}
               </div>
             )}
           </Surface>
@@ -305,8 +304,7 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
           {email.attachments.length > 0 && adapter.downloadAttachment && (
             <Surface padded>
               <div className="ui-stack ui-stack--sm">
-                <div className="ui-section-title">
-                  Attachments ({email.attachments.length})
+                <div className="ui-section-title">{tr('Attachments (', 'المرفقات (')}{email.attachments.length})
                 </div>
                 <div className="ui-stack ui-stack--sm">
                   {email.attachments.map((attachment) => (
@@ -321,8 +319,8 @@ export const EmailDetailPage: React.FC<EmailDetailPageProps> = ({ onOpenCommandP
                           );
                         } catch {
                           showToast({
-                            title: 'Download Failed',
-                            message: 'Failed to download attachment.',
+                            title: tr('Download Failed', 'فشل التحميل'),
+                            message: tr('Failed to download attachment.', 'تعذر تحميل المرفق.'),
                             type: 'error',
                           });
                         }

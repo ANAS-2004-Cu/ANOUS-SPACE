@@ -16,6 +16,7 @@ import {
   resolveGuerrillaDisplayAddress,
 } from './providers';
 import { writeAccountStorage } from './storage';
+import { tr } from '../../shared/i18n';
 
 export interface ProviderDiagnosticError {
   kind: 'domains' | 'create';
@@ -100,7 +101,7 @@ export function useTempMailHub() {
               setDomainsByProvider((prev) => ({ ...prev, [selectedProvider]: domainList }));
               setSelectedDomain(domainList[0]);
             } else {
-              const emptyMsg = `${PROVIDERS_META[selectedProvider].label} returned no active domains.`;
+              const emptyMsg = tr(`${PROVIDERS_META[selectedProvider].label} returned no active domains.`, `${PROVIDERS_META[selectedProvider].label} لم يُرجع أي نطاقات نشطة.`);
               setProviderError({ kind: 'domains', message: emptyMsg });
             }
           }
@@ -122,10 +123,10 @@ export function useTempMailHub() {
           const message =
             err instanceof Error && err.message
               ? err.message
-              : `Failed to load ${PROVIDERS_META[selectedProvider].label} domains.`;
+              : tr(`Failed to load ${PROVIDERS_META[selectedProvider].label} domains.`, `تعذر تحميل نطاقات ${PROVIDERS_META[selectedProvider].label}.`);
           setProviderError({ kind: 'domains', message });
           showToast({
-            title: 'Provider Load Failed',
+            title: tr('Provider Load Failed', 'فشل تحميل المزود'),
             message,
             type: 'error',
           });
@@ -150,14 +151,14 @@ export function useTempMailHub() {
       try {
         await writeClipboard(text);
         showToast({
-          title: 'Copied',
-          message: 'Email address copied to clipboard.',
+          title: tr('Copied', 'تم النسخ'),
+          message: tr('Email address copied to clipboard.', 'تم نسخ عنوان البريد.'),
           type: 'success',
         });
       } catch {
         showToast({
-          title: 'Copy Failed',
-          message: 'Failed to copy to clipboard.',
+          title: tr('Copy Failed', 'فشل النسخ'),
+          message: tr('Failed to copy to clipboard.', 'تعذر النسخ إلى الحافظة.'),
           type: 'error',
         });
       }
@@ -192,8 +193,8 @@ export function useTempMailHub() {
 
     if (caps.supportsCustomUsername && !username.trim()) {
       showToast({
-        title: 'Username Required',
-        message: 'Please enter a username or generate a random alias.',
+        title: tr('Username Required', 'اسم المستخدم مطلوب'),
+        message: tr('Please enter a username or generate a random alias.', 'اكتب اسم مستخدم أو ولّد اسمًا عشوائيًا.'),
         type: 'warning',
       });
       return;
@@ -201,8 +202,8 @@ export function useTempMailHub() {
 
     if (caps.supportsDomainList === 'api' && !selectedDomain) {
       showToast({
-        title: 'Domain Required',
-        message: 'Please select an available domain before creating an address.',
+        title: tr('Domain Required', 'النطاق مطلوب'),
+        message: tr('Please select an available domain before creating an address.', 'اختر نطاقًا متاحًا قبل إنشاء العنوان.'),
         type: 'warning',
       });
       return;
@@ -230,12 +231,12 @@ export function useTempMailHub() {
       const displayAddr = resolveGuerrillaDisplayAddress(account);
 
       showToast({
-        title: caps.mode === 'stateless' ? 'Inbox Activated' : 'Address Created',
+        title: caps.mode === 'stateless' ? tr('Inbox Activated', 'تم تفعيل الصندوق') : tr('Address Created', 'تم إنشاء العنوان'),
         message: displayAddr,
         type: 'success',
         durationMs: 4500,
         action: {
-          label: 'Open Inbox',
+          label: tr('Open Inbox', 'فتح الصندوق'),
           onClick: () => openInboxFor(selectedProvider),
         },
       });
@@ -243,10 +244,10 @@ export function useTempMailHub() {
       const message =
         err instanceof Error && err.message
           ? err.message
-          : `Failed to initialize ${meta.label} address. Please try again.`;
+          : tr(`Failed to initialize ${meta.label} address. Please try again.`, `تعذرت تهيئة عنوان ${meta.label}. حاول مرة أخرى.`);
       setProviderError({ kind: 'create', message });
       showToast({
-        title: 'Setup Failed',
+        title: tr('Setup Failed', 'فشل الإعداد'),
         message,
         type: 'error',
         durationMs: 5000,
@@ -263,8 +264,8 @@ export function useTempMailHub() {
     }
     setExistingAccounts((prev) => ({ ...prev, [selectedProvider]: null }));
     showToast({
-      title: 'Cleared',
-      message: `Cleared saved ${PROVIDERS_META[selectedProvider].label} address.`,
+      title: tr('Cleared', 'تم المسح'),
+      message: tr(`Cleared saved ${PROVIDERS_META[selectedProvider].label} address.`, `تم مسح عنوان ${PROVIDERS_META[selectedProvider].label} المحفوظ.`),
       type: 'info',
     });
   }, [selectedProvider, showToast]);
@@ -325,10 +326,10 @@ export function useTempMailHub() {
 
   const primaryActionLabel =
     caps.mode === 'stateless'
-      ? `Activate ${activeMeta.label} Inbox`
+      ? tr(`Activate ${activeMeta.label} Inbox`, `تفعيل صندوق ${activeMeta.label}`)
       : caps.supportsCustomUsername
-        ? `Create ${activeMeta.label} Address`
-        : `Generate ${activeMeta.label} Address`;
+        ? tr(`Create ${activeMeta.label} Address`, `إنشاء عنوان ${activeMeta.label}`)
+        : tr(`Generate ${activeMeta.label} Address`, `توليد عنوان ${activeMeta.label}`);
 
   const randomizeUsername = useCallback(() => {
     setUsername(generateRandomUsername(10));

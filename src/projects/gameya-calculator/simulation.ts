@@ -1,19 +1,26 @@
+import { tr } from '../../shared/i18n';
+
 export const GAMEYA_STORAGE_KEY = 'anous_gameya_calc_state';
 
-export const ARABIC_MONTHS = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-] as const;
+export function monthName(index: number): string {
+  const names = [
+    tr('January', 'يناير'),
+    tr('February', 'فبراير'),
+    tr('March', 'مارس'),
+    tr('April', 'أبريل'),
+    tr('May', 'مايو'),
+    tr('June', 'يونيو'),
+    tr('July', 'يوليو'),
+    tr('August', 'أغسطس'),
+    tr('September', 'سبتمبر'),
+    tr('October', 'أكتوبر'),
+    tr('November', 'نوفمبر'),
+    tr('December', 'ديسمبر'),
+  ];
+  return names[index];
+}
+
+export const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i);
 
 export type PayoutMode = 'full' | 'split';
 
@@ -73,10 +80,13 @@ export const DEFAULT_CALC_STATE: StoredCalcState = {
 export function formatMoney(value: number): string {
   const safe = Number.isFinite(value) ? value : 0;
   const normalized = Math.abs(safe) < 0.005 ? 0 : safe;
-  return `${normalized.toLocaleString('en-US', {
+  return tr(`EGP ${normalized.toLocaleString('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  })} ج.م`;
+  })}`, `${normalized.toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })} ج.م`);
 }
 
 export function formatNumberOnly(value: number): string {
@@ -96,7 +106,7 @@ export function getMonthYearLabel(
   const totalMonths = startMonth + offset;
   const monthIdx = ((totalMonths % 12) + 12) % 12;
   const year = startYear + Math.floor(totalMonths / 12);
-  return `${ARABIC_MONTHS[monthIdx]} ${year}`;
+  return `${monthName(monthIdx)} ${year}`;
 }
 
 export function runGameyaSimulation(params: StoredCalcState): SimulationResult {
@@ -133,18 +143,18 @@ export function runGameyaSimulation(params: StoredCalcState): SimulationResult {
     if (payoutMode === 'full') {
       if (m === fullPayoutMonth) {
         payoutReceived = totalAssociationAmount;
-        payoutBadgePrefix = 'قبض كامل (100%)';
+        payoutBadgePrefix = tr('Full payout (100%)', 'قبض كامل (100%)');
       }
     } else {
       if (m === firstHalfMonth && m === secondHalfMonth) {
         payoutReceived = totalAssociationAmount;
-        payoutBadgePrefix = 'قبض كامل (100%)';
+        payoutBadgePrefix = tr('Full payout (100%)', 'قبض كامل (100%)');
       } else if (m === firstHalfMonth) {
         payoutReceived = totalAssociationAmount / 2;
-        payoutBadgePrefix = 'قبض الدفعة الأولى (50%)';
+        payoutBadgePrefix = tr('First payment (50%)', 'قبض الدفعة الأولى (50%)');
       } else if (m === secondHalfMonth) {
         payoutReceived = totalAssociationAmount / 2;
-        payoutBadgePrefix = 'قبض الدفعة الثانية (50%)';
+        payoutBadgePrefix = tr('Second payment (50%)', 'قبض الدفعة الثانية (50%)');
       }
     }
 
@@ -192,16 +202,16 @@ export function runGameyaSimulation(params: StoredCalcState): SimulationResult {
     if (payoutReceived > 0) {
       actionTone = 'payout';
       if (hadPriorDebt && debtPaid > 0) {
-        actionLabel = `${payoutBadgePrefix} + سداد مديونية وقسط`;
+        actionLabel = tr(`${payoutBadgePrefix} + debt repayment and instalment`, `${payoutBadgePrefix} + سداد مديونية وقسط`);
       } else {
-        actionLabel = `${payoutBadgePrefix} + خصم القسط`;
+        actionLabel = tr(`${payoutBadgePrefix} + instalment deducted`, `${payoutBadgePrefix} + خصم القسط`);
       }
     } else if (installmentShortfall > 0) {
       actionTone = 'debt';
-      actionLabel = 'تراكم القسط كمديونية';
+      actionLabel = tr('Instalment added to debt', 'تراكم القسط كمديونية');
     } else {
       actionTone = 'withdraw';
-      actionLabel = 'خصم القسط من الصندوق';
+      actionLabel = tr('Instalment paid from fund', 'خصم القسط من الصندوق');
     }
 
     rows.push({
