@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+import React from 'react';
+import { QrCode } from './QrCode';
 import { FiCopy, FiGrid } from 'react-icons/fi';
 import { Modal } from '../../../shared/ui/Modal';
 import { Button } from '../../../shared/ui/Button';
@@ -25,31 +25,6 @@ export const QrPopoverModal: React.FC<QrPopoverModalProps> = ({
   codeDisplay,
 }) => {
   const { showToast } = useAlert();
-  const [svgMarkup, setSvgMarkup] = useState<string>('');
-
-  useEffect(() => {
-    if (!open || !value) return;
-    let cancelled = false;
-    void QRCode.toString(value, {
-      type: 'svg',
-      margin: 2,
-      width: 240,
-      color: {
-        dark: '#141210',
-        light: '#FAF8F5',
-      },
-    })
-      .then((svg) => {
-        if (!cancelled) setSvgMarkup(svg);
-      })
-      .catch(() => {
-        if (!cancelled) setSvgMarkup('');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, value]);
-
   const handleCopyLink = async () => {
     await copyText(value);
     showToast({ title: tr('Link Copied', 'تم نسخ الرابط'), message: tr('Direct AirBridge URL copied to clipboard.', 'تم نسخ رابط AirBridge المباشر.'), type: 'success' });
@@ -68,11 +43,7 @@ export const QrPopoverModal: React.FC<QrPopoverModalProps> = ({
     >
       <div className="ui-modal-body ab-qr-modal">
         {codeDisplay && <div className="mono ab-qr-modal__code">{codeDisplay}</div>}
-        <div
-          className="ab-qr-modal__frame"
-          aria-label={tr(`QR code for ${value}`, `رمز QR لـ ${value}`)}
-          dangerouslySetInnerHTML={{ __html: svgMarkup }}
-        />
+        <QrCode value={value} />
         {subtitle && <p className="ui-section-subtitle ab-qr-modal__sub">{subtitle}</p>}
         <div className="ab-qr-modal__url mono ui-truncate" title={value}>
           {value}

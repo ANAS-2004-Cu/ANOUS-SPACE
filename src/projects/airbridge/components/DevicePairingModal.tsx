@@ -29,6 +29,7 @@ import {
   encryptJsonEnvelope,
   generateEcdhKeyPair,
 } from '../crypto';
+import { QrCode } from './QrCode';
 import { StreamProfile } from '../types';
 import { tr } from '../../../shared/i18n';
 
@@ -184,10 +185,9 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
     }
   };
 
-  // Device B: Join pairing session with 6-digit code
-  const handleJoinPairing = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const digits = enterCode.replace(/\D/g, '');
+  // Device B: Join pairing session with 6-digit code (typed, or carried by a scanned QR link)
+  const joinWithCode = async (rawCode: string) => {
+    const digits = rawCode.replace(/\D/g, '');
     if (digits.length !== 6) {
       setOtpError(tr('Enter the 6-digit code shown on your other device.', 'أدخل الكود المكوّن من 6 أرقام الظاهر على جهازك الآخر.'));
       return;
@@ -213,6 +213,20 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
       setJoinLoading(false);
     }
   };
+
+  const handleJoinPairing = (e: React.FormEvent) => {
+    e.preventDefault();
+    void joinWithCode(enterCode);
+  };
+
+  // Opened from a QR link (/airbridge/pair/:code): join without retyping the code.
+  // Device A still has to approve after comparing the verification codes.
+  const autoJoinedRef = useRef('');
+  useEffect(() => {
+    if (!open || !initialPairCode || autoJoinedRef.current === initialPairCode) return;
+    autoJoinedRef.current = initialPairCode;
+    void joinWithCode(initialPairCode);
+  }, [open, initialPairCode]);
 
   // Device B: Poll until Device A approves and sends encrypted secret
   useEffect(() => {
@@ -364,7 +378,10 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                         <span>{tr('Copy', 'نسخ')}</span>
                       </Button>
                     </div>
-                    <p className="ui-field__hint">{tr('Open AirBridge → Private Stream → Link Devices on your second device and enter this code.', 'افتح AirBridge ← القناة الخاصة ← ربط الأجهزة على جهازك الثاني وأدخل هذا الكود.')}</p>
+                    <div className="ab-pair-qr">
+                      <QrCode value={`${window.location.origin}/airbridge/pair/${pairCode}`} />
+                      <p className="ui-field__hint">{tr('Scan this with your second device’s camera, or open AirBridge → Private Stream → Link Devices there and enter the code.', 'امسح الرمز بكاميرا جهازك الثاني، أو افتح عليه AirBridge ← القناة الخاصة ← ربط الأجهزة وأدخل الكود.')}</p>
+                    </div>
                   </div>
                 )}
 

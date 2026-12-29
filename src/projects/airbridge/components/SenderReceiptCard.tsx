@@ -4,7 +4,6 @@ import {
   FiClock,
   FiCopy,
   FiEye,
-  FiGrid,
   FiLink2,
   FiRefreshCw,
   FiShield,
@@ -19,6 +18,7 @@ import { useAlert } from '../../../shared/context/AlertContext';
 import { formatBytes, formatCountdown } from '../contentDetect';
 import { SenderReceipt } from '../types';
 import { QrPopoverModal } from './QrPopoverModal';
+import { QrCode } from './QrCode';
 import { count, tr } from '../../../shared/i18n';
 
 export interface SenderReceiptCardProps {
@@ -180,18 +180,19 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
                 {copiedLink ? <FiCheck size={13} /> : <FiLink2 size={13} />}
                 <span>{copiedLink ? tr('Copied Link', 'تم نسخ الرابط') : tr('Copy Direct Link', 'نسخ الرابط المباشر')}</span>
               </Button>
-              {receipt.lookupKind === 'auto' && (
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => setQrOpen(true)}
-                  title={tr('Show QR code', 'عرض رمز QR')}
-                  aria-label={tr('Show QR code', 'عرض رمز QR')}
-                >
-                  <FiGrid size={14} />
-                </button>
-              )}
             </div>
+
+            {receipt.lookupKind === 'auto' && effectiveStatus === 'live' && (
+              <button
+                type="button"
+                className="ab-receipt__qr"
+                onClick={() => setQrOpen(true)}
+                title={tr('Enlarge QR code', 'تكبير رمز QR')}
+              >
+                <QrCode value={receipt.shareUrl} className="ab-qr--sm" />
+                <span className="ui-field__hint">{tr('Scan to receive', 'امسح للاستلام')}</span>
+              </button>
+            )}
           </div>
 
           {/* Live Lifecycle Telemetry + Revoke */}
