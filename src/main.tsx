@@ -11,6 +11,7 @@ import './styles/temp-mail.css';
 import './styles/games.css';
 import './styles/gameya.css';
 import './styles/invoice-studio.css';
+import './styles/i18n.css';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

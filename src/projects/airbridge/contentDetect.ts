@@ -1,5 +1,6 @@
 import { isJsonLikeContent, parseJsonWithDiagnostic } from '../scratchpad/jsonUtils';
 import { SmartContentKind } from './types';
+import { tr } from '../../shared/i18n';
 
 const UNAMBIGUOUS_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -38,7 +39,7 @@ export function formatBytes(bytes: number): string {
 
 export function formatCountdown(expiresAt: number, nowMs = Date.now()): string {
   const diff = Math.max(0, expiresAt - nowMs);
-  if (diff <= 0) return 'Expired';
+  if (diff <= 0) return tr('Expired', 'انتهت');
   const totalSec = Math.floor(diff / 1000);
   const days = Math.floor(totalSec / 86400);
   const hours = Math.floor((totalSec % 86400) / 3600);
@@ -52,14 +53,14 @@ export function formatCountdown(expiresAt: number, nowMs = Date.now()): string {
 
 export function formatRelativeTime(timestamp: number, nowMs = Date.now()): string {
   const diffSec = Math.max(0, Math.floor((nowMs - timestamp) / 1000));
-  if (diffSec < 15) return 'Just now';
-  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 15) return tr('Just now', 'الآن');
+  if (diffSec < 60) return tr(`${diffSec}s ago`, `منذ ${diffSec} ث`);
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return tr(`${mins}m ago`, `منذ ${mins} د`);
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return tr(`${hrs}h ago`, `منذ ${hrs} س`);
   const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return tr(`${days}d ago`, `منذ ${days} يوم`);
 }
 
 export function isUnambiguousAutoCode(raw: string): boolean {

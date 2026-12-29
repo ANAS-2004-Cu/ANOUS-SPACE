@@ -28,6 +28,7 @@ import {
   StreamProfile,
   StreamProfileKind,
 } from './types';
+import { tr } from '../../shared/i18n';
 
 const ANON_SECRET_KEY = 'anous_airbridge_anon_stream_secret_v1';
 const CUSTOM_CHANNEL_KEY = 'anous_airbridge_custom_channel_v1';
@@ -135,12 +136,12 @@ export function usePrivateStream(options: {
     const resolveProfile = async () => {
       let kind: StreamProfileKind = preferredKind;
       let masterSecretHex = '';
-      let label = 'Device Stream';
+      let label = tr('Device Stream', 'قناة الجهاز');
       let channelName: string | undefined;
 
       if (kind === 'vault' && isVaultUnlocked && vaultStreamSeed) {
         masterSecretHex = vaultStreamSeed;
-        label = 'Vault Personal Stream';
+        label = tr('Vault Personal Stream', 'قناة الخزنة الشخصية');
       } else if (kind === 'channel' && storedChannel) {
         masterSecretHex = storedChannel.masterSecretHex;
         channelName = storedChannel.channelName;
@@ -148,7 +149,7 @@ export function usePrivateStream(options: {
       } else {
         kind = 'anonymous';
         masterSecretHex = getOrCreateAnonymousSecret();
-        label = 'Paired Device Stream';
+        label = tr('Paired Device Stream', 'قناة الأجهزة المرتبطة');
       }
 
       const derived = await deriveStreamIdentity(masterSecretHex);
@@ -207,7 +208,7 @@ export function usePrivateStream(options: {
                 pinned: raw.pinned,
                 summary: raw.summary,
                 manifest: null,
-                decryptionError: 'Unable to decrypt item with current stream key.',
+                decryptionError: tr('Unable to decrypt item with current stream key.', 'تعذر فك تشفير العنصر بمفتاح القناة الحالي.'),
                 blobs: raw.blobs,
               };
             }
@@ -223,7 +224,7 @@ export function usePrivateStream(options: {
         setStreamError(null);
         return changed;
       } catch (err) {
-        setStreamError(err instanceof Error ? err.message : 'Unable to sync Private Stream.');
+        setStreamError(err instanceof Error ? err.message : tr('Unable to sync Private Stream.', 'تعذرت مزامنة القناة الخاصة.'));
         return false;
       } finally {
         setIsLoading(false);
@@ -273,15 +274,15 @@ export function usePrivateStream(options: {
       files: StagedFile[],
       pinned = false
     ): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Stream not initialized yet.' };
+      if (!profile) return { ok: false, error: tr('Stream not initialized yet.', 'القناة لم تتم تهيئتها بعد.') };
       const trimmedText = text.trim();
       if (!trimmedText && files.length === 0) {
-        return { ok: false, error: 'Paste text or attach files to push to your Private Stream.' };
+        return { ok: false, error: tr('Paste text or attach files to push to your Private Stream.', 'الصق نصًا أو أرفق ملفات لإرسالها إلى قناتك الخاصة.') };
       }
 
       setIsPushing(true);
       setPushProgress(0);
-      setPushPhase('Encrypting for Private Stream...');
+      setPushPhase(tr('Encrypting for Private Stream...', 'جارٍ التشفير للقناة الخاصة...'));
       const controller = new AbortController();
       uploadAbortRef.current = controller;
 
@@ -307,14 +308,14 @@ export function usePrivateStream(options: {
             signal: controller.signal,
             onProgress: (p) => {
               setPushProgress(Math.min(99, percentOf(p)));
-              setPushPhase(describeProgress('Uploading', p));
+              setPushPhase(describeProgress(tr('Uploading', 'جارٍ الرفع'), p));
             },
           });
           uploadedBlobs = uploaded.blobs;
           manifestItems.push(...uploaded.items);
         }
 
-        setPushPhase('Syncing encrypted envelope...');
+        setPushPhase(tr('Syncing encrypted envelope...', 'جارٍ مزامنة البيانات المشفّرة...'));
         const manifest: CapsuleBundleManifest = {
           version: 1,
           createdAt: Date.now(),
@@ -351,10 +352,10 @@ export function usePrivateStream(options: {
         setLastSyncedAt(Date.now());
         return { ok: true };
       } catch (err) {
-        if (isAbortError(err)) return { ok: false, error: 'Upload cancelled.' };
+        if (isAbortError(err)) return { ok: false, error: tr('Upload cancelled.', 'تم إلغاء الرفع.') };
         return {
           ok: false,
-          error: err instanceof Error ? err.message : 'Failed to push item to Private Stream.',
+          error: err instanceof Error ? err.message : tr('Failed to push item to Private Stream.', 'تعذر إرسال العنصر إلى القناة.'),
         };
       } finally {
         setIsPushing(false);
@@ -367,7 +368,7 @@ export function usePrivateStream(options: {
 
   const handleTogglePin = useCallback(
     async (item: DecryptedStreamItem): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Stream unavailable.' };
+      if (!profile) return { ok: false, error: tr('Stream unavailable.', 'القناة غير متاحة.') };
       const nextPinned = !item.pinned;
       try {
         const res = await toggleStreamItemPin(
@@ -385,7 +386,7 @@ export function usePrivateStream(options: {
         );
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : 'Unable to update pin.' };
+        return { ok: false, error: err instanceof Error ? err.message : tr('Unable to update pin.', 'تعذر تحديث التثبيت.') };
       }
     },
     [profile]
@@ -393,13 +394,13 @@ export function usePrivateStream(options: {
 
   const handleDeleteItem = useCallback(
     async (itemId: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Stream unavailable.' };
+      if (!profile) return { ok: false, error: tr('Stream unavailable.', 'القناة غير متاحة.') };
       try {
         await deleteStreamItem(profile.streamId, profile.authToken, itemId);
         setItems((prev) => prev.filter((it) => it.id !== itemId));
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : 'Unable to delete item.' };
+        return { ok: false, error: err instanceof Error ? err.message : tr('Unable to delete item.', 'تعذر حذف العنصر.') };
       }
     },
     [profile]
@@ -410,7 +411,7 @@ export function usePrivateStream(options: {
       streamItem: DecryptedStreamItem,
       fileItem: BundleItemManifest
     ): Promise<DecryptedFileArtifact> => {
-      if (!profile) throw new Error('Stream unavailable.');
+      if (!profile) throw new Error(tr('Stream unavailable.', 'القناة غير متاحة.'));
       const cacheKey = `${streamItem.id}:${fileItem.id}`;
       const existing = artifactsRef.current[cacheKey];
       if (existing) return existing;
@@ -503,7 +504,7 @@ export function usePrivateStream(options: {
       void deriveStreamIdentity(masterSecretHex).then((derived) => {
         setProfile({
           kind: 'anonymous',
-          label: 'Paired Device Stream',
+          label: tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),
           masterSecretHex,
           streamId: derived.streamId,
           authToken: derived.authToken,
@@ -519,10 +520,10 @@ export function usePrivateStream(options: {
       const cleanName = channelName.trim();
       const cleanPass = passphrase.trim();
       if (cleanName.length < 3) {
-        return { ok: false, error: 'Channel name must be at least 3 characters.' };
+        return { ok: false, error: tr('Channel name must be at least 3 characters.', 'اسم القناة يجب ألا يقل عن 3 خانات.') };
       }
       if (cleanPass.length < 6) {
-        return { ok: false, error: 'Passphrase must be at least 6 characters.' };
+        return { ok: false, error: tr('Passphrase must be at least 6 characters.', 'العبارة السرية يجب ألا تقل عن 6 خانات.') };
       }
       const secretHex = await deriveChannelMasterSecret(cleanName, cleanPass);
       const next: StoredChannel = { channelName: cleanName, masterSecretHex: secretHex };
@@ -549,7 +550,7 @@ export function usePrivateStream(options: {
       setItems([]);
       setProfile({
         kind: 'anonymous',
-        label: 'Paired Device Stream',
+        label: tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),
         masterSecretHex: fresh,
         streamId: derived.streamId,
         authToken: derived.authToken,
@@ -558,8 +559,19 @@ export function usePrivateStream(options: {
     });
   }, [clearStreamArtifacts]);
 
+  // The stored label was picked in whatever language was active when the stream was derived.
+  const localizedProfile = profile && {
+    ...profile,
+    label:
+      profile.kind === 'vault'
+        ? tr('Vault Personal Stream', 'قناة الخزنة الشخصية')
+        : profile.kind === 'channel'
+          ? profile.label
+          : tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),
+  };
+
   return {
-    profile,
+    profile: localizedProfile,
     preferredKind,
     setPreferredKind,
     storedChannel,

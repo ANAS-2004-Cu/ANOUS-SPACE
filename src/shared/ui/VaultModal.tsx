@@ -4,6 +4,7 @@ import { useVault } from '../context/VaultContext';
 import { Button } from './Button';
 import { Input } from './Input';
 import { Modal } from './Modal';
+import { tr } from '../i18n';
 
 export const VaultModal: React.FC = () => {
   const { vaultModalOpen, closeVaultModal, unlockVault, isUnlocked, lockVault } = useVault();
@@ -25,7 +26,7 @@ export const VaultModal: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim()) {
-      setError('Password is required.');
+      setError(tr('Password is required.', 'كلمة المرور مطلوبة.'));
       return;
     }
     setLoading(true);
@@ -35,7 +36,7 @@ export const VaultModal: React.FC = () => {
     if (result.ok) {
       closeVaultModal();
     } else {
-      setError(result.error || 'Invalid vault password.');
+      setError(result.error || tr('Invalid vault password.', 'كلمة مرور الخزنة غير صحيحة.'));
     }
   };
 
@@ -50,21 +51,16 @@ export const VaultModal: React.FC = () => {
           ) : (
             <FiLock size={15} color="var(--text-secondary)" />
           )}
-          <span>Private Vault</span>
+          <span>{tr('Private Vault', 'الخزنة الخاصة')}</span>
         </>
       }
     >
       <div className="ui-modal-body">
         {isUnlocked ? (
           <div className="ui-stack ui-stack--lg">
-            <p className="ui-modal-copy">
-              Private Vault is currently unlocked for this browser session. Restricted tools are
-              accessible under the Private filter on the workspace hub.
-            </p>
+            <p className="ui-modal-copy">{tr('Private Vault is currently unlocked for this browser session. Restricted tools are accessible under the Private filter on the workspace hub.', 'الخزنة مفتوحة لهذه الجلسة. الأدوات المقيدة متاحة تحت فلتر «خاص» في الرئيسية.')}</p>
             <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
-              <Button variant="secondary" size="sm" onClick={closeVaultModal}>
-                Close
-              </Button>
+              <Button variant="secondary" size="sm" onClick={closeVaultModal}>{tr('Close', 'إغلاق')}</Button>
               <Button
                 variant="danger"
                 size="sm"
@@ -72,16 +68,12 @@ export const VaultModal: React.FC = () => {
                   lockVault();
                   closeVaultModal();
                 }}
-              >
-                Lock Vault
-              </Button>
+              >{tr('Lock Vault', 'قفل الخزنة')}</Button>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="ui-stack ui-stack--lg">
-            <p className="ui-modal-copy">
-              Enter administrator credentials to unlock private workspace items.
-            </p>
+            <p className="ui-modal-copy">{tr('Enter administrator credentials to unlock private workspace items.', 'أدخل بيانات المدير لفتح العناصر الخاصة.')}</p>
             <Input
               ref={inputRef}
               type="password"
@@ -91,16 +83,12 @@ export const VaultModal: React.FC = () => {
                 setPassword(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="Vault password"
+              placeholder={tr('Vault password', 'كلمة مرور الخزنة')}
               error={error}
             />
             <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
-              <Button type="button" variant="secondary" size="sm" onClick={closeVaultModal}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" size="sm" loading={loading}>
-                Unlock
-              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={closeVaultModal}>{tr('Cancel', 'إلغاء')}</Button>
+              <Button type="submit" variant="primary" size="sm" loading={loading}>{tr('Unlock', 'فتح')}</Button>
             </div>
           </form>
         )}

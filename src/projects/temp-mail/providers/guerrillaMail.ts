@@ -22,6 +22,7 @@ import {
   stripHtml,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 export const GUERRILLA_DOMAINS = [
   'sharklasers.com',
@@ -80,7 +81,7 @@ function summaryFromRaw(msg: GuerrillaMailRaw): EmailSummary {
     id: String(msg.mail_id || ''),
     fromName: sender.name,
     fromAddress: sender.address,
-    subject: msg.mail_subject || '(No subject)',
+    subject: msg.mail_subject || tr('(No subject)', '(بدون عنوان)'),
     preview: msg.mail_excerpt || '',
     receivedAt: safeIsoDate(msg.mail_timestamp ?? msg.mail_date),
     hasAttachments: false,
@@ -110,7 +111,7 @@ export const guerrillaMailAdapter: MailProviderAdapter = {
     let sidToken = String(initial?.sid_token || '').trim();
     if (!sidToken) {
       throw new ProviderHttpError(
-        'Guerrilla Mail did not return a session token.',
+        tr('Guerrilla Mail did not return a session token.', 'لم يُرجع Guerrilla Mail رمز الجلسة.'),
         502,
         'upstream'
       );
@@ -150,7 +151,7 @@ export const guerrillaMailAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('guerrillamail');
     if (!account?.token) {
-      throw new ProviderHttpError('No active Guerrilla Mail session found.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Guerrilla Mail session found.', 'لا توجد جلسة Guerrilla Mail نشطة.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<{ list?: GuerrillaMailRaw[]; sid_token?: string }>(
@@ -195,7 +196,7 @@ export const guerrillaMailAdapter: MailProviderAdapter = {
   async fetchMessageDetail(id: string): Promise<EmailDetail> {
     const account = await readAccountStorage('guerrillamail');
     if (!account?.token) {
-      throw new ProviderHttpError('No active Guerrilla Mail session found.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Guerrilla Mail session found.', 'لا توجد جلسة Guerrilla Mail نشطة.'), 401, 'unauthorized');
     }
 
     const msg = await fetchJson<GuerrillaMailRaw>(
@@ -212,12 +213,12 @@ export const guerrillaMailAdapter: MailProviderAdapter = {
       id: String(msg.mail_id || id),
       fromName: sender.name,
       fromAddress: sender.address,
-      subject: msg.mail_subject || '(No subject)',
+      subject: msg.mail_subject || tr('(No subject)', '(بدون عنوان)'),
       preview: msg.mail_excerpt || textContent.slice(0, 120),
       receivedAt: safeIsoDate(msg.mail_timestamp ?? msg.mail_date),
       hasAttachments: false,
       toAddresses: [account.address],
-      text: textContent || '(No content available)',
+      text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
       html: htmlContent,
       attachments: [],
     };
@@ -234,7 +235,7 @@ export const guerrillaMailAdapter: MailProviderAdapter = {
   async deleteMessage(id: string): Promise<void> {
     const account = await readAccountStorage('guerrillamail');
     if (!account?.token) {
-      throw new ProviderHttpError('No active Guerrilla Mail session found.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active Guerrilla Mail session found.', 'لا توجد جلسة Guerrilla Mail نشطة.'), 401, 'unauthorized');
     }
 
     await fetchJson(

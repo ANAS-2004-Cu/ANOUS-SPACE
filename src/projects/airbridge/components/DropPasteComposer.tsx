@@ -13,6 +13,7 @@ import { Badge } from '../../../shared/ui/Badge';
 import { Button } from '../../../shared/ui/Button';
 import { formatBytes } from '../contentDetect';
 import { AIRBRIDGE_UI_LIMITS, AirBridgeMode, StagedFile } from '../types';
+import { tr } from '../../../shared/i18n';
 
 export interface DropPasteComposerProps {
   mode: AirBridgeMode;
@@ -80,7 +81,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
         <div className="ab-composer__drop-overlay" aria-hidden="true">
           <div className="ab-composer__drop-pill">
             <FiUploadCloud size={22} />
-            <span>Drop files or screenshots anywhere to stage</span>
+            <span>{tr('Drop files or screenshots anywhere to stage', 'أفلت الملفات أو لقطات الشاشة في أي مكان لإضافتها')}</span>
           </div>
         </div>
       )}
@@ -90,11 +91,9 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
         <div className="ui-row ui-row--sm ui-row--wrap">
           <Badge tone="accent">
             <FiClipboard size={11} />
-            <span>{mode === 'capsule' ? 'Quick Capsule Bundle' : 'Encrypted Stream Push'}</span>
+            <span>{mode === 'capsule' ? tr('Quick Capsule Bundle', 'مجموعة الكبسولة السريعة') : tr('Encrypted Stream Push', 'إرسال مشفّر للقناة')}</span>
           </Badge>
-          <span className="mono ui-meta-label hide-on-mobile">
-            Drop files or press Ctrl/Cmd+V anywhere
-          </span>
+          <span className="mono ui-meta-label hide-on-mobile">{tr('Drop files or press Ctrl/Cmd+V anywhere', 'أفلت الملفات أو اضغط Ctrl/Cmd+V في أي مكان')}</span>
         </div>
 
         <div className="ui-row ui-row--sm">
@@ -118,7 +117,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
             disabled={isBusy || files.length >= AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE}
           >
             <FiPaperclip size={13} />
-            <span>Add Files</span>
+            <span>{tr('Add Files', 'إضافة ملفات')}</span>
           </Button>
           {hasContent && (
             <Button
@@ -129,7 +128,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
               disabled={isBusy}
             >
               <FiTrash2 size={13} />
-              <span>Clear</span>
+              <span>{tr('Clear', 'مسح')}</span>
             </Button>
           )}
         </div>
@@ -143,8 +142,8 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={
             mode === 'capsule'
-              ? 'Type or paste text, URLs, JSON, hex colors, or code snippets here — or drop/paste screenshots & files (up to 25 files · 200 MB)...'
-              : 'Drop files, paste a screenshot, or type a note to sync across all your linked devices (end-to-end encrypted)...'
+              ? tr('Type or paste text, URLs, JSON, hex colors, or code snippets here — or drop/paste screenshots & files (up to 25 files · 200 MB)...', 'اكتب أو الصق نصًا أو روابط أو JSON أو ألوانًا أو أكوادًا هنا، أو أفلت/الصق لقطات وملفات (حتى 25 ملفًا · 200 ميجا)...')
+              : tr('Drop files, paste a screenshot, or type a note to sync across all your linked devices (end-to-end encrypted)...', 'أفلت ملفات أو الصق لقطة أو اكتب ملاحظة لمزامنتها مع كل أجهزتك (بتشفير تام)...')
           }
           className="ab-composer__textarea"
           rows={files.length > 0 ? 4 : 5}
@@ -179,7 +178,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
                     type="button"
                     className="icon-btn icon-btn--ghost-danger"
                     onClick={() => onRemoveFile(item.id)}
-                    aria-label={`Remove ${item.name}`}
+                    aria-label={tr(`Remove ${item.name}`, `إزالة ${item.name}`)}
                     disabled={isBusy}
                   >
                     <FiX size={13} />
@@ -198,12 +197,12 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
       {isBusy && (
         <div className="ab-composer__progress">
           <div className="ui-row--between">
-            <span className="mono ui-meta-label">{busyPhase || 'Working...'}</span>
+            <span className="mono ui-meta-label">{busyPhase || tr('Working...', 'جارٍ العمل...')}</span>
             <div className="ui-row ui-row--sm">
               {progress > 0 && <span className="mono ui-meta-label">{progress}%</span>}
               <button type="button" className="ab-mini-pill" onClick={onCancel}>
                 <FiX size={11} />
-                <span>Cancel</span>
+                <span>{tr('Cancel', 'إلغاء')}</span>
               </button>
             </div>
           </div>
@@ -220,8 +219,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
       <div className="ab-composer__footer">
         <div className="ui-row ui-row--md ui-row--wrap">
           <span className="mono ui-meta-label">
-            {files.length}/{AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE} files · {formatBytes(totalBytes)} / 200 MB
-          </span>
+            {files.length}/{AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE}{tr(' files · ', ' ملفات · ')}{formatBytes(totalBytes)}{tr(' / 200 MB', ' / 200 ميجا')}</span>
           {pctQuota > 0 && (
             <div className="ab-quota-bar" aria-hidden="true">
               <div className="ab-quota-bar__fill" style={{ width: `${pctQuota}%` }} />

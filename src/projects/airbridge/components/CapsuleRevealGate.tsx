@@ -22,6 +22,7 @@ import {
   RevealedCapsule,
 } from '../types';
 import { SmartFileCard, SmartTextCard } from './SmartContentCard';
+import { count, tr } from '../../../shared/i18n';
 
 export interface CapsuleRevealGateProps {
   preview: CapsulePreviewData | null;
@@ -76,7 +77,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
           <div className="ui-row ui-row--md">
             <FiAlertTriangle size={18} color="var(--status-danger)" />
             <div>
-              <div className="ui-section-title">Unable to Open Capsule</div>
+              <div className="ui-section-title">{tr('Unable to Open Capsule', 'تعذر فتح الكبسولة')}</div>
               <p className="ui-section-subtitle">{error}</p>
             </div>
           </div>
@@ -84,7 +85,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
             type="button"
             className="icon-btn icon-btn--sm"
             onClick={onClose}
-            aria-label="Dismiss error"
+            aria-label={tr('Dismiss error', 'إغلاق الخطأ')}
           >
             <FiX size={13} />
           </button>
@@ -110,7 +111,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
             <div className="ui-row ui-row--sm ui-row--wrap">
               <Badge tone="accent" pill>
                 <FiPackage size={11} />
-                <span>Capsule Ready</span>
+                <span>{tr('Capsule Ready', 'الكبسولة جاهزة')}</span>
               </Badge>
               {preview.displayCode && (
                 <Badge tone="slate">{preview.displayCode}</Badge>
@@ -119,7 +120,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
                 <Badge tone="sage">
                   <FiShield size={11} />
                   <span>
-                    {preview.encryption.mode === 'pin' ? 'PIN Protected E2EE' : 'Passphrase E2EE'}
+                    {preview.encryption.mode === 'pin' ? tr('PIN Protected E2EE', 'محمية برمز PIN') : tr('Passphrase E2EE', 'مشفّرة بعبارة سرية')}
                   </span>
                 </Badge>
               )}
@@ -128,7 +129,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
               type="button"
               className="icon-btn icon-btn--sm"
               onClick={onClose}
-              aria-label="Close preview"
+              aria-label={tr('Close preview', 'إغلاق المعاينة')}
             >
               <FiX size={13} />
             </button>
@@ -136,37 +137,35 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
 
           <div className="ab-reveal-gate__summary ui-surface--recessed">
             <div className="ab-reveal-gate__headline">
-              {preview.summary.itemCount} {preview.summary.itemCount === 1 ? 'item' : 'items'} ·{' '}
+              {count(preview.summary.itemCount, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} ·{' '}
               {formatBytes(preview.summary.totalBytes)}
             </div>
             <div className="ui-row ui-row--md ui-row--wrap">
               <span className="ab-telemetry-pill mono">
                 <FiClock size={12} />
-                <span>Expires in {formatCountdown(preview.lifecycle.expiresAt, now)}</span>
+                <span>{tr('Expires in ', 'تنتهي خلال ')}{formatCountdown(preview.lifecycle.expiresAt, now)}</span>
               </span>
               <span className="ab-telemetry-pill mono">
                 <FiEye size={12} />
                 <span>
                   {preview.lifecycle.remainingViews === null
-                    ? 'Unlimited views'
-                    : `${preview.lifecycle.remainingViews} ${
-                        preview.lifecycle.remainingViews === 1 ? 'view' : 'views'
-                      } remaining`}
+                    ? tr('Unlimited views', 'مشاهدات بلا حدود')
+                    : tr(
+                        `${count(preview.lifecycle.remainingViews, ['view', 'views'], ['', '', '', ''])} remaining`,
+                        `المتبقي: ${count(preview.lifecycle.remainingViews, ['', ''], ['مشاهدة واحدة', 'مشاهدتان', 'مشاهدات', 'مشاهدة'])}`
+                      )}
                 </span>
               </span>
               {preview.summary.fileCount > 0 && (
                 <span className="ab-telemetry-pill mono">
-                  {preview.summary.fileCount}{' '}
-                  {preview.summary.fileCount === 1 ? 'file' : 'files'}
+                  {count(preview.summary.fileCount, ['file', 'files'], ['ملف واحد', 'ملفان', 'ملفات', 'ملفًا'])}
                 </span>
               )}
             </div>
             {isSingleBurn && (
               <div className="ab-burn-notice">
                 <FiAlertTriangle size={13} />
-                <span>
-                  Burn after reading: clicking Reveal will permanently consume this capsule&apos;s final view.
-                </span>
+                <span>{tr('Burn after reading: clicking Reveal will permanently consume this capsule\'s final view.', 'الحذف بعد القراءة: الضغط على «عرض» سيستهلك آخر مشاهدة لهذه الكبسولة نهائيًا.')}</span>
               </div>
             )}
           </div>
@@ -187,18 +186,18 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
                     <FiLock size={12} />
                     <span>
                       {preview.encryption.mode === 'pin'
-                        ? 'Enter Capsule PIN'
-                        : 'Confirm Custom Passphrase'}
+                        ? tr('Enter Capsule PIN', 'أدخل رمز الكبسولة')
+                        : tr('Confirm Custom Passphrase', 'أكّد العبارة السرية')}
                     </span>
                   </>
                 }
-                hint={`${preview.maxFailedAttempts - preview.failedAttempts} attempts left`}
+                hint={tr(`${preview.maxFailedAttempts - preview.failedAttempts} attempts left`, `متبقٍ ${preview.maxFailedAttempts - preview.failedAttempts} محاولات`)}
                 value={secretInput}
                 onChange={(e) => setSecretInput(e.target.value)}
                 placeholder={
                   preview.encryption.mode === 'pin'
-                    ? 'Enter PIN to decrypt...'
-                    : 'Enter custom key passphrase...'
+                    ? tr('Enter PIN to decrypt...', 'أدخل رمز PIN لفك التشفير...')
+                    : tr('Enter custom key passphrase...', 'أدخل العبارة السرية...')
                 }
                 error={error}
                 autoFocus
@@ -208,9 +207,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
             {!needsSecret && error && <div className="ui-field__error">{error}</div>}
 
             <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
-              <Button type="button" variant="secondary" size="md" onClick={onClose}>
-                Cancel
-              </Button>
+              <Button type="button" variant="secondary" size="md" onClick={onClose}>{tr('Cancel', 'إلغاء')}</Button>
               <Button
                 type="submit"
                 variant="primary"
@@ -219,7 +216,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
                 disabled={needsSecret && !secretInput.trim()}
               >
                 <FiUnlock size={14} />
-                <span>Reveal &amp; Download</span>
+                <span>{tr('Reveal & Download', 'عرض وتحميل')}</span>
               </Button>
             </div>
           </form>
@@ -247,17 +244,17 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
             <div className="ui-row ui-row--sm ui-row--wrap">
               <Badge tone="success" pill>
                 <FiUnlock size={11} />
-                <span>Capsule Unlocked</span>
+                <span>{tr('Capsule Unlocked', 'تم فتح الكبسولة')}</span>
               </Badge>
               {revealed.displayCode && <Badge tone="slate">{revealed.displayCode}</Badge>}
               {revealed.encryptionMode !== 'none' && (
                 <Badge tone="sage">
                   <FiShield size={11} />
-                  <span>Decrypted Locally</span>
+                  <span>{tr('Decrypted Locally', 'فُك التشفير على جهازك')}</span>
                 </Badge>
               )}
               {revealed.burnedNow && (
-                <Badge tone="warning">Burned on Server</Badge>
+                <Badge tone="warning">{tr('Burned on Server', 'حُذفت من الخادم')}</Badge>
               )}
             </div>
 
@@ -272,8 +269,8 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
                   <FiDownload size={13} />
                   <span>
                     {fileItems.length === 1
-                      ? 'Download File'
-                      : `Download All (${fileItems.length} ZIP)`}
+                      ? tr('Download File', 'تحميل الملف')
+                      : tr(`Download All (${fileItems.length} ZIP)`, `تحميل الكل (${fileItems.length} ZIP)`)}
                   </span>
                 </Button>
               )}
@@ -281,7 +278,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
                 type="button"
                 className="icon-btn icon-btn--sm"
                 onClick={onClose}
-                aria-label="Close capsule view"
+                aria-label={tr('Close capsule view', 'إغلاق الكبسولة')}
               >
                 <FiX size={13} />
               </button>
@@ -291,9 +288,7 @@ export const CapsuleRevealGate: React.FC<CapsuleRevealGateProps> = ({
           {revealed.burnedNow && (
             <div className="ab-burn-notice">
               <FiAlertTriangle size={13} />
-              <span>
-                This capsule has been permanently burned from the server. Save any text or files you need before closing this view.
-              </span>
+              <span>{tr('This capsule has been permanently burned from the server. Save any text or files you need before closing this view.', 'تم حذف هذه الكبسولة نهائيًا من الخادم. احفظ أي نص أو ملفات تحتاجها قبل إغلاق هذه الصفحة.')}</span>
             </div>
           )}
 

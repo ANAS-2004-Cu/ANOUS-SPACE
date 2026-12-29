@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiSearch, FiArrowUpRight, FiCornerDownLeft, FiLock } from 'react-icons/fi';
-import { PUBLIC_PROJECTS, ProjectItem, resolveInternalTarget } from '../../data/projects';
+import { PUBLIC_PROJECTS, ProjectItem, resolveInternalTarget, categoryLabel } from '../../data/projects';
 import { useVault } from '../context/VaultContext';
 import { recordRecentProject } from '../utils/recentTools';
 import { Modal } from './Modal';
 import { Badge } from './Badge';
 import { ToolEmblem, getAccentBadgeTone, getToolAccent } from './ToolEmblem';
+import { tr } from '../i18n';
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -117,7 +118,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tools, games, or projects... (type 'vault' for private access)"
+            placeholder={tr('Search tools, games, or projects... (type \'vault\' for private access)', 'ابحث عن أداة أو لعبة أو مشروع... (اكتب vault للوصول الخاص)')}
             className="cmd-search-input"
           />
           <span className="kbd-badge">ESC</span>
@@ -134,11 +135,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
                 <FiLock size={14} strokeWidth={1.6} color="var(--tone-sage)" />
                 <div>
                   <div className="cmd-item__title">
-                    {isUnlocked ? 'Manage Private Vault' : 'Unlock Private Vault'}
+                    {isUnlocked ? tr('Manage Private Vault', 'إدارة الخزنة الخاصة') : tr('Unlock Private Vault', 'فتح الخزنة الخاصة')}
                   </div>
-                  <div className="ui-field__hint">
-                    Enter passphrase to access private tools and links
-                  </div>
+                  <div className="ui-field__hint">{tr('Enter passphrase to access private tools and links', 'أدخل عبارة المرور للوصول للأدوات والروابط الخاصة')}</div>
                 </div>
               </div>
               <FiCornerDownLeft size={13} strokeWidth={1.6} color="var(--tone-sage)" />
@@ -146,7 +145,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
           )}
 
           {filteredItems.length === 0 && !isVaultTrigger ? (
-            <div className="cmd-empty">No matching tools or projects found.</div>
+            <div className="cmd-empty">{tr('No matching tools or projects found.', 'لا توجد أدوات أو مشاريع مطابقة.')}</div>
           ) : (
             filteredItems.map((item, idx) => {
               const active = idx === selectedIndex;
@@ -169,7 +168,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
                     <div className="ui-flex-1">
                       <div className="ui-row">
                         <span className="cmd-item__title ui-truncate">{item.title}</span>
-                        <Badge tone={getAccentBadgeTone(accent)}>{item.category}</Badge>
+                        <Badge tone={getAccentBadgeTone(accent)}>{categoryLabel(item.category)}</Badge>
                       </div>
                       <div className="cmd-item__desc ui-truncate">{item.description}</div>
                     </div>
@@ -189,8 +188,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
         </div>
 
         <div className="cmd-footer">
-          <span>Navigate with Up/Down arrows</span>
-          <span>Enter to open</span>
+          <span>{tr('Navigate with Up/Down arrows', 'تنقل بالأسهم لأعلى وأسفل')}</span>
+          <span>{tr('Enter to open', 'Enter للفتح')}</span>
         </div>
       </div>
     </Modal>

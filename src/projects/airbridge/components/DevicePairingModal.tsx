@@ -30,6 +30,7 @@ import {
   generateEcdhKeyPair,
 } from '../crypto';
 import { StreamProfile } from '../types';
+import { tr } from '../../../shared/i18n';
 
 export interface DevicePairingModalProps {
   open: boolean;
@@ -126,7 +127,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
       setExpiresAt(res.expiresAt);
       setInitStatus('waiting');
     } catch (err) {
-      setOtpError(err instanceof Error ? err.message : 'Unable to start pairing session.');
+      setOtpError(err instanceof Error ? err.message : tr('Unable to start pairing session.', 'تعذر بدء جلسة الربط.'));
     } finally {
       setGenLoading(false);
     }
@@ -149,7 +150,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
           setInitStatus('confirm');
         }
       } catch {
-        setOtpError('Pairing code expired. Generate a new code to try again.');
+        setOtpError(tr('Pairing code expired. Generate a new code to try again.', 'انتهت صلاحية كود الربط. أنشئ كودًا جديدًا وحاول مرة أخرى.'));
         setInitStatus('idle');
       }
     }, 1800);
@@ -172,12 +173,12 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
       await approvePairingSession(pairCode, initTokenRef.current, encryptedSecret);
       setInitStatus('done');
       showToast({
-        title: 'Device Linked',
-        message: 'Encrypted stream key transferred securely via ECDH.',
+        title: tr('Device Linked', 'تم ربط الجهاز'),
+        message: tr('Encrypted stream key transferred securely via ECDH.', 'تم نقل مفتاح القناة المشفّر بأمان.'),
         type: 'success',
       });
     } catch (err) {
-      setOtpError(err instanceof Error ? err.message : 'Unable to approve device.');
+      setOtpError(err instanceof Error ? err.message : tr('Unable to approve device.', 'تعذرت الموافقة على الجهاز.'));
     } finally {
       setApproving(false);
     }
@@ -188,7 +189,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
     e.preventDefault();
     const digits = enterCode.replace(/\D/g, '');
     if (digits.length !== 6) {
-      setOtpError('Enter the 6-digit code shown on your other device.');
+      setOtpError(tr('Enter the 6-digit code shown on your other device.', 'أدخل الكود المكوّن من 6 أرقام الظاهر على جهازك الآخر.'));
       return;
     }
     setJoinLoading(true);
@@ -207,7 +208,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
       setExpiresAt(res.expiresAt);
       setJoinStatus('waiting_approval');
     } catch (err) {
-      setOtpError(err instanceof Error ? err.message : 'Pairing code not found or expired.');
+      setOtpError(err instanceof Error ? err.message : tr('Pairing code not found or expired.', 'كود الربط غير موجود أو انتهت صلاحيته.'));
     } finally {
       setJoinLoading(false);
     }
@@ -230,14 +231,14 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
           onPairedSecret(decrypted.masterSecretHex, decrypted.channelName);
           setJoinStatus('done');
           showToast({
-            title: 'Stream Linked',
-            message: 'This device is now synced with your E2EE Private Stream.',
+            title: tr('Stream Linked', 'تم ربط القناة'),
+            message: tr('This device is now synced with your E2EE Private Stream.', 'هذا الجهاز متزامن الآن مع قناتك الخاصة المشفّرة.'),
             type: 'success',
           });
           onClose();
         }
       } catch {
-        setOtpError('Pairing session expired before approval.');
+        setOtpError(tr('Pairing session expired before approval.', 'انتهت جلسة الربط قبل الموافقة.'));
         setJoinStatus('idle');
       }
     }, 1500);
@@ -253,15 +254,15 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
     setChannelLoading(false);
     if (res.ok) {
       showToast({
-        title: 'Channel Connected',
-        message: `Joined E2EE stream #${channelName.trim()}`,
+        title: tr('Channel Connected', 'تم الاتصال بالقناة'),
+        message: tr(`Joined E2EE stream #${channelName.trim()}`, `انضممت للقناة المشفّرة #${channelName.trim()}`),
         type: 'success',
       });
       setChannelName('');
       setChannelPass('');
       onClose();
     } else {
-      setChannelError(res.error || 'Could not join custom channel.');
+      setChannelError(res.error || tr('Could not join custom channel.', 'تعذر الانضمام للقناة المخصصة.'));
     }
   };
 
@@ -273,7 +274,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
       title={
         <>
           <FiLink size={15} color="var(--accent)" />
-          <span>Link Devices · Private Stream</span>
+          <span>{tr('Link Devices · Private Stream', 'ربط الأجهزة · القناة الخاصة')}</span>
         </>
       }
     >
@@ -285,7 +286,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
               label: (
                 <>
                   <FiSmartphone size={13} />
-                  <span>6-Digit One-Time Code</span>
+                  <span>{tr('6-Digit One-Time Code', 'كود لمرة واحدة من 6 أرقام')}</span>
                 </>
               ),
             },
@@ -294,7 +295,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
               label: (
                 <>
                   <FiHash size={13} />
-                  <span>Channel + Passphrase</span>
+                  <span>{tr('Channel + Passphrase', 'اسم قناة + عبارة سرية')}</span>
                 </>
               ),
             },
@@ -303,7 +304,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
           onChange={setTab}
           equalWidth
           accentActive
-          ariaLabel="Choose device linking method"
+          ariaLabel={tr('Choose device linking method', 'اختر طريقة ربط الأجهزة')}
         />
 
         {tab === 'otp' ? (
@@ -316,9 +317,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                   setOtpRole('generate');
                   setOtpError(null);
                 }}
-              >
-                Share This Stream
-              </button>
+              >{tr('Share This Stream', 'مشاركة هذه القناة')}</button>
               <button
                 type="button"
                 className={['ab-pill', otpRole === 'enter' ? 'ab-pill--active' : ''].join(' ')}
@@ -326,24 +325,19 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                   setOtpRole('enter');
                   setOtpError(null);
                 }}
-              >
-                Enter Code From Another Device
-              </button>
+              >{tr('Enter Code From Another Device', 'إدخال كود من جهاز آخر')}</button>
             </div>
 
             {otpRole === 'generate' ? (
               <div className="ui-surface--recessed ab-pair-box">
                 {initStatus === 'idle' && (
                   <div className="ui-stack ui-stack--md">
-                    <p className="ui-modal-copy">
-                      Generate a short-lived 6-digit pairing code for{' '}
-                      <strong>{profile?.label || 'this stream'}</strong>. Key exchange uses
-                      end-to-end ECDH P-256 so the server never sees your stream secret.
-                    </p>
+                    <p className="ui-modal-copy">{tr('Generate a short-lived 6-digit pairing code for', 'أنشئ كود ربط مؤقتًا من 6 أرقام لـ')}{' '}
+                      <strong>{profile?.label || tr('this stream', 'هذه القناة')}</strong>{tr('. Key exchange uses end-to-end ECDH P-256 so the server never sees your stream secret.', '. تبادل المفاتيح مشفّر من الطرف للطرف (ECDH P-256) فلا يرى الخادم سر قناتك.')}</p>
                     <div>
                       <Button variant="primary" size="md" onClick={handleStartGenerate} loading={genLoading}>
                         <FiShield size={14} />
-                        <span>Generate 6-Digit Pairing Code</span>
+                        <span>{tr('Generate 6-Digit Pairing Code', 'إنشاء كود ربط')}</span>
                       </Button>
                     </div>
                   </div>
@@ -352,9 +346,8 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                 {initStatus === 'waiting' && (
                   <div className="ui-stack ui-stack--md">
                     <div className="ui-row--between">
-                      <Badge tone="accent" pill>Waiting for other device...</Badge>
-                      <span className="mono ui-meta-label">
-                        Expires in {formatCountdown(expiresAt, now)}
+                      <Badge tone="accent" pill>{tr('Waiting for other device...', 'في انتظار الجهاز الآخر...')}</Badge>
+                      <span className="mono ui-meta-label">{tr('Expires in ', 'ينتهي خلال ')}{formatCountdown(expiresAt, now)}
                       </span>
                     </div>
                     <div className="ui-row--between">
@@ -364,16 +357,14 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                         size="sm"
                         onClick={() => {
                           void copyText(pairCode);
-                          showToast({ title: 'Copied', message: displayCode, type: 'success' });
+                          showToast({ title: tr('Copied', 'تم النسخ'), message: displayCode, type: 'success' });
                         }}
                       >
                         <FiCopy size={13} />
-                        <span>Copy</span>
+                        <span>{tr('Copy', 'نسخ')}</span>
                       </Button>
                     </div>
-                    <p className="ui-field__hint">
-                      Open AirBridge → Private Stream → Link Devices on your second device and enter this code.
-                    </p>
+                    <p className="ui-field__hint">{tr('Open AirBridge → Private Stream → Link Devices on your second device and enter this code.', 'افتح AirBridge ← القناة الخاصة ← ربط الأجهزة على جهازك الثاني وأدخل هذا الكود.')}</p>
                   </div>
                 )}
 
@@ -381,20 +372,16 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                   <div className="ui-stack ui-stack--md">
                     <Badge tone="sage" pill>
                       <FiShield size={11} />
-                      <span>Device Connected · Verify Fingerprint</span>
+                      <span>{tr('Device Connected · Verify Fingerprint', 'تم اتصال الجهاز · تحقق من البصمة')}</span>
                     </Badge>
-                    <p className="ui-modal-copy">
-                      Confirm both devices show matching verification code{' '}
-                      <strong className="mono ab-sas-code">{verificationCode}</strong>, then approve:
-                    </p>
+                    <p className="ui-modal-copy">{tr('Confirm both devices show matching verification code', 'تأكد أن الجهازين يعرضان نفس كود التحقق')}{' '}
+                      <strong className="mono ab-sas-code">{verificationCode}</strong>{tr(', then approve:', '، ثم وافق:')}</p>
                     <div className="ui-row ui-row--sm">
                       <Button variant="primary" size="md" onClick={handleApproveDevice} loading={approving}>
                         <FiCheckCircle size={14} />
-                        <span>Approve &amp; Sync Device</span>
+                        <span>{tr('Approve & Sync Device', 'موافقة ومزامنة الجهاز')}</span>
                       </Button>
-                      <Button variant="secondary" size="md" onClick={() => setInitStatus('idle')}>
-                        Cancel
-                      </Button>
+                      <Button variant="secondary" size="md" onClick={() => setInitStatus('idle')}>{tr('Cancel', 'إلغاء')}</Button>
                     </div>
                   </div>
                 )}
@@ -403,11 +390,9 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                   <div className="ui-stack ui-stack--sm">
                     <Badge tone="success" pill>
                       <FiCheckCircle size={11} />
-                      <span>Pairing Complete</span>
+                      <span>{tr('Pairing Complete', 'اكتمل الربط')}</span>
                     </Badge>
-                    <p className="ui-modal-copy">
-                      Your other device now shares this encrypted Private Stream.
-                    </p>
+                    <p className="ui-modal-copy">{tr('Your other device now shares this encrypted Private Stream.', 'جهازك الآخر يشارك الآن نفس القناة الخاصة المشفّرة.')}</p>
                   </div>
                 )}
               </div>
@@ -418,7 +403,7 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                     <Input
                       type="text"
                       mono
-                      label="6-Digit Pairing Code"
+                      label={tr('6-Digit Pairing Code', 'كود الربط من 6 أرقام')}
                       placeholder="e.g. 482-915"
                       value={enterCode}
                       onChange={(e) => setEnterCode(e.target.value)}
@@ -431,20 +416,17 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
                         size="md"
                         loading={joinLoading}
                         disabled={enterCode.replace(/\D/g, '').length !== 6}
-                      >
-                        Connect Device
-                      </Button>
+                      >{tr('Connect Device', 'ربط الجهاز')}</Button>
                     </div>
                   </form>
                 )}
 
                 {joinStatus === 'waiting_approval' && (
                   <div className="ui-stack ui-stack--md">
-                    <Badge tone="sage" pill>Waiting for Approval on Source Device...</Badge>
-                    <p className="ui-modal-copy">
-                      Check that your other device shows verification code{' '}
-                      <strong className="mono ab-sas-code">{joinVerification}</strong> and tap{' '}
-                      <strong>Approve &amp; Sync Device</strong>.
+                    <Badge tone="sage" pill>{tr('Waiting for Approval on Source Device...', 'في انتظار الموافقة على الجهاز الأول...')}</Badge>
+                    <p className="ui-modal-copy">{tr('Check that your other device shows verification code', 'تأكد أن جهازك الآخر يعرض كود التحقق')}{' '}
+                      <strong className="mono ab-sas-code">{joinVerification}</strong>{tr(' and tap', ' ثم اضغط')}{' '}
+                      <strong>{tr('Approve & Sync Device', 'موافقة ومزامنة الجهاز')}</strong>.
                     </p>
                   </div>
                 )}
@@ -455,15 +437,12 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
           </div>
         ) : (
           <form onSubmit={handleChannelSubmit} className="ui-stack ui-stack--md">
-            <p className="ui-modal-copy">
-              Enter the same channel name and passphrase on any devices to derive an isolated,
-              end-to-end encrypted Private Stream without exchanging pairing codes.
-            </p>
+            <p className="ui-modal-copy">{tr('Enter the same channel name and passphrase on any devices to derive an isolated, end-to-end encrypted Private Stream without exchanging pairing codes.', 'أدخل نفس اسم القناة والعبارة السرية على أي أجهزة للحصول على قناة خاصة معزولة ومشفّرة بدون تبادل أكواد.')}</p>
             <Input
               type="text"
               mono
-              label="Channel Name"
-              placeholder="e.g. anas-desk"
+              label={tr('Channel Name', 'اسم القناة')}
+              placeholder={tr('e.g. anas-desk', 'مثال: anas-desk')}
               value={channelName}
               onChange={(e) => setChannelName(e.target.value)}
               autoComplete="off"
@@ -471,20 +450,16 @@ export const DevicePairingModal: React.FC<DevicePairingModalProps> = ({
             <Input
               type="password"
               mono
-              label="Channel Passphrase"
-              hint="Min 6 characters"
-              placeholder="Shared secret passphrase"
+              label={tr('Channel Passphrase', 'العبارة السرية للقناة')}
+              hint={tr('Min 6 characters', '6 خانات على الأقل')}
+              placeholder={tr('Shared secret passphrase', 'عبارة سرية مشتركة')}
               value={channelPass}
               onChange={(e) => setChannelPass(e.target.value)}
               error={channelError}
             />
             <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
-              <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" size="sm" loading={channelLoading}>
-                Join E2EE Channel
-              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={onClose}>{tr('Cancel', 'إلغاء')}</Button>
+              <Button type="submit" variant="primary" size="sm" loading={channelLoading}>{tr('Join E2EE Channel', 'الانضمام للقناة')}</Button>
             </div>
           </form>
         )}

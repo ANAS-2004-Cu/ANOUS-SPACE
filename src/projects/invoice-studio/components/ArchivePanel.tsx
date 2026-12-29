@@ -12,6 +12,7 @@ import {
   formatSavedDateTime,
   quotationTotals,
 } from '../invoiceModel';
+import { tr } from '../../../shared/i18n';
 
 export interface ArchivePanelProps {
   archive: Quotation[];
@@ -48,13 +49,11 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
     <Surface accent="ochre" padded className="ui-stack ui-stack--lg">
       <div className="ui-row--between">
         <div>
-          <h2 className="ui-section-title">أرشيف عروض الأسعار المحفوظة</h2>
-          <p className="ui-section-subtitle">
-            ابحث في العروض السابقة، افتحها للتعديل، انسخها، أو احذفها من التخزين المحلي.
-          </p>
+          <h2 className="ui-section-title">{tr('Saved quotations archive', 'أرشيف عروض الأسعار المحفوظة')}</h2>
+          <p className="ui-section-subtitle">{tr('Search past quotations, open them for editing, duplicate or delete them from local storage.', 'ابحث في العروض السابقة، افتحها للتعديل، انسخها، أو احذفها من التخزين المحلي.')}</p>
         </div>
         <Badge tone="ochre">
-          {formatNumber(archive.length)} {archive.length === 1 ? 'عرض' : 'عروض'}
+          {formatNumber(archive.length)} {archive.length === 1 ? tr('quotation', 'عرض') : tr('quotations', 'عروض')}
         </Badge>
       </div>
 
@@ -64,7 +63,7 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ابحث باسم الصنف أو تاريخ الحفظ أو الملاحظات..."
+          placeholder={tr('Search by item name, save date or notes...', 'ابحث باسم الصنف أو تاريخ الحفظ أو الملاحظات...')}
           className="ui-input qs-archive-search__input"
         />
       </div>
@@ -72,14 +71,14 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
       {archive.length === 0 ? (
         <EmptyState
           icon={<FiArchive size={18} />}
-          title="الأرشيف فارغ حالياً"
-          description="اضغط على «حفظ في الأرشيف» من شريط الأدوات لحفظ عرض السعر الحالي والرجوع إليه لاحقاً."
+          title={tr('The archive is empty', 'الأرشيف فارغ حالياً')}
+          description={tr('Press “Save to archive” in the toolbar to keep the current quotation for later.', 'اضغط على «حفظ في الأرشيف» من شريط الأدوات لحفظ عرض السعر الحالي والرجوع إليه لاحقاً.')}
         />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<FiSearch size={18} />}
-          title="لا توجد نتائج مطابقة"
-          description="جرّب البحث باسم صنف مختلف أو كلمة من الملاحظات."
+          title={tr('No matching results', 'لا توجد نتائج مطابقة')}
+          description={tr('Try a different item name or a word from the notes.', 'جرّب البحث باسم صنف مختلف أو كلمة من الملاحظات.')}
         />
       ) : (
         <div className="qs-archive-list">
@@ -91,7 +90,7 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
               namedItems.length > 0
                 ? namedItems.slice(0, 2).join(' · ') +
                   (namedItems.length > 2 ? ` (+${formatNumber(namedItems.length - 2)})` : '')
-                : 'عرض سعر بدون أسماء أصناف';
+                : tr('Quotation without item names', 'عرض سعر بدون أسماء أصناف');
             const savedAtLabel = formatSavedDateTime(entry.updatedAt);
 
             return (
@@ -103,19 +102,18 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
                 <div className="qs-archive-card__main">
                   <div className="ui-row ui-row--wrap">
                     <span className="qs-archive-card__title">{titleLabel}</span>
-                    {isActive && <Badge tone="ochre">مفتوح الآن</Badge>}
+                    {isActive && <Badge tone="ochre">{tr('Open now', 'مفتوح الآن')}</Badge>}
                   </div>
 
                   <div className="qs-archive-card__meta">
-                    {savedAtLabel && <span>حُفظ في: {savedAtLabel}</span>}
+                    {savedAtLabel && <span>{tr('Saved: ', 'حُفظ في: ')}{savedAtLabel}</span>}
                     {savedAtLabel && <span>·</span>}
-                    <span>
-                      الأصناف: {formatNumber(namedItems.length || entry.items.length)}
+                    <span>{tr('Items: ', 'الأصناف: ')}{formatNumber(namedItems.length || entry.items.length)}
                     </span>
                     {effectiveVatRate > 0 && (
                       <>
                         <span>·</span>
-                        <span>ضريبة %{formatNumber(effectiveVatRate)}</span>
+                        <span>{tr('Tax %', 'ضريبة %')}{formatNumber(effectiveVatRate)}</span>
                       </>
                     )}
                     <span>·</span>
@@ -133,7 +131,7 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
                     onClick={() => onLoad(entry.id)}
                   >
                     <FiFolder size={13} />
-                    <span>{isActive ? 'إعادة تحميل' : 'فتح'}</span>
+                    <span>{isActive ? tr('Reload', 'إعادة تحميل') : tr('Open', 'فتح')}</span>
                   </Button>
                   <Button
                     type="button"
@@ -142,7 +140,7 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
                     onClick={() => onDuplicate(entry.id)}
                   >
                     <FiCopy size={13} />
-                    <span>نسخ</span>
+                    <span>{tr('Duplicate', 'نسخ')}</span>
                   </Button>
                   <Button
                     type="button"
@@ -151,7 +149,7 @@ export const ArchivePanel: React.FC<ArchivePanelProps> = ({
                     onClick={() => onDelete(entry.id)}
                   >
                     <FiTrash2 size={13} />
-                    <span>حذف</span>
+                    <span>{tr('Delete', 'حذف')}</span>
                   </Button>
                 </div>
               </div>

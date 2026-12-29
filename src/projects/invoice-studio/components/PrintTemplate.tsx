@@ -9,6 +9,7 @@ import {
   quotationTotals,
   rowTotal,
 } from '../invoiceModel';
+import { getLang, tr } from '../../../shared/i18n';
 
 export const PRINT_WIDTH = 794;
 
@@ -28,14 +29,14 @@ export const PrintTemplate: React.FC<PrintTemplateProps> = ({ quotation, setting
   const hasNotes = quotation.notes.trim().length > 0;
 
   return (
-    <div className="quotation-print" dir="rtl" lang="ar">
+    <div className="quotation-print" dir={getLang() === 'ar' ? 'rtl' : 'ltr'} lang={getLang()}>
       <header className="quotation-print__header">
         <h1 className="quotation-print__company">{settings.companyName}</h1>
         {settings.companySubtitle.trim() && (
           <p className="quotation-print__subtitle">{settings.companySubtitle.trim()}</p>
         )}
         {settings.taxId.trim() && (
-          <p className="quotation-print__tax">ت.ض : {settings.taxId.trim()}</p>
+          <p className="quotation-print__tax">{tr('Tax ID: ', 'ت.ض : ')}{settings.taxId.trim()}</p>
         )}
       </header>
 
@@ -50,12 +51,12 @@ export const PrintTemplate: React.FC<PrintTemplateProps> = ({ quotation, setting
         </colgroup>
         <thead>
           <tr>
-            <th>م</th>
-            <th>الصنف</th>
-            <th>الكمية</th>
-            <th>الوحدة</th>
-            <th>سعر الوحدة</th>
-            <th>الإجمالي</th>
+            <th>{tr('#', 'م')}</th>
+            <th>{tr('Item', 'الصنف')}</th>
+            <th>{tr('Qty', 'الكمية')}</th>
+            <th>{tr('Unit', 'الوحدة')}</th>
+            <th>{tr('Unit price', 'سعر الوحدة')}</th>
+            <th>{tr('Total', 'الإجمالي')}</th>
           </tr>
         </thead>
         <tbody>
@@ -92,19 +93,16 @@ export const PrintTemplate: React.FC<PrintTemplateProps> = ({ quotation, setting
             {effectiveVatRate > 0 ? (
               <>
                 <tr>
-                  <td className="quotation-print__label">الإجمالي</td>
+                  <td className="quotation-print__label">{tr('Total', 'الإجمالي')}</td>
                   <td>{formatCurrency(subtotal, settings.currency)}</td>
                 </tr>
                 <tr>
-                  <td className="quotation-print__label">
-                    الضريبة %{formatNumber(effectiveVatRate)}
+                  <td className="quotation-print__label">{tr('Tax %', 'الضريبة %')}{formatNumber(effectiveVatRate)}
                   </td>
                   <td>{formatCurrency(vat, settings.currency)}</td>
                 </tr>
                 <tr>
-                  <td className="quotation-print__label quotation-print__label--strong">
-                    الإجمالي بعد الضريبة
-                  </td>
+                  <td className="quotation-print__label quotation-print__label--strong">{tr('Total with tax', 'الإجمالي بعد الضريبة')}</td>
                   <td className="quotation-print__grand">
                     {formatCurrency(grandTotal, settings.currency)}
                   </td>
@@ -112,9 +110,7 @@ export const PrintTemplate: React.FC<PrintTemplateProps> = ({ quotation, setting
               </>
             ) : (
               <tr>
-                <td className="quotation-print__label quotation-print__label--strong">
-                  الإجمالي النهائي
-                </td>
+                <td className="quotation-print__label quotation-print__label--strong">{tr('Grand total', 'الإجمالي النهائي')}</td>
                 <td className="quotation-print__grand">
                   {formatCurrency(grandTotal, settings.currency)}
                 </td>
@@ -126,7 +122,7 @@ export const PrintTemplate: React.FC<PrintTemplateProps> = ({ quotation, setting
 
       {hasNotes && (
         <footer className="quotation-print__notes">
-          <strong>ملاحظات:</strong> {quotation.notes.trim()}
+          <strong>{tr('Notes:', 'ملاحظات:')}</strong> {quotation.notes.trim()}
         </footer>
       )}
     </div>

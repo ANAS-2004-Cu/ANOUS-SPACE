@@ -7,11 +7,11 @@ import {
   getWinningIndices,
   getWinningLine,
 } from './gameEngine';
+import { tr } from '../../shared/i18n';
 
 export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
   const [tmBoard, setTmBoard] = useState<CellValue[]>(Array(9).fill(null));
   const [tmIsXNext, setTmIsXNext] = useState(true);
-  const [tmStatus, setTmStatus] = useState('Your turn (X)');
   const [xPositions, setXPositions] = useState<number[]>([]);
   const [oPositions, setOPositions] = useState<number[]>([]);
   const [tmMode, setTmMode] = useState<'2-player' | 'vs-computer'>('vs-computer');
@@ -39,20 +39,8 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
         setOPositions(updatedPositions);
       }
 
-      const tmWinner = calculateWinner(newBoard);
-      if (tmWinner) {
-        if (tmMode === 'vs-computer' && tmWinner === 'O') {
-          setTmStatus('Computer wins');
-        } else {
-          setTmStatus(`Player ${tmWinner} wins`);
-        }
-      } else {
+      if (!calculateWinner(newBoard)) {
         setTmIsXNext(player === 'O');
-        if (tmMode === 'vs-computer') {
-          setTmStatus(player === 'O' ? 'Your turn (X)' : 'Computer thinking...');
-        } else {
-          setTmStatus(`Player ${player === 'O' ? 'X' : 'O'}'s turn`);
-        }
       }
     },
     [tmBoard, tmMode]
@@ -63,7 +51,7 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
       activeVariant === '3-marker' &&
       tmMode === 'vs-computer' &&
       !tmIsXNext &&
-      !tmStatus.includes('wins')
+      !calculateWinner(tmBoard)
     ) {
       const timeout = window.setTimeout(() => {
         const bestMoveIndex = findBestThreeMarkerMove(
@@ -83,7 +71,6 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
     tmIsXNext,
     tmMode,
     tmDifficulty,
-    tmStatus,
     tmBoard,
     oPositions,
     xPositions,
@@ -91,7 +78,7 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
   ]);
 
   const handleTmSquareClick = (index: number) => {
-    if (tmBoard[index] || tmStatus.includes('wins')) {
+    if (tmBoard[index] || calculateWinner(tmBoard)) {
       return;
     }
     if (tmMode === 'vs-computer' && !tmIsXNext) {
@@ -103,18 +90,16 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
     executeTmMove(index, player, positions);
   };
 
-  const resetTmGame = (modeOverride?: '2-player' | 'vs-computer') => {
-    const targetMode = modeOverride || tmMode;
+  const resetTmGame = () => {
     setTmBoard(Array(9).fill(null));
     setTmIsXNext(true);
     setXPositions([]);
     setOPositions([]);
-    setTmStatus(targetMode === 'vs-computer' ? 'Your turn (X)' : "Player X's turn");
   };
 
   const handleTmModeSelect = (nextMode: '2-player' | 'vs-computer') => {
     setTmMode(nextMode);
-    resetTmGame(nextMode);
+    resetTmGame();
   };
 
   const handleTmDifficultySelect = (nextDifficulty: AiDifficulty) => {
@@ -123,7 +108,19 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
 
   const tmWinningLine = useMemo(() => getWinningLine(tmBoard), [tmBoard]);
   const tmWinningIndices = useMemo(() => getWinningIndices(tmBoard), [tmBoard]);
-  const tmHasWinner = tmStatus.includes('wins');
+  const tmWinner = calculateWinner(tmBoard);
+  const tmHasWinner = Boolean(tmWinner);
+  // Derived on every render so the text follows the active language.
+  const nextPlayer = tmIsXNext ? 'X' : 'O';
+  const tmStatus = tmWinner
+    ? tmMode === 'vs-computer' && tmWinner === 'O'
+      ? tr('Computer wins', 'فاز الكمبيوتر')
+      : tr(`Player ${tmWinner} wins`, `فاز اللاعب ${tmWinner}`)
+    : tmMode === 'vs-computer'
+      ? tmIsXNext
+        ? tr('Your turn (X)', 'دورك (X)')
+        : tr('Computer thinking...', 'الكمبيوتر يفكر...')
+      : tr(`Player ${nextPlayer}'s turn`, `دور اللاعب ${nextPlayer}`);
   const tmOldestIndex =
     !tmHasWinner && tmIsXNext && xPositions.length === 3
       ? xPositions[0]
@@ -140,8 +137,8 @@ export function useThreeMarkerTicTacToe(activeVariant: 'classic' | '3-marker') {
 
   return {
     tmBoard,
-    tmIsXNext,
     tmStatus,
+    tmIsXNext,
     xPositions,
     oPositions,
     tmMode,

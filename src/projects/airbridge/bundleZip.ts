@@ -1,4 +1,5 @@
 import { zipSync } from 'fflate';
+import { tr } from '../../shared/i18n';
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -43,7 +44,7 @@ export async function downloadFilesAsZip(
 
 export async function copyImageBlobToClipboard(blob: Blob): Promise<void> {
   if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
-    throw new Error('Image clipboard copy is not supported in this browser.');
+    throw new Error(tr('Image clipboard copy is not supported in this browser.', 'نسخ الصور إلى الحافظة غير مدعوم في هذا المتصفح.'));
   }
 
   let pngBlob = blob;
@@ -64,14 +65,14 @@ function convertImageBlobToPng(blob: Blob): Promise<Blob> {
         canvas.height = img.naturalHeight || img.height;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('Canvas context unavailable.'));
+          reject(new Error(tr('Canvas context unavailable.', 'تعذر الوصول إلى Canvas.')));
           return;
         }
         ctx.drawImage(img, 0, 0);
         canvas.toBlob((out) => {
           URL.revokeObjectURL(url);
           if (out) resolve(out);
-          else reject(new Error('Failed to encode image as PNG.'));
+          else reject(new Error(tr('Failed to encode image as PNG.', 'تعذر تحويل الصورة إلى PNG.')));
         }, 'image/png');
       } catch (err) {
         URL.revokeObjectURL(url);
@@ -80,7 +81,7 @@ function convertImageBlobToPng(blob: Blob): Promise<Blob> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Failed to decode image for clipboard copy.'));
+      reject(new Error(tr('Failed to decode image for clipboard copy.', 'تعذر قراءة الصورة لنسخها.')));
     };
     img.src = url;
   });

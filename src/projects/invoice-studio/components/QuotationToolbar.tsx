@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fi';
 import { Button } from '../../../shared/ui/Button';
 import { Surface } from '../../../shared/ui/Surface';
+import { tr } from '../../../shared/i18n';
 
 export interface QuotationToolbarProps {
   selectedCount: number;
@@ -54,36 +55,36 @@ export const QuotationToolbar: React.FC<QuotationToolbarProps> = ({
       <div className="qs-toolbar__group">
         <Button type="button" variant="primary" size="sm" onClick={onAddItem}>
           <FiPlus size={14} />
-          <span>إضافة صنف</span>
+          <span>{tr('Add item', 'إضافة صنف')}</span>
         </Button>
 
         {selectedCount > 0 && (
           <Button type="button" variant="danger" size="sm" onClick={onDeleteSelected}>
             <FiTrash2 size={13} />
-            <span>حذف المحدد ({selectedCount})</span>
+            <span>{tr('Delete selected (', 'حذف المحدد (')}{selectedCount})</span>
           </Button>
         )}
 
         <Button type="button" variant="secondary" size="sm" onClick={onSaveArchive}>
           <FiSave size={13} />
-          <span>{isDirty ? 'حفظ في الأرشيف*' : 'حفظ في الأرشيف'}</span>
+          <span>{isDirty ? tr('Save to archive*', 'حفظ في الأرشيف*') : tr('Save to archive', 'حفظ في الأرشيف')}</span>
         </Button>
 
         <Button type="button" variant="secondary" size="sm" onClick={onNewQuotation}>
           <FiFilePlus size={13} />
-          <span>عرض جديد</span>
+          <span>{tr('New quotation', 'عرض جديد')}</span>
         </Button>
       </div>
 
       <div className="qs-toolbar__group">
         <Button type="button" variant="secondary" size="sm" onClick={onPreview}>
           <FiEye size={13} />
-          <span>معاينة</span>
+          <span>{tr('Preview', 'معاينة')}</span>
         </Button>
 
         <Button type="button" variant="secondary" size="sm" onClick={onPrint}>
           <FiPrinter size={13} />
-          <span>طباعة</span>
+          <span>{tr('Print', 'طباعة')}</span>
         </Button>
 
         <Button
@@ -95,7 +96,7 @@ export const QuotationToolbar: React.FC<QuotationToolbarProps> = ({
           onClick={onExportPng}
         >
           <FiImage size={13} />
-          <span>صورة PNG</span>
+          <span>{tr('PNG image', 'صورة PNG')}</span>
         </Button>
 
         <Button
@@ -107,7 +108,7 @@ export const QuotationToolbar: React.FC<QuotationToolbarProps> = ({
           onClick={onExportPdf}
         >
           <FiFileText size={13} />
-          <span>PDF</span>
+          <span>{tr('PDF', 'PDF')}</span>
         </Button>
 
         <div className="qs-toolbar__history">
@@ -116,8 +117,8 @@ export const QuotationToolbar: React.FC<QuotationToolbarProps> = ({
             className="icon-btn icon-btn--sm"
             onClick={onUndo}
             disabled={!canUndo}
-            title="تراجع (Ctrl+Z)"
-            aria-label="تراجع"
+            title={tr('Undo (Ctrl+Z)', 'تراجع (Ctrl+Z)')}
+            aria-label={tr('Undo', 'تراجع')}
           >
             <FiRotateCcw size={13} />
           </button>
@@ -126,8 +127,8 @@ export const QuotationToolbar: React.FC<QuotationToolbarProps> = ({
             className="icon-btn icon-btn--sm"
             onClick={onRedo}
             disabled={!canRedo}
-            title="إعادة (Ctrl+Y)"
-            aria-label="إعادة"
+            title={tr('Redo (Ctrl+Y)', 'إعادة (Ctrl+Y)')}
+            aria-label={tr('Redo', 'إعادة')}
           >
             <FiRotateCw size={13} />
           </button>

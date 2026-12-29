@@ -42,6 +42,7 @@ import {
   StagedFile,
   TtlPreset,
 } from './types';
+import { tr } from '../../shared/i18n';
 
 const RECEIPTS_STORAGE_KEY = 'anous_airbridge_receipts_v1';
 
@@ -234,25 +235,25 @@ export function useQuickCapsule() {
     ): Promise<{ ok: true; receipt: SenderReceipt } | { ok: false; error: string }> => {
       const trimmedText = text.trim();
       if (!trimmedText && files.length === 0) {
-        return { ok: false, error: 'Add text, paste content, or attach files to create a capsule.' };
+        return { ok: false, error: tr('Add text, paste content, or attach files to create a capsule.', 'أضف نصًا أو الصق محتوى أو أرفق ملفات لإنشاء كبسولة.') };
       }
 
       if (addressMode === 'custom') {
         if (customKey.trim().length < 6) {
-          return { ok: false, error: 'Custom key must be at least 6 characters.' };
+          return { ok: false, error: tr('Custom key must be at least 6 characters.', 'المفتاح المخصص يجب ألا يقل عن 6 خانات.') };
         }
         if (customKeyStatus === 'taken') {
-          return { ok: false, error: 'That custom key is already in use. Choose another key.' };
+          return { ok: false, error: tr('That custom key is already in use. Choose another key.', 'هذا المفتاح مستخدم بالفعل. اختر غيره.') };
         }
       }
 
       if (addressMode === 'auto' && pinEnabled && pinValue.trim().length < 4) {
-        return { ok: false, error: 'PIN must be at least 4 characters.' };
+        return { ok: false, error: tr('PIN must be at least 4 characters.', 'رمز PIN يجب ألا يقل عن 4 خانات.') };
       }
 
       setIsSending(true);
       setUploadProgress(0);
-      setSendPhase('Preparing bundle...');
+      setSendPhase(tr('Preparing bundle...', 'جارٍ تجهيز المجموعة...'));
       const controller = new AbortController();
       uploadAbortRef.current = controller;
 
@@ -266,7 +267,7 @@ export function useQuickCapsule() {
         let customKeyHash: string | undefined;
 
         if (encMode !== 'none') {
-          setSendPhase('Deriving Zero-Knowledge E2EE key...');
+          setSendPhase(tr('Deriving Zero-Knowledge E2EE key...', 'جارٍ اشتقاق مفتاح التشفير...'));
           const secret = encMode === 'passphrase' ? customKey.trim() : pinValue.trim();
           const salt = randomBytes(16);
           saltB64 = bytesToBase64(salt);
@@ -293,7 +294,7 @@ export function useQuickCapsule() {
 
         let uploadedBlobs: Array<{ blobId: string; objectKey: string; sizeBytes: number }> = [];
         if (files.length > 0) {
-          setSendPhase('Uploading...');
+          setSendPhase(tr('Uploading...', 'جارٍ الرفع...'));
           const uploaded = await uploadFiles({
             files,
             encKey,
@@ -301,14 +302,14 @@ export function useQuickCapsule() {
             signal: controller.signal,
             onProgress: (p) => {
               setUploadProgress(Math.min(99, percentOf(p)));
-              setSendPhase(describeProgress('Uploading', p));
+              setSendPhase(describeProgress(tr('Uploading', 'جارٍ الرفع'), p));
             },
           });
           uploadedBlobs = uploaded.blobs;
           manifestItems.push(...uploaded.items);
         }
 
-        setSendPhase('Sealing capsule...');
+        setSendPhase(tr('Sealing capsule...', 'جارٍ إغلاق الكبسولة...'));
         const manifest: CapsuleBundleManifest = {
           version: 1,
           createdAt: Date.now(),
@@ -385,9 +386,9 @@ export function useQuickCapsule() {
 
         return { ok: true, receipt };
       } catch (err) {
-        if (isAbortError(err)) return { ok: false, error: 'Upload cancelled.' };
+        if (isAbortError(err)) return { ok: false, error: tr('Upload cancelled.', 'تم إلغاء الرفع.') };
         const message =
-          err instanceof Error ? err.message : 'Failed to create Quick Capsule.';
+          err instanceof Error ? err.message : tr('Failed to create Quick Capsule.', 'تعذر إنشاء الكبسولة.');
         return { ok: false, error: message };
       } finally {
         setIsSending(false);
@@ -409,7 +410,7 @@ export function useQuickCapsule() {
       } catch (err) {
         return {
           ok: false,
-          error: err instanceof Error ? err.message : 'Unable to revoke capsule.',
+          error: err instanceof Error ? err.message : tr('Unable to revoke capsule.', 'تعذر إلغاء الكبسولة.'),
         };
       }
     },
@@ -426,7 +427,7 @@ export function useQuickCapsule() {
     async (rawInput: string): Promise<{ ok: boolean; error?: string }> => {
       const parsed = parseReceiveInput(rawInput);
       if (!parsed) {
-        return { ok: false, error: 'Enter a 6-character code, custom key, or AirBridge link.' };
+        return { ok: false, error: tr('Enter a 6-character code, custom key, or AirBridge link.', 'أدخل كودًا من 6 خانات أو مفتاحًا مخصصًا أو رابط AirBridge.') };
       }
 
       setIsLookingUp(true);
@@ -458,9 +459,9 @@ export function useQuickCapsule() {
           setPrefilledSecret(parsed.customKey);
           return { ok: true };
         }
-        return { ok: false, error: 'Invalid capsule code or key.' };
+        return { ok: false, error: tr('Invalid capsule code or key.', 'كود أو مفتاح غير صالح.') };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Capsule not found or expired.';
+        const msg = err instanceof Error ? err.message : tr('Capsule not found or expired.', 'الكبسولة غير موجودة أو انتهت.');
         setReceiveError(msg);
         return { ok: false, error: msg };
       } finally {
@@ -536,7 +537,7 @@ export function useQuickCapsule() {
   // Step 2: Explicit User Reveal & Atomic Claim
   const revealPreviewedCapsule = useCallback(
     async (secretOverride?: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!preview) return { ok: false, error: 'No capsule ready to reveal.' };
+      if (!preview) return { ok: false, error: tr('No capsule ready to reveal.', 'لا توجد كبسولة جاهزة للعرض.') };
 
       setIsClaiming(true);
       setReceiveError(null);
@@ -552,12 +553,12 @@ export function useQuickCapsule() {
               ok: false,
               error:
                 preview.encryption.mode === 'pin'
-                  ? 'Enter the capsule PIN to unlock.'
-                  : 'Enter the custom passphrase to unlock.',
+                  ? tr('Enter the capsule PIN to unlock.', 'أدخل رمز الكبسولة لفتحها.')
+                  : tr('Enter the custom passphrase to unlock.', 'أدخل العبارة السرية لفتحها.'),
             };
           }
           if (!preview.encryption.saltB64) {
-            throw new Error('Capsule encryption salt is missing.');
+            throw new Error(tr('Capsule encryption salt is missing.', 'بيانات تشفير الكبسولة مفقودة.'));
           }
           const saltBytes = base64ToBytes(preview.encryption.saltB64);
           const derived = await derivePassphraseKeys(
@@ -573,7 +574,7 @@ export function useQuickCapsule() {
 
         let manifest: CapsuleBundleManifest;
         if (claimed.payload.encrypted) {
-          if (!encKey) throw new Error('Missing decryption key.');
+          if (!encKey) throw new Error(tr('Missing decryption key.', 'مفتاح فك التشفير مفقود.'));
           manifest = await decryptJsonEnvelope<CapsuleBundleManifest>(claimed.payload, encKey);
         } else {
           manifest = decodePlainEnvelope<CapsuleBundleManifest>(claimed.payload);
@@ -622,7 +623,7 @@ export function useQuickCapsule() {
           return { ok: false, error: err.message };
         }
         const msg =
-          err instanceof Error ? err.message : 'Unable to decrypt or reveal this capsule.';
+          err instanceof Error ? err.message : tr('Unable to decrypt or reveal this capsule.', 'تعذر فك تشفير الكبسولة أو عرضها.');
         setReceiveError(msg);
         return { ok: false, error: msg };
       } finally {

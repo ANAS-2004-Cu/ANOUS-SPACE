@@ -12,6 +12,7 @@ import { PrintPortal } from './components/PrintTemplate';
 import { PreviewModal } from './components/PreviewModal';
 import { ArchivePanel } from './components/ArchivePanel';
 import { SettingsPanel } from './components/SettingsPanel';
+import { tr } from '../../shared/i18n';
 
 type StudioTab = 'editor' | 'archive' | 'settings';
 
@@ -35,7 +36,7 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
       label: (
         <span className="ui-row ui-row--sm">
           <FiEdit3 size={13} />
-          <span>المحرر</span>
+          <span>{tr('Editor', 'المحرر')}</span>
         </span>
       ),
     },
@@ -44,7 +45,7 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
       label: (
         <span className="ui-row ui-row--sm">
           <FiArchive size={13} />
-          <span>الأرشيف ({studio.archive.length})</span>
+          <span>{tr('Archive (', 'الأرشيف (')}{studio.archive.length})</span>
         </span>
       ),
     },
@@ -53,7 +54,7 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
       label: (
         <span className="ui-row ui-row--sm">
           <FiSettings size={13} />
-          <span>الإعدادات</span>
+          <span>{tr('Settings', 'الإعدادات')}</span>
         </span>
       ),
     },
@@ -63,8 +64,8 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
     studio.saveToArchive();
     showToast({
       type: 'success',
-      title: 'تم الحفظ في الأرشيف',
-      message: 'تم حفظ عرض السعر في الأرشيف بنجاح.',
+      title: tr('Saved to archive', 'تم الحفظ في الأرشيف'),
+      message: tr('The quotation was saved to the archive.', 'تم حفظ عرض السعر في الأرشيف بنجاح.'),
     });
   }, [studio, showToast]);
 
@@ -75,9 +76,9 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
         return;
       }
       showAlert(title, message, [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr('Cancel', 'إلغاء'), style: 'cancel' },
         {
-          text: 'حفظ ثم متابعة',
+          text: tr('Save and continue', 'حفظ ثم متابعة'),
           style: 'default',
           onPress: () => {
             studio.saveToArchive();
@@ -85,7 +86,7 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
           },
         },
         {
-          text: 'تجاهل التعديلات',
+          text: tr('Discard changes', 'تجاهل التعديلات'),
           style: 'destructive',
           onPress: onProceed,
         },
@@ -96,15 +97,15 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
 
   const handleNewQuotation = useCallback(() => {
     confirmDiscardIfNeeded(
-      'بدء عرض سعر جديد؟',
-      'لديك تعديلات غير محفوظة في العرض الحالي. هل تريد حفظه قبل إنشاء عرض جديد؟',
+      tr('Start a new quotation?', 'بدء عرض سعر جديد؟'),
+      tr('You have unsaved changes. Save them before creating a new quotation?', 'لديك تعديلات غير محفوظة في العرض الحالي. هل تريد حفظه قبل إنشاء عرض جديد؟'),
       () => {
         studio.startNewQuotation();
         setActiveTab('editor');
         showToast({
           type: 'info',
-          title: 'عرض سعر جديد',
-          message: 'تم تجهيز عرض سعر جديد.',
+          title: tr('New quotation', 'عرض سعر جديد'),
+          message: tr('A new quotation is ready.', 'تم تجهيز عرض سعر جديد.'),
         });
       }
     );
@@ -113,15 +114,15 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
   const handleLoadFromArchive = useCallback(
     (id: string) => {
       confirmDiscardIfNeeded(
-        'فتح عرض من الأرشيف؟',
-        'لديك تعديلات غير محفوظة في العرض الحالي. هل تريد حفظها قبل التحميل؟',
+        tr('Open an archived quotation?', 'فتح عرض من الأرشيف؟'),
+        tr('You have unsaved changes. Save them before loading?', 'لديك تعديلات غير محفوظة في العرض الحالي. هل تريد حفظها قبل التحميل؟'),
         () => {
           if (studio.loadFromArchive(id)) {
             setActiveTab('editor');
             showToast({
               type: 'success',
-              title: 'تم تحميل العرض',
-              message: 'يمكنك التعديل أو التصدير الآن.',
+              title: tr('Quotation loaded', 'تم تحميل العرض'),
+              message: tr('You can edit or export it now.', 'يمكنك التعديل أو التصدير الآن.'),
             });
           }
         }
@@ -136,8 +137,8 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
       if (copy) {
         showToast({
           type: 'success',
-          title: 'تم نسخ العرض',
-          message: 'تم إنشاء نسخة جديدة في الأرشيف.',
+          title: tr('Quotation duplicated', 'تم نسخ العرض'),
+          message: tr('A new copy was added to the archive.', 'تم إنشاء نسخة جديدة في الأرشيف.'),
         });
       }
     },
@@ -147,19 +148,19 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
   const handleDeleteFromArchive = useCallback(
     (id: string) => {
       showAlert(
-        'حذف من الأرشيف',
-        'هل أنت متأكد من حذف عرض السعر هذا نهائياً من الأرشيف؟',
+        tr('Delete from archive', 'حذف من الأرشيف'),
+        tr('Permanently delete this quotation from the archive?', 'هل أنت متأكد من حذف عرض السعر هذا نهائياً من الأرشيف؟'),
         [
-          { text: 'إلغاء', style: 'cancel' },
+          { text: tr('Cancel', 'إلغاء'), style: 'cancel' },
           {
-            text: 'حذف',
+            text: tr('Delete', 'حذف'),
             style: 'destructive',
             onPress: () => {
               studio.deleteFromArchive(id);
               showToast({
                 type: 'info',
-                title: 'تم الحذف',
-                message: 'تم إزالة العرض من الأرشيف.',
+                title: tr('Deleted', 'تم الحذف'),
+                message: tr('The quotation was removed from the archive.', 'تم إزالة العرض من الأرشيف.'),
               });
             },
           },
@@ -174,8 +175,8 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
     if (studio.deleteSelectedItems()) {
       showToast({
         type: 'info',
-        title: 'تم حذف الأصناف',
-        message: `تم حذف ${count} من الأصناف المحددة.`,
+        title: tr('Items deleted', 'تم حذف الأصناف'),
+        message: tr(`Deleted ${count} selected items.`, `تم حذف ${count} من الأصناف المحددة.`),
       });
     }
   }, [studio, showToast]);
@@ -191,14 +192,14 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
       await exportQuotationImage(studio.quotation, studio.settings);
       showToast({
         type: 'success',
-        title: 'تم تصدير الصورة',
-        message: 'تم تنزيل صورة عرض السعر (PNG) بنجاح.',
+        title: tr('Image exported', 'تم تصدير الصورة'),
+        message: tr('The quotation image (PNG) was downloaded.', 'تم تنزيل صورة عرض السعر (PNG) بنجاح.'),
       });
     } catch {
       showToast({
         type: 'error',
-        title: 'تعذر تصدير الصورة',
-        message: 'حدث خطأ أثناء تجهيز ملف PNG.',
+        title: tr('Image export failed', 'تعذر تصدير الصورة'),
+        message: tr('Something went wrong while preparing the PNG.', 'حدث خطأ أثناء تجهيز ملف PNG.'),
       });
     } finally {
       setExporting(null);
@@ -212,14 +213,14 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
       await exportQuotationPdf(studio.quotation, studio.settings);
       showToast({
         type: 'success',
-        title: 'تم تصدير PDF',
-        message: 'تم تنزيل ملف عرض السعر (PDF) بنجاح.',
+        title: tr('PDF exported', 'تم تصدير PDF'),
+        message: tr('The quotation PDF was downloaded.', 'تم تنزيل ملف عرض السعر (PDF) بنجاح.'),
       });
     } catch {
       showToast({
         type: 'error',
-        title: 'تعذر تصدير PDF',
-        message: 'حدث خطأ أثناء إنشاء ملف PDF.',
+        title: tr('PDF export failed', 'تعذر تصدير PDF'),
+        message: tr('Something went wrong while creating the PDF.', 'حدث خطأ أثناء إنشاء ملف PDF.'),
       });
     } finally {
       setExporting(null);
@@ -269,26 +270,24 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
   return (
     <WorkspaceLayout
       onOpenCommandPalette={onOpenCommandPalette}
-      subtitle="استوديو عروض الأسعار"
+      subtitle={tr('Quotation Studio', 'استوديو عروض الأسعار')}
       accent="ochre"
       width="wide"
-      dir="rtl"
       mainClassName="rtl-arabic"
     >
       <ToolBanner
         toolId="invoice-studio"
         accent="ochre"
-        dir="rtl"
-        eyebrow="استوديو عروض الأسعار · A4 & PDF"
-        title="منشئ عروض الأسعار الاحترافي"
-        description="إعداد عروض الأسعار السريعة بحساب الضريبة، الأرشفة المحلية، الطباعة القياسية A4، وتصدير PDF وصورة PNG بخط Cairo."
+        eyebrow={tr('Quotation Studio · A4 & PDF', 'استوديو عروض الأسعار · A4 & PDF')}
+        title={tr('Professional quotation builder', 'منشئ عروض الأسعار الاحترافي')}
+        description={tr('Quick quotations with tax calculation, local archive, A4 printing, and PDF and PNG export.', 'إعداد عروض الأسعار السريعة بحساب الضريبة، الأرشفة المحلية، الطباعة القياسية A4، وتصدير PDF وصورة PNG بخط Cairo.')}
         actions={
           <SegmentedControl
             options={tabOptions}
             value={activeTab}
             onChange={setActiveTab}
             accentActive
-            ariaLabel="أقسام استوديو عروض الأسعار"
+            ariaLabel={tr('Quotation studio sections', 'أقسام استوديو عروض الأسعار')}
           />
         }
       />
@@ -327,10 +326,7 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
             onToggleSelectAll={studio.toggleSelectAll}
           />
 
-          <p className="qs-shortcuts-hint no-print">
-            اختصارات لوحة المفاتيح: Ctrl+S حفظ بالأرشيف · Ctrl+P طباعة · Ctrl+E تصدير PDF ·
-            Ctrl+Shift+I تصدير صورة
-          </p>
+          <p className="qs-shortcuts-hint no-print">{tr('Keyboard shortcuts: Ctrl+S save · Ctrl+P print · Ctrl+E export PDF · Ctrl+Shift+I export image', 'اختصارات لوحة المفاتيح: Ctrl+S حفظ بالأرشيف · Ctrl+P طباعة · Ctrl+E تصدير PDF · Ctrl+Shift+I تصدير صورة')}</p>
         </>
       )}
 
@@ -353,25 +349,25 @@ export const InvoiceStudioPage: React.FC<InvoiceStudioPageProps> = ({
             studio.applySettingsDefaultsToCurrent();
             showToast({
               type: 'success',
-              title: 'تم التطبيق',
-              message: 'تم تحديث نسبة الضريبة والملاحظات في العرض الحالي.',
+              title: tr('Applied', 'تم التطبيق'),
+              message: tr('Tax rate and notes were updated on the current quotation.', 'تم تحديث نسبة الضريبة والملاحظات في العرض الحالي.'),
             });
           }}
           onResetSettings={() => {
             showAlert(
-              'استرجاع الإعدادات الافتراضية',
-              'هل تريد إعادة تعيين جميع إعدادات الشركة والوحدات إلى القيم الافتراضية؟',
+              tr('Restore default settings', 'استرجاع الإعدادات الافتراضية'),
+              tr('Reset all company and unit settings to their defaults?', 'هل تريد إعادة تعيين جميع إعدادات الشركة والوحدات إلى القيم الافتراضية؟'),
               [
-                { text: 'إلغاء', style: 'cancel' },
+                { text: tr('Cancel', 'إلغاء'), style: 'cancel' },
                 {
-                  text: 'استرجاع',
+                  text: tr('Restore', 'استرجاع'),
                   style: 'destructive',
                   onPress: () => {
                     studio.resetSettings();
                     showToast({
                       type: 'info',
-                      title: 'تم الاسترجاع',
-                      message: 'تمت استعادة الإعدادات الافتراضية.',
+                      title: tr('Restored', 'تم الاسترجاع'),
+                      message: tr('Default settings were restored.', 'تمت استعادة الإعدادات الافتراضية.'),
                     });
                   },
                 },

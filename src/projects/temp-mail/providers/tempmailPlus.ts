@@ -23,6 +23,7 @@ import {
   triggerBlobDownload,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 export const TEMPMAIL_PLUS_DOMAINS = [
   'mailto.plus',
@@ -108,7 +109,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
   async fetchMessages(): Promise<EmailSummary[]> {
     const account = await readAccountStorage('tempmail.plus');
     if (!account?.address) {
-      throw new ProviderHttpError('No active TempMail.Plus inbox configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active TempMail.Plus inbox configured.', 'لا يوجد صندوق TempMail.Plus نشط.'), 401, 'unauthorized');
     }
 
     const res = await fetchJson<{
@@ -121,7 +122,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
     const list = Array.isArray(res) ? res : res?.mail_list || res?.mails || [];
     return list.map((msg) => {
       const parsed = parseSender(msg.from_mail || msg.from);
-      const fromName = msg.from_name || parsed.name || 'Unknown';
+      const fromName = msg.from_name || parsed.name || tr('Unknown', 'غير معروف');
       const fromAddress = msg.from_mail || parsed.address || '';
       const textBody = msg.text || '';
 
@@ -129,7 +130,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
         id: String(msg.mail_id ?? msg.id ?? ''),
         fromName,
         fromAddress,
-        subject: msg.subject || '(No subject)',
+        subject: msg.subject || tr('(No subject)', '(بدون عنوان)'),
         preview: textBody.slice(0, 120),
         receivedAt: safeIsoDate(msg.time ?? msg.date),
         hasAttachments: Array.isArray(msg.attachments) && msg.attachments.length > 0,
@@ -140,7 +141,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
   async fetchMessageDetail(id: string): Promise<EmailDetail> {
     const account = await readAccountStorage('tempmail.plus');
     if (!account?.address) {
-      throw new ProviderHttpError('No active TempMail.Plus inbox configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active TempMail.Plus inbox configured.', 'لا يوجد صندوق TempMail.Plus نشط.'), 401, 'unauthorized');
     }
 
     const msg = await fetchJson<TempMailPlusDetailRaw>(
@@ -148,7 +149,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
     );
 
     const parsed = parseSender(msg.from_mail || msg.from);
-    const fromName = msg.from_name || parsed.name || 'Unknown';
+    const fromName = msg.from_name || parsed.name || tr('Unknown', 'غير معروف');
     const fromAddress = msg.from_mail || parsed.address || '';
     const htmlContent = msg.html || '';
     const textContent = msg.text || (htmlContent ? stripHtml(htmlContent) : '');
@@ -173,12 +174,12 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
       id: String(msg.mail_id ?? msg.id ?? id),
       fromName,
       fromAddress,
-      subject: msg.subject || '(No subject)',
+      subject: msg.subject || tr('(No subject)', '(بدون عنوان)'),
       preview: textContent.slice(0, 120),
       receivedAt: safeIsoDate(msg.time ?? msg.date),
       hasAttachments: attachments.length > 0,
       toAddresses,
-      text: textContent || '(No content available)',
+      text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
       html: htmlContent || wrapPlainTextAsHtml(textContent),
       attachments,
     };
@@ -187,7 +188,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
   async deleteMessage(id: string): Promise<void> {
     const account = await readAccountStorage('tempmail.plus');
     if (!account?.address) {
-      throw new ProviderHttpError('No active TempMail.Plus inbox configured.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active TempMail.Plus inbox configured.', 'لا يوجد صندوق TempMail.Plus نشط.'), 401, 'unauthorized');
     }
 
     await fetchJson(
@@ -198,7 +199,7 @@ export const tempmailPlusAdapter: MailProviderAdapter = {
 
   async downloadAttachment(downloadUrl: string, filename: string): Promise<void> {
     if (!downloadUrl) {
-      throw new ProviderHttpError('Attachment download URL is missing.', 400, 'upstream');
+      throw new ProviderHttpError(tr('Attachment download URL is missing.', 'رابط تحميل المرفق مفقود.'), 400, 'upstream');
     }
     const blob = await fetchBinary(proxyUrl(downloadUrl));
     triggerBlobDownload(blob, filename || 'attachment');

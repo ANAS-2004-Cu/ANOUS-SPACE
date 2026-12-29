@@ -1,3 +1,4 @@
+import { getLang, tr } from '../../shared/i18n';
 export type NumberInput = number | '';
 
 export interface QuotationItem {
@@ -102,34 +103,25 @@ export function hasMeaningfulContent(quotation: Quotation): boolean {
   );
 }
 
-const numberFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
-
-const moneyFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+const formatLocale = () => (getLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB');
 
 export function formatNumber(value: NumberInput): string {
-  return numberFormatter.format(toNum(value));
+  return new Intl.NumberFormat(formatLocale(), {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(toNum(value));
 }
 
 export function formatMoney(value: NumberInput): string {
-  return moneyFormatter.format(toNum(value));
+  return new Intl.NumberFormat(formatLocale(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(toNum(value));
 }
 
 export function formatCurrency(value: NumberInput, currency = 'ج.م'): string {
-  const trimmed = currency.trim();
+  // The stored default is Arabic; show its Latin code in the English interface.
+  const trimmed = currency.trim() === 'ج.م' ? tr('EGP', 'ج.م') : currency.trim();
   return trimmed ? `${formatMoney(value)} ${trimmed}` : formatMoney(value);
 }
 
@@ -137,5 +129,11 @@ export function formatSavedDateTime(iso: string): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return dateTimeFormatter.format(date);
+  return new Intl.DateTimeFormat(formatLocale(), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
 }

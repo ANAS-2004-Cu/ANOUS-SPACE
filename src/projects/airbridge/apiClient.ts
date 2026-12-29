@@ -9,6 +9,7 @@ import {
   TtlPreset,
 } from './types';
 import type { PresignedUploadTarget } from './transfer';
+import { tr } from '../../shared/i18n';
 
 export class AirBridgeApiError extends Error {
   status: number;
@@ -56,7 +57,7 @@ async function apiJson<T>(
         ? code
           ? `${parsed.error} (${code})`
           : parsed.error
-        : `Request failed with status ${res.status}`;
+        : tr(`Request failed with status ${res.status}`, `فشل الطلب برمز ${res.status}`);
     throw new AirBridgeApiError(msg, res.status, parsed);
   }
 

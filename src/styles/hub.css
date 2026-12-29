@@ -117,7 +117,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  text-align: left;
+  text-align: start;
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast),
@@ -187,7 +187,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 180px;
-  text-align: left;
+  text-align: start;
   transition:
     border-color var(--transition-base),
     background-color var(--transition-fast),
@@ -317,7 +317,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
-  text-align: left;
+  text-align: start;
   transition:
     border-color var(--transition-base),
     background-color var(--transition-fast),

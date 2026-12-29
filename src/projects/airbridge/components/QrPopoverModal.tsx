@@ -5,6 +5,7 @@ import { Modal } from '../../../shared/ui/Modal';
 import { Button } from '../../../shared/ui/Button';
 import { copyText } from '../../../shared/utils/clipboard';
 import { useAlert } from '../../../shared/context/AlertContext';
+import { tr } from '../../../shared/i18n';
 
 export interface QrPopoverModalProps {
   open: boolean;
@@ -19,7 +20,7 @@ export const QrPopoverModal: React.FC<QrPopoverModalProps> = ({
   open,
   onClose,
   value,
-  title = 'Scan QR Code',
+  title = tr('Scan QR Code', 'امسح رمز QR'),
   subtitle,
   codeDisplay,
 }) => {
@@ -51,7 +52,7 @@ export const QrPopoverModal: React.FC<QrPopoverModalProps> = ({
 
   const handleCopyLink = async () => {
     await copyText(value);
-    showToast({ title: 'Link Copied', message: 'Direct AirBridge URL copied to clipboard.', type: 'success' });
+    showToast({ title: tr('Link Copied', 'تم نسخ الرابط'), message: tr('Direct AirBridge URL copied to clipboard.', 'تم نسخ رابط AirBridge المباشر.'), type: 'success' });
   };
 
   return (
@@ -69,7 +70,7 @@ export const QrPopoverModal: React.FC<QrPopoverModalProps> = ({
         {codeDisplay && <div className="mono ab-qr-modal__code">{codeDisplay}</div>}
         <div
           className="ab-qr-modal__frame"
-          aria-label={`QR code for ${value}`}
+          aria-label={tr(`QR code for ${value}`, `رمز QR لـ ${value}`)}
           dangerouslySetInnerHTML={{ __html: svgMarkup }}
         />
         {subtitle && <p className="ui-section-subtitle ab-qr-modal__sub">{subtitle}</p>}
@@ -79,11 +80,9 @@ export const QrPopoverModal: React.FC<QrPopoverModalProps> = ({
         <div className="ui-row" style={{ justifyContent: 'flex-end', width: '100%' }}>
           <Button variant="secondary" size="sm" onClick={handleCopyLink}>
             <FiCopy size={13} />
-            <span>Copy Link</span>
+            <span>{tr('Copy Link', 'نسخ الرابط')}</span>
           </Button>
-          <Button variant="primary" size="sm" onClick={onClose}>
-            Done
-          </Button>
+          <Button variant="primary" size="sm" onClick={onClose}>{tr('Done', 'تم')}</Button>
         </div>
       </div>
     </Modal>

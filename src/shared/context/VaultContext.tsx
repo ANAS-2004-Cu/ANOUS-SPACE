@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import axios from 'axios';
 import { ProjectItem } from '../../data/projects';
+import { tr } from '../i18n';
 
 const VAULT_SESSION_KEY = 'anous_vault_session';
 
@@ -34,13 +35,13 @@ function normalizePrivateApps(rawApps: RawPrivateApp[]): ProjectItem[] {
     const isInternalRoute = Boolean(app.to || rawTarget.startsWith('/'));
     return {
       id: app.id || `private-app-${index + 1}`,
-      title: app.title || app.name || `Private Resource ${index + 1}`,
-      description: app.description || 'Restricted workspace tool or private deployment.',
+      title: app.title || app.name || tr(`Private Resource ${index + 1}`, `مورد خاص ${index + 1}`),
+      description: app.description || tr('Restricted workspace tool or private deployment.', 'أداة خاصة أو موقع غير عام.'),
       category: 'Private',
       type: isInternalRoute ? 'internal' : 'external',
       to: isInternalRoute ? rawTarget : undefined,
       externalUrl: isInternalRoute ? undefined : rawTarget || '#',
-      badge: app.badge || 'Vault',
+      badge: app.badge || tr('Vault', 'الخزنة'),
       keywords: [
         'private',
         'vault',
@@ -122,12 +123,12 @@ export const VaultProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           );
           return { ok: true };
         }
-        return { ok: false, error: 'Authentication failed.' };
+        return { ok: false, error: tr('Authentication failed.', 'فشل التحقق.') };
       } catch (err: unknown) {
         const message =
           axios.isAxiosError<{ error?: string }>(err) && err.response?.data?.error
             ? err.response.data.error
-            : 'Unable to verify credentials with /api/vault.';
+            : tr('Unable to verify credentials with /api/vault.', 'تعذر التحقق من البيانات عبر ‎/api/vault.');
         return { ok: false, error: message };
       }
     },

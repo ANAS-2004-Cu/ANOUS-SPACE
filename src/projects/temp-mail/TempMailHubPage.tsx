@@ -11,6 +11,7 @@ import { ProviderSelector } from './components/ProviderSelector';
 import { ActiveAddressCard } from './components/ActiveAddressCard';
 import { DomainSelectModal } from './components/DomainSelectModal';
 import { useTempMailHub } from './useTempMailHub';
+import { tr } from '../../shared/i18n';
 
 export interface TempMailHubPageProps {
   onOpenCommandPalette: () => void;
@@ -61,13 +62,12 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
       <ToolBanner
         toolId="temp-mail"
         accent="slate"
-        eyebrow={`Disposable Email · ${PROVIDER_ORDER.length} Providers`}
-        title="Temp-Mail Client"
-        description="Unified disposable email workspace across REST, Query, and GraphQL providers."
+        eyebrow={tr(`Disposable Email · ${PROVIDER_ORDER.length} Providers`, `بريد مؤقت · ${PROVIDER_ORDER.length} مزودين`)}
+        title={tr('Temp-Mail Client', 'البريد المؤقت')}
+        description={tr('Unified disposable email workspace across REST, Query, and GraphQL providers.', 'مساحة موحدة للبريد المؤقت من عدة مزودين.')}
         actions={
           <Badge tone="slate" pill>
-            {PROVIDER_ORDER.length} Providers
-          </Badge>
+            {PROVIDER_ORDER.length}{tr(' Providers', ' المزودون')}</Badge>
         }
       />
 
@@ -102,8 +102,9 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
           <div className="ui-stack ui-stack--xs">
             <div className="ui-row--between">
               <h2 className="ui-section-title">
-                {caps.mode === 'stateless' ? 'Activate' : 'Create'} {activeMeta.label} Address
-              </h2>
+                {caps.mode === 'stateless'
+                  ? tr(`Activate ${activeMeta.label} Address`, `تفعيل عنوان ${activeMeta.label}`)
+                  : tr(`Create ${activeMeta.label} Address`, `إنشاء عنوان ${activeMeta.label}`)}</h2>
               <div className="provider-cap-strip">
                 {capabilityBadges.map((badge) => (
                   <Badge key={badge.label} tone={badge.tone} pill>
@@ -121,12 +122,12 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                 <label htmlFor="tempmail-username" className="ui-field__label">
                   {caps.supportsCustomUsername
                     ? selectedProvider === 'catchmail.io'
-                      ? 'Address Alias & Domain'
-                      : 'Username & Target Domain'
-                    : 'Server-Assigned Prefix & Target Domain'}
+                      ? tr('Address Alias & Domain', 'اسم العنوان والنطاق')
+                      : tr('Username & Target Domain', 'اسم المستخدم والنطاق')
+                    : tr('Server-Assigned Prefix & Target Domain', 'بادئة من الخادم والنطاق')}
                 </label>
                 {selectedProvider === 'catchmail.io' && (
-                  <span className="ui-field__hint">Or type user@custom-domain.com directly</span>
+                  <span className="ui-field__hint">{tr('Or type user@custom-domain.com directly', 'أو اكتب user@custom-domain.com مباشرة')}</span>
                 )}
               </div>
 
@@ -143,8 +144,8 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                           onChange={(e) => setUsername(e.target.value)}
                           placeholder={
                             selectedProvider === 'catchmail.io'
-                              ? 'alias or user@yourdomain.com'
-                              : 'Username'
+                              ? tr('alias or user@yourdomain.com', 'اسم مستعار أو user@yourdomain.com')
+                              : tr('Username', 'اسم المستخدم')
                           }
                           autoCapitalize="none"
                           autoCorrect="off"
@@ -154,8 +155,8 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                         type="button"
                         variant="secondary"
                         onClick={randomizeUsername}
-                        aria-label="Generate Random Username"
-                        title="Generate Random Username"
+                        aria-label={tr('Generate Random Username', 'توليد اسم عشوائي')}
+                        title={tr('Generate Random Username', 'توليد اسم عشوائي')}
                       >
                         <FiRefreshCw size={14} />
                       </Button>
@@ -168,7 +169,7 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                       className="mono address-auto-prefix"
                     >
                       <FiZap size={14} className="provider-auto-notice__icon" />
-                      <span>auto-generated prefix</span>
+                      <span>{tr('auto-generated prefix', 'بادئة تُولّد تلقائيًا')}</span>
                     </Surface>
                   )}
                 </div>
@@ -182,15 +183,15 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                     type="button"
                     onClick={() => setDomainModalOpen(!domainModalOpen)}
                     className="mono domain-pill-btn"
-                    title="Select domain"
-                    aria-label={`Selected domain ${activeDomainDisplay || 'loading'}. Click to change.`}
+                    title={tr('Select domain', 'اختيار النطاق')}
+                    aria-label={tr(`Selected domain ${activeDomainDisplay || 'loading'}. Click to change.`, `النطاق المختار ${activeDomainDisplay || 'loading'}. اضغط للتغيير.`)}
                   >
                     <span>
                       {activeDomainDisplay
                         ? `@${activeDomainDisplay}`
                         : isInitializing
-                          ? 'Loading domains...'
-                          : 'Domains unavailable'}
+                          ? tr('Loading domains...', 'جارٍ تحميل النطاقات...')
+                          : tr('Domains unavailable', 'النطاقات غير متاحة')}
                     </span>
                     {domainModalOpen ? <FiChevronUp size={15} /> : <FiChevronDown size={15} />}
                   </button>
@@ -202,8 +203,8 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                     className="mono domain-pill-fixed"
                     title={
                       caps.supportsDomainList === 'auto'
-                        ? 'Assigned automatically by server'
-                        : 'Provider fixed domain'
+                        ? tr('Assigned automatically by server', 'يحدده الخادم تلقائيًا')
+                        : tr('Provider fixed domain', 'نطاق ثابت للمزود')
                     }
                   >
                     @{activeDomainDisplay || 'catchmail.io'}
@@ -230,18 +231,16 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                 <label
                   className="scrambled-toggle"
                   data-enabled={preferScrambled}
-                  title="Display Guerrilla Mail's scrambled alias instead of the readable username"
+                  title={tr('Display Guerrilla Mail\'s scrambled alias instead of the readable username', 'عرض العنوان المموّه من Guerrilla Mail بدل اسم المستخدم المقروء')}
                 >
                   <input
                     type="checkbox"
                     checked={preferScrambled}
                     onChange={(e) => setPreferScrambled(e.target.checked)}
                   />
-                  <span>Scrambled Address</span>
+                  <span>{tr('Scrambled Address', 'عنوان مموّه')}</span>
                 </label>
-                <span className="ui-meta-label">
-                  Routes to the same inbox session via your scrambled Guerrilla alias
-                </span>
+                <span className="ui-meta-label">{tr('Routes to the same inbox session via your scrambled Guerrilla alias', 'يصل لنفس الصندوق عبر العنوان المموّه')}</span>
               </div>
             )}
 
@@ -256,13 +255,11 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                 <div className="ui-stack ui-stack--xs">
                   <span>
                     {caps.supportsDomainList === 'auto'
-                      ? `${activeMeta.label} assigns both a random username and a rotating domain server-side upon creation.`
-                      : `${activeMeta.label} assigns a randomized local prefix on the server for your chosen @domain.`}
+                      ? tr(`${activeMeta.label} assigns both a random username and a rotating domain server-side upon creation.`, `${activeMeta.label} يحدد اسم مستخدم عشوائيًا ونطاقًا متغيرًا من الخادم عند الإنشاء.`)
+                      : tr(`${activeMeta.label} assigns a randomized local prefix on the server for your chosen @domain.`, `${activeMeta.label} يحدد بادئة عشوائية على الخادم للنطاق الذي تختاره.`)}
                   </span>
                   {caps.inlineMessageBody && (
-                    <span className="ui-meta-label">
-                      Message bodies arrive inline during inbox sync and are cached locally for reading.
-                    </span>
+                    <span className="ui-meta-label">{tr('Message bodies arrive inline during inbox sync and are cached locally for reading.', 'تصل نصوص الرسائل مع المزامنة وتُحفظ على جهازك للقراءة.')}</span>
                   )}
                 </div>
               </Surface>
@@ -274,7 +271,7 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
               padded={false}
               className="address-preview-well"
             >
-              <span className="ui-meta-label">Full Address Preview</span>
+              <span className="ui-meta-label">{tr('Full Address Preview', 'معاينة العنوان كاملًا')}</span>
               <span className="mono address-preview-value">{previewEmail}</span>
             </Surface>
 
@@ -298,7 +295,7 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                   }}
                 >
                   <FiRefreshCw size={13} />
-                  <span>Retry</span>
+                  <span>{tr('Retry', 'إعادة المحاولة')}</span>
                 </Button>
               </div>
             )}
@@ -323,9 +320,7 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                 variant="secondary"
                 size="lg"
                 onClick={() => openInboxFor(selectedProvider)}
-              >
-                Open Active Inbox
-              </Button>
+              >{tr('Open Active Inbox', 'فتح الصندوق النشط')}</Button>
             )}
           </div>
         </div>

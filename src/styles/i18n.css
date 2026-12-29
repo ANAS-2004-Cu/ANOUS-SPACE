@@ -1,0 +1,65 @@
+/* Language switch and right-to-left support. Loaded last so it can override page styles. */
+.lang-toggle {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+[dir='rtl'] body,
+[dir='rtl'] button,
+[dir='rtl'] input,
+[dir='rtl'] textarea,
+[dir='rtl'] select {
+  font-family: var(--font-arabic);
+}
+
+/* Tracking breaks the joins between Arabic letters. */
+[dir='rtl'] * {
+  letter-spacing: normal !important;
+}
+
+[dir='rtl'] .flip-rtl {
+  scale: -1 1;
+}
+
+/* User content picks its own direction; code always reads left to right. */
+textarea,
+input[type='text'],
+input:not([type]),
+[dir='rtl'] .mono {
+  unicode-bidi: plaintext;
+}
+
+pre,
+code,
+.scratchpad-editor-wrap,
+.ab-json-tree {
+  direction: ltr;
+  text-align: left;
+}
+
+.app-header__brand {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .tool-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tool-banner__actions {
+    flex-wrap: wrap;
+  }
+
+  .app-header__subtitle,
+  .app-header__divider,
+  .command-trigger-btn__label {
+    display: none;
+  }
+}
+
+.route-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
