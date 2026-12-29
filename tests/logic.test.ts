@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { calculateWinner } from '../src/projects/tic-tac-toe/gameEngine';
-import { quotationTotals } from '../src/projects/invoice-studio/invoiceModel';
+import { calculateWinner } from '../src/features/tic-tac-toe/lib/gameEngine';
+import { quotationTotals } from '../src/features/invoice-studio/lib/invoiceModel';
 import {
   decryptBytes,
   derivePassphraseKeys,
   encryptBytes,
-} from '../src/projects/airbridge/crypto';
+} from '../src/features/airbridge/lib/crypto';
 import { createRelayToken, verifyRelayToken } from '../api/_airbridge/cryptoServer';
 
 // The browser crypto module reads window.crypto.
