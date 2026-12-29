@@ -39,6 +39,8 @@ import {
   type TtlPreset,
 } from './types.js';
 
+declare const process: { env: Record<string, string | undefined> };
+
 function jsonResponse(
   status: number,
   payload: unknown,
@@ -85,11 +87,8 @@ function sanitizeBlobs(
   if (!Array.isArray(rawBlobs)) {
     return { ok: true, blobs: [], totalBytes: 0 };
   }
-  if (rawBlobs.length > AIRBRIDGE_LIMITS.MAX_FILES_PER_BUNDLE) {
-    return {
-      ok: false,
-      error: `Maximum ${AIRBRIDGE_LIMITS.MAX_FILES_PER_BUNDLE} files allowed per bundle.`,
-    };
+  if (rawBlobs.length > AIRBRIDGE_LIMITS.MAX_BLOBS_PER_BUNDLE) {
+    return { ok: false, error: 'Too many file parts in this bundle.' };
   }
   const clean: CapsuleBlobRef[] = [];
   let totalBytes = 0;
@@ -109,7 +108,7 @@ function sanitizeBlobs(
     if (!objectKey.startsWith(allowedPrefix) || objectKey.includes('..')) {
       return { ok: false, error: 'Invalid blob object key scope.' };
     }
-    if (!Number.isFinite(sizeBytes) || sizeBytes < 0 || sizeBytes > AIRBRIDGE_LIMITS.MAX_BUNDLE_BYTES) {
+    if (!Number.isFinite(sizeBytes) || sizeBytes < 0 || sizeBytes > AIRBRIDGE_LIMITS.MAX_CHUNK_BYTES) {
       return { ok: false, error: 'Invalid file size.' };
     }
     totalBytes += Math.trunc(sizeBytes);
@@ -122,6 +121,132 @@ function sanitizeBlobs(
     };
   }
   return { ok: true, blobs: clean, totalBytes };
+}
+
+/** Lua's cjson rewrites an empty array as `{}`, so normalize after reading a stored capsule. */
+function parseCapsule(raw: string): CapsuleRecord {
+  const rec = JSON.parse(raw) as CapsuleRecord;
+  if (!Array.isArray(rec.blobs)) rec.blobs = [];
+  return rec;
+}
+
+// ============================================================================
+// Upload batches
+// ============================================================================
+async function presignBatch(
+  kv: AirBridgeKvStore,
+  blobs: AirBridgeBlobStore,
+  keyPrefix: string,
+  rawFiles: unknown,
+  originBase: string
+): Promise<AirBridgeHttpResponse> {
+  if (!Array.isArray(rawFiles) || rawFiles.length === 0) {
+    return jsonResponse(400, { error: 'At least one file descriptor is required.' });
+  }
+  if (rawFiles.length > AIRBRIDGE_LIMITS.MAX_BLOBS_PER_BUNDLE) {
+    return jsonResponse(400, { error: 'Too many file parts in this bundle.' });
+  }
+
+  const batchId = randomTokenHex(12);
+  const files: CapsuleBlobRef[] = [];
+  let totalBytes = 0;
+  for (const raw of rawFiles) {
+    const f = (raw || {}) as { blobId?: unknown; sizeBytes?: unknown };
+    const blobId = String(f.blobId || '');
+    const sizeBytes = Math.trunc(Number(f.sizeBytes));
+    if (!/^[a-zA-Z0-9_-]{4,64}$/.test(blobId) || files.some((x) => x.blobId === blobId)) {
+      return jsonResponse(400, { error: 'Invalid blob identifier.' });
+    }
+    if (!Number.isFinite(sizeBytes) || sizeBytes < 0 || sizeBytes > AIRBRIDGE_LIMITS.MAX_CHUNK_BYTES) {
+      return jsonResponse(400, { error: 'Invalid file size in upload request.' });
+    }
+    totalBytes += sizeBytes;
+    files.push({ blobId, objectKey: `${keyPrefix}${batchId}/${blobId}`, sizeBytes });
+  }
+  // Ciphertext is slightly larger than the plaintext the user picked
+  if (totalBytes > AIRBRIDGE_LIMITS.MAX_BUNDLE_BYTES + rawFiles.length * 16) {
+    return jsonResponse(413, { error: 'Total bundle size exceeds the 200 MB limit.' });
+  }
+
+  const capacity = await checkStorageCapacity(kv, blobs, totalBytes);
+  if (!capacity.ok) {
+    return jsonResponse(507, {
+      error:
+        'AirBridge temporary storage is full. Please try again shortly or send a smaller bundle.',
+    });
+  }
+
+  await blobs.ensureBucketCors(kv);
+
+  const window = AIRBRIDGE_LIMITS.UPLOAD_WINDOW_SECONDS;
+  // Ledger the parts now so uploads that are never committed get swept
+  await kv.set(`ab:batch:${batchId}`, JSON.stringify(files), window);
+  await registerBlobsInLedger(kv, files, Date.now() + window * 1000);
+
+  const uploads = await Promise.all(
+    files.map(async (f) => ({
+      ...f,
+      relayToken: await createRelayToken('put', f.objectKey, f.sizeBytes, window),
+      ...(await blobs.presignPut(f.objectKey, f.sizeBytes, originBase, window)),
+    }))
+  );
+  return jsonResponse(200, { batchId, uploads });
+}
+
+/**
+ * Commits an upload batch exactly once. Only object keys issued by that batch are accepted,
+ * so a capsule can never point at (and later delete) someone else's files.
+ */
+async function claimBatch(
+  kv: AirBridgeKvStore,
+  keyPrefix: string,
+  refs: CapsuleBlobRef[]
+): Promise<{ ok: true; blobs: CapsuleBlobRef[] } | { ok: false; error: string }> {
+  if (refs.length === 0) return { ok: true, blobs: [] };
+  const expired = { ok: false as const, error: 'Upload session is invalid or expired. Please resend.' };
+
+  const batchId = refs[0].objectKey.slice(keyPrefix.length).split('/')[0];
+  if (!/^[a-f0-9]{24}$/.test(batchId)) return expired;
+  const raw = await kv.get(`ab:batch:${batchId}`);
+  if (!raw) return expired;
+
+  const issued = new Map(
+    (JSON.parse(raw) as CapsuleBlobRef[]).map((b) => [b.objectKey, b] as const)
+  );
+  const claimed: CapsuleBlobRef[] = [];
+  for (const ref of refs) {
+    const original = issued.get(ref.objectKey);
+    if (!original || original.blobId !== ref.blobId) return expired;
+    issued.delete(ref.objectKey);
+    claimed.push({ ...original, ivB64: ref.ivB64 });
+  }
+
+  const first = await kv.setNx(
+    `ab:batch:${batchId}:used`,
+    '1',
+    AIRBRIDGE_LIMITS.UPLOAD_WINDOW_SECONDS
+  );
+  return first ? { ok: true, blobs: claimed } : expired;
+}
+
+async function describeDownloads(
+  blobs: AirBridgeBlobStore,
+  refs: CapsuleBlobRef[],
+  originBase: string
+) {
+  const window = AIRBRIDGE_LIMITS.DOWNLOAD_WINDOW_SECONDS;
+  return Promise.all(
+    refs.map(async (b) => ({
+      blobId: b.blobId,
+      sizeBytes: b.sizeBytes,
+      ivB64: b.ivB64,
+      url: await blobs.presignGet(b.objectKey, originBase, window),
+      relayToken:
+        b.sizeBytes <= AIRBRIDGE_LIMITS.MAX_CHUNK_BYTES
+          ? await createRelayToken('get', b.objectKey, b.sizeBytes, window)
+          : undefined,
+    }))
+  );
 }
 
 function getHeader(req: AirBridgeHttpRequest, name: string): string {
@@ -240,6 +365,15 @@ export async function handleAirBridgeRequest(
   const { kv, blobs } = getAirBridgeStores();
 
   try {
+    // Serverless instances do not share memory: without real backends transfers silently vanish
+    if (process.env.VERCEL && route !== '/health' && (kv.mode === 'memory' || blobs.mode === 'dev-memory')) {
+      return jsonResponse(503, {
+        error: `AirBridge is not configured on this deployment: ${
+          kv.mode === 'memory' ? 'Upstash Redis' : 'S3 storage'
+        } environment variables are missing.`,
+      });
+    }
+
     // ------------------------------------------------------------------------
     // Dev-only in-memory blob upload/download endpoint
     // ------------------------------------------------------------------------
@@ -316,36 +450,43 @@ export async function handleAirBridgeRequest(
     }
 
     // ------------------------------------------------------------------------
-    // Server-Side Blob Relay Fallback (<= 4 MB when browser S3 PUT hits CORS)
+    // Server-Side Chunk Relay (used when the browser cannot reach object storage)
     // ------------------------------------------------------------------------
-    if (route === '/blobs/relay' && method === 'POST') {
-      const rl = await checkRateLimit(kv, 'blob_relay', req.clientIp, 40, 600);
+    if (route === '/blobs/relay' && (method === 'POST' || method === 'GET')) {
+      const rl = await checkRateLimit(kv, 'blob_relay', req.clientIp, 600, 600);
       if (!rl.allowed) {
         return jsonResponse(
           429,
-          { error: 'Relay upload rate limit reached. Please retry shortly.' },
+          { error: 'Relay rate limit reached. Please retry shortly.' },
           { 'Retry-After': String(rl.retryAfterSeconds) }
         );
       }
 
       const relayToken = getHeader(req, 'x-relay-token');
       if (!relayToken) {
-        return jsonResponse(401, { error: 'Missing relay upload token.' });
+        return jsonResponse(401, { error: 'Missing relay token.' });
       }
-      const verified = await verifyRelayToken(relayToken);
+      const verified = await verifyRelayToken(relayToken, method === 'POST' ? 'put' : 'get');
       if (!verified.ok) {
         return jsonResponse(403, { error: verified.error });
       }
 
-      const bytes = req.bodyBytes ?? new TextEncoder().encode(req.bodyText || '');
-      if (bytes.byteLength > AIRBRIDGE_LIMITS.MAX_RELAY_BYTES) {
-        return jsonResponse(413, {
-          error:
-            'File exceeds the 4 MB serverless relay limit. Configure s3_put CORS on Backblaze B2 via `npm run airbridge:cors`.',
-        });
+      if (method === 'GET') {
+        const found = await blobs.getObject(verified.objectKey);
+        if (!found) return jsonResponse(404, { error: 'File not found or already purged.' });
+        return {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' },
+          bytes: found,
+        };
       }
-      if (bytes.byteLength > verified.maxBytes + 64) {
-        return jsonResponse(400, { error: 'Uploaded payload exceeds presigned file size.' });
+
+      const bytes = req.bodyBytes ?? new TextEncoder().encode(req.bodyText || '');
+      if (bytes.byteLength > AIRBRIDGE_LIMITS.MAX_CHUNK_BYTES) {
+        return jsonResponse(413, { error: 'File part exceeds the relay limit.' });
+      }
+      if (bytes.byteLength !== verified.maxBytes) {
+        return jsonResponse(400, { error: 'Uploaded payload does not match the declared size.' });
       }
 
       await blobs.putObject(verified.objectKey, bytes, 'application/octet-stream');
@@ -364,65 +505,8 @@ export async function handleAirBridgeRequest(
           { 'Retry-After': String(rl.retryAfterSeconds) }
         );
       }
-      const body = parseJsonBody<{
-        files?: Array<{ blobId?: string; sizeBytes?: number }>;
-      }>(req.bodyText);
-      if (!body || !Array.isArray(body.files) || body.files.length === 0) {
-        return jsonResponse(400, { error: 'At least one file descriptor is required.' });
-      }
-      if (body.files.length > AIRBRIDGE_LIMITS.MAX_FILES_PER_BUNDLE) {
-        return jsonResponse(400, {
-          error: `Maximum ${AIRBRIDGE_LIMITS.MAX_FILES_PER_BUNDLE} files per bundle.`,
-        });
-      }
-
-      let totalBytes = 0;
-      for (const f of body.files) {
-        const size = Number(f.sizeBytes);
-        if (!Number.isFinite(size) || size < 0 || size > AIRBRIDGE_LIMITS.MAX_BUNDLE_BYTES) {
-          return jsonResponse(400, { error: 'Invalid file size in upload request.' });
-        }
-        totalBytes += Math.trunc(size);
-      }
-      if (totalBytes > AIRBRIDGE_LIMITS.MAX_BUNDLE_BYTES) {
-        return jsonResponse(413, { error: 'Total bundle size exceeds the 200 MB limit.' });
-      }
-
-      const capCheck = await checkStorageCapacity(kv, blobs, totalBytes);
-      if (!capCheck.ok) {
-        return jsonResponse(507, {
-          error:
-            'AirBridge temporary storage capacity is currently full (10 GB free-tier guard). Please try again shortly or send a smaller bundle.',
-        });
-      }
-
-      await blobs.ensureBucketCors(kv);
-
-      const batchId = randomTokenHex(12);
-      const uploads = await Promise.all(
-        body.files.map(async (f, index) => {
-          const blobId =
-            typeof f.blobId === 'string' && /^[a-zA-Z0-9_-]{4,64}$/.test(f.blobId)
-              ? f.blobId
-              : `f${index + 1}_${randomTokenHex(6)}`;
-          const objectKey = `cap/${batchId}/${blobId}`;
-          const sizeBytes = Math.trunc(Number(f.sizeBytes || 0));
-          const presigned = await blobs.presignPut(objectKey, sizeBytes, req.originBase, 600);
-          const relayToken =
-            sizeBytes <= AIRBRIDGE_LIMITS.MAX_RELAY_BYTES
-              ? await createRelayToken(objectKey, sizeBytes, 600)
-              : undefined;
-          return {
-            blobId,
-            objectKey,
-            sizeBytes,
-            relayToken,
-            ...presigned,
-          };
-        })
-      );
-
-      return jsonResponse(200, { batchId, uploads });
+      const body = parseJsonBody<{ files?: unknown }>(req.bodyText);
+      return await presignBatch(kv, blobs, 'cap/', body?.files, req.originBase);
     }
 
     // ------------------------------------------------------------------------
@@ -494,15 +578,14 @@ export async function handleAirBridgeRequest(
         return jsonResponse(400, { error: blobCheck.error });
       }
 
-      if (blobCheck.totalBytes > 0) {
-        const capCheck = await checkStorageCapacity(kv, blobs, blobCheck.totalBytes);
-        if (!capCheck.ok) {
-          await blobs.deleteObjects(blobCheck.blobs.map((b) => b.objectKey));
-          return jsonResponse(507, {
-            error: 'Temporary storage cap reached (10 GB free-tier guard). Upload rejected.',
-          });
-        }
+      const customHash = String(body.customKeyHash || '').trim().toLowerCase();
+      if (lookupKind === 'custom' && !isHexString(customHash, 64, 64)) {
+        return jsonResponse(400, { error: 'Invalid custom key hash.' });
       }
+
+      const batch = await claimBatch(kv, 'cap/', blobCheck.blobs);
+      if (!batch.ok) return jsonResponse(400, { error: batch.error });
+      blobCheck.blobs = batch.blobs;
 
       const now = Date.now();
       const expiresAt = now + ttlSeconds * 1000;
@@ -512,7 +595,7 @@ export async function handleAirBridgeRequest(
 
       const summary: CapsuleSummary = {
         itemCount: Math.max(1, Math.trunc(Number(body.summary?.itemCount || 1))),
-        fileCount: blobCheck.blobs.length,
+        fileCount: Math.max(0, Math.trunc(Number(body.summary?.fileCount || 0))),
         totalBytes: Math.max(
           blobCheck.totalBytes,
           Math.trunc(Number(body.summary?.totalBytes || blobCheck.totalBytes))
@@ -543,22 +626,16 @@ export async function handleAirBridgeRequest(
       };
 
       if (lookupKind === 'custom') {
-        const customHash = String(body.customKeyHash || '').trim().toLowerCase();
-        if (!isHexString(customHash, 64, 64)) {
-          return jsonResponse(400, { error: 'Invalid custom key hash.' });
-        }
         const storageKey = await deriveCapsuleStorageKey('custom', customHash);
         const record: CapsuleRecord = { ...baseRecord };
         const reserved = await kv.setNx(storageKey, JSON.stringify(record), ttlSeconds);
         if (!reserved) {
-          if (blobCheck.blobs.length > 0) {
-            await blobs.deleteObjects(blobCheck.blobs.map((b) => b.objectKey));
-          }
+          await releaseBlobsAndDelete(kv, blobs, blobCheck.blobs);
           return jsonResponse(409, {
             error: 'This custom key is already in use. Choose another key.',
           });
         }
-        await registerBlobsInLedger(kv, blobCheck.blobs, expiresAt);
+        await updateBlobsLedgerExpiry(kv, blobCheck.blobs, expiresAt);
         return jsonResponse(201, {
           id: capsuleId,
           lookupKind: 'custom',
@@ -588,13 +665,11 @@ export async function handleAirBridgeRequest(
       }
 
       if (!assignedCode) {
-        if (blobCheck.blobs.length > 0) {
-          await blobs.deleteObjects(blobCheck.blobs.map((b) => b.objectKey));
-        }
+        await releaseBlobsAndDelete(kv, blobs, blobCheck.blobs);
         return jsonResponse(503, { error: 'Unable to allocate a transfer code. Please retry.' });
       }
 
-      await registerBlobsInLedger(kv, blobCheck.blobs, expiresAt);
+      await updateBlobsLedgerExpiry(kv, blobCheck.blobs, expiresAt);
       return jsonResponse(201, {
         id: capsuleId,
         lookupKind: 'auto',
@@ -674,7 +749,7 @@ export async function handleAirBridgeRequest(
         if (!raw) {
           return jsonResponse(404, { error: 'Capsule not found, expired, or already burned.' });
         }
-        const rec = JSON.parse(raw) as CapsuleRecord;
+        const rec = parseCapsule(raw);
         if (rec.lifecycle.expiresAt <= Date.now()) {
           await kv.del(storageKey);
           await releaseBlobsAndDelete(kv, blobs, rec.blobs);
@@ -762,18 +837,7 @@ export async function handleAirBridgeRequest(
           );
         }
 
-        const downloads = await Promise.all(
-          record.blobs.map(async (b) => ({
-            blobId: b.blobId,
-            sizeBytes: b.sizeBytes,
-            ivB64: b.ivB64,
-            url: await blobs.presignGet(
-              b.objectKey,
-              req.originBase,
-              AIRBRIDGE_LIMITS.BURN_BLOB_GRACE_SECONDS
-            ),
-          }))
-        );
+        const downloads = await describeDownloads(blobs, record.blobs, req.originBase);
 
         return jsonResponse(200, {
           id: record.id,
@@ -803,7 +867,7 @@ export async function handleAirBridgeRequest(
         if (!raw) {
           return jsonResponse(200, { active: false, status: 'gone' });
         }
-        const rec = JSON.parse(raw) as CapsuleRecord;
+        const rec = parseCapsule(raw);
         const hash = await sha256Hex(revokeToken);
         if (!timingSafeEqual(hash, rec.revokeTokenHash)) {
           return jsonResponse(403, { error: 'Invalid revoke token.' });
@@ -833,7 +897,7 @@ export async function handleAirBridgeRequest(
         if (!raw) {
           return jsonResponse(200, { ok: true, alreadyGone: true });
         }
-        const rec = JSON.parse(raw) as CapsuleRecord;
+        const rec = parseCapsule(raw);
         const hash = await sha256Hex(revokeToken);
         if (!timingSafeEqual(hash, rec.revokeTokenHash)) {
           return jsonResponse(403, { error: 'Invalid revoke token.' });
@@ -870,57 +934,8 @@ export async function handleAirBridgeRequest(
         const auth = await verifyOrInitStreamAuth(kv, streamId, authToken, true);
         if (!auth.ok) return jsonResponse(auth.status, { error: auth.error });
 
-        const body = parseJsonBody<{
-          files?: Array<{ blobId?: string; sizeBytes?: number }>;
-        }>(req.bodyText);
-        if (!body || !Array.isArray(body.files) || body.files.length === 0) {
-          return jsonResponse(400, { error: 'No files provided for presigning.' });
-        }
-        if (body.files.length > AIRBRIDGE_LIMITS.MAX_FILES_PER_BUNDLE) {
-          return jsonResponse(400, {
-            error: `Maximum ${AIRBRIDGE_LIMITS.MAX_FILES_PER_BUNDLE} files per item.`,
-          });
-        }
-        let totalBytes = 0;
-        for (const f of body.files) {
-          const size = Number(f.sizeBytes);
-          if (!Number.isFinite(size) || size < 0 || size > AIRBRIDGE_LIMITS.MAX_BUNDLE_BYTES) {
-            return jsonResponse(400, { error: 'Invalid file size.' });
-          }
-          totalBytes += Math.trunc(size);
-        }
-        if (totalBytes > AIRBRIDGE_LIMITS.MAX_BUNDLE_BYTES) {
-          return jsonResponse(413, { error: 'Total item size exceeds the 200 MB limit.' });
-        }
-
-        const capCheck = await checkStorageCapacity(kv, blobs, totalBytes);
-        if (!capCheck.ok) {
-          return jsonResponse(507, {
-            error: 'Temporary storage cap reached (10 GB free-tier guard). Upload rejected.',
-          });
-        }
-
-        await blobs.ensureBucketCors(kv);
-
-        const batchId = randomTokenHex(10);
-        const uploads = await Promise.all(
-          body.files.map(async (f, index) => {
-            const blobId =
-              typeof f.blobId === 'string' && /^[a-zA-Z0-9_-]{4,64}$/.test(f.blobId)
-                ? f.blobId
-                : `sf${index + 1}_${randomTokenHex(6)}`;
-            const objectKey = `str/${streamId}/${batchId}/${blobId}`;
-            const sizeBytes = Math.trunc(Number(f.sizeBytes || 0));
-            const presigned = await blobs.presignPut(objectKey, sizeBytes, req.originBase, 600);
-            const relayToken =
-              sizeBytes <= AIRBRIDGE_LIMITS.MAX_RELAY_BYTES
-                ? await createRelayToken(objectKey, sizeBytes, 600)
-                : undefined;
-            return { blobId, objectKey, sizeBytes, relayToken, ...presigned };
-          })
-        );
-
-        return jsonResponse(200, { batchId, uploads });
+        const body = parseJsonBody<{ files?: unknown }>(req.bodyText);
+        return await presignBatch(kv, blobs, `str/${streamId}/`, body?.files, req.originBase);
       }
 
       // List stream items
@@ -1002,15 +1017,9 @@ export async function handleAirBridgeRequest(
           return jsonResponse(400, { error: blobCheck.error });
         }
 
-        if (blobCheck.totalBytes > 0) {
-          const capCheck = await checkStorageCapacity(kv, blobs, blobCheck.totalBytes);
-          if (!capCheck.ok) {
-            await blobs.deleteObjects(blobCheck.blobs.map((b) => b.objectKey));
-            return jsonResponse(507, {
-              error: 'Temporary storage cap reached (10 GB free-tier guard). Upload rejected.',
-            });
-          }
-        }
+        const batch = await claimBatch(kv, `str/${streamId}/`, blobCheck.blobs);
+        if (!batch.ok) return jsonResponse(400, { error: batch.error });
+        blobCheck.blobs = batch.blobs;
 
         const now = Date.now();
         const pinned = Boolean(body.pinned);
@@ -1027,7 +1036,7 @@ export async function handleAirBridgeRequest(
           pinned,
           summary: {
             itemCount: Math.max(1, Math.trunc(Number(body.summary?.itemCount || 1))),
-            fileCount: blobCheck.blobs.length,
+            fileCount: Math.max(0, Math.trunc(Number(body.summary?.fileCount || 0))),
             totalBytes: Math.max(
               blobCheck.totalBytes,
               Math.trunc(Number(body.summary?.totalBytes || blobCheck.totalBytes))
@@ -1040,7 +1049,7 @@ export async function handleAirBridgeRequest(
 
         await kv.hset(`ab:stream:${streamId}:items`, newItemId, JSON.stringify(record));
         await kv.zadd(`ab:stream:${streamId}:order`, now, newItemId);
-        await registerBlobsInLedger(kv, blobCheck.blobs, expiresAt);
+        await updateBlobsLedgerExpiry(kv, blobCheck.blobs, expiresAt);
 
         // Enforce MAX_STREAM_ITEMS (150) by evicting oldest unpinned items
         const count = await kv.zcard(`ab:stream:${streamId}:order`);
@@ -1075,14 +1084,7 @@ export async function handleAirBridgeRequest(
         const raw = await kv.hget(`ab:stream:${streamId}:items`, itemId);
         if (!raw) return jsonResponse(404, { error: 'Stream item not found.' });
         const item = JSON.parse(raw) as StreamItemRecord;
-        const downloads = await Promise.all(
-          item.blobs.map(async (b) => ({
-            blobId: b.blobId,
-            sizeBytes: b.sizeBytes,
-            ivB64: b.ivB64,
-            url: await blobs.presignGet(b.objectKey, req.originBase, 180),
-          }))
-        );
+        const downloads = await describeDownloads(blobs, item.blobs, req.originBase);
         return jsonResponse(200, { downloads });
       }
 

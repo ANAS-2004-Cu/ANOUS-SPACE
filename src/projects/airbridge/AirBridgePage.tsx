@@ -170,6 +170,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       if (dragDepthRef.current === 0) setIsDragging(false);
     };
     const onDrop = (e: DragEvent) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
       e.preventDefault();
       dragDepthRef.current = 0;
       setIsDragging(false);
@@ -430,6 +431,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         progress={mode === 'capsule' ? capsule.uploadProgress : stream.pushProgress}
         submitLabel={mode === 'capsule' ? 'Create Capsule' : 'Push to Stream'}
         onSubmit={handleSubmitComposer}
+        onCancel={mode === 'capsule' ? capsule.cancelSend : stream.cancelPush}
         optionsSlot={
           mode === 'capsule' ? (
             <CapsuleOptionsBar

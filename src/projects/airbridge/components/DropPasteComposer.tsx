@@ -28,6 +28,7 @@ export interface DropPasteComposerProps {
   progress: number;
   submitLabel: string;
   onSubmit: () => void;
+  onCancel: () => void;
   optionsSlot?: React.ReactNode;
 }
 
@@ -45,6 +46,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
   progress,
   submitLabel,
   onSubmit,
+  onCancel,
   optionsSlot,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -197,7 +199,13 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
         <div className="ab-composer__progress">
           <div className="ui-row--between">
             <span className="mono ui-meta-label">{busyPhase || 'Working...'}</span>
-            {progress > 0 && <span className="mono ui-meta-label">{progress}%</span>}
+            <div className="ui-row ui-row--sm">
+              {progress > 0 && <span className="mono ui-meta-label">{progress}%</span>}
+              <button type="button" className="ab-mini-pill" onClick={onCancel}>
+                <FiX size={11} />
+                <span>Cancel</span>
+              </button>
+            </div>
           </div>
           <div className="ab-progress-track">
             <div
