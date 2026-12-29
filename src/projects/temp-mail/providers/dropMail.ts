@@ -19,6 +19,7 @@ import {
   stripHtml,
   wrapPlainTextAsHtml,
 } from './http';
+import { tr } from '../../../shared/i18n';
 
 const DROPMAIL_CAPABILITIES: ProviderCapabilities = {
   mode: 'session',
@@ -99,7 +100,7 @@ async function postDropmailGraphQL<T>(
     });
   } catch {
     throw new ProviderHttpError(
-      'Unable to reach DropMail.me server. Check your connection and try again.',
+      tr('Unable to reach DropMail.me server. Check your connection and try again.', 'تعذر الوصول إلى خادم DropMail.me. تحقق من اتصالك وحاول مرة أخرى.'),
       0,
       'network'
     );
@@ -125,8 +126,8 @@ async function postDropmailGraphQL<T>(
       parsed?.error ||
       parsed?.message ||
       (response.status === 401 || response.status === 403
-        ? 'DropMail.me session expired or unauthorized.'
-        : `DropMail.me request failed with status ${response.status}`);
+        ? tr('DropMail.me session expired or unauthorized.', 'انتهت جلسة DropMail.me أو غير مصرح بها.')
+        : tr(`DropMail.me request failed with status ${response.status}`, `فشل طلب DropMail.me برمز ${response.status}`));
     throw new ProviderHttpError(
       errMessage,
       response.status,
@@ -136,14 +137,14 @@ async function postDropmailGraphQL<T>(
 
   if (Array.isArray(parsed?.errors) && parsed.errors.length > 0 && !parsed.data) {
     throw new ProviderHttpError(
-      parsed.errors[0]?.message || 'DropMail.me GraphQL query failed.',
+      parsed.errors[0]?.message || tr('DropMail.me GraphQL query failed.', 'فشل استعلام DropMail.me.'),
       400,
       'upstream'
     );
   }
 
   if (!parsed || parsed.data === undefined) {
-    throw new ProviderHttpError('Malformed GraphQL response from DropMail.me.', 502, 'upstream');
+    throw new ProviderHttpError(tr('Malformed GraphQL response from DropMail.me.', 'استجابة غير صالحة من DropMail.me.'), 502, 'upstream');
   }
 
   return { data: parsed.data, authToken: nextToken };
@@ -157,12 +158,12 @@ function mapDropMailDetail(raw: DropMailMailRaw, fallbackTo: string, idx: number
     id: String(raw.id || `dropmail-${idx}`),
     fromName: sender.name,
     fromAddress: sender.address,
-    subject: raw.headerSubject || '(No subject)',
+    subject: raw.headerSubject || tr('(No subject)', '(بدون عنوان)'),
     preview: (textContent || stripHtml(htmlContent)).slice(0, 120),
     receivedAt: safeIsoDate(raw.receivedAt),
     hasAttachments: false,
     toAddresses: raw.toAddr ? [raw.toAddr] : fallbackTo ? [fallbackTo] : [],
-    text: textContent || '(No content available)',
+    text: textContent || tr('(No content available)', '(لا يوجد محتوى)'),
     html: htmlContent || wrapPlainTextAsHtml(textContent),
     attachments: [],
   };
@@ -220,7 +221,7 @@ export const dropMailAdapter: MailProviderAdapter = {
     const address = String(data?.introduceSession?.addresses?.[0]?.address || '').trim();
     if (!sessionId || !address) {
       throw new ProviderHttpError(
-        'DropMail.me did not return a session ID and email address.',
+        tr('DropMail.me did not return a session ID and email address.', 'لم يُرجع DropMail.me جلسة وعنوان بريد.'),
         502,
         'upstream'
       );
@@ -247,7 +248,7 @@ export const dropMailAdapter: MailProviderAdapter = {
     const account = await readAccountStorage('dropmail.me');
     const sessionId = account?.token || account?.accountId;
     if (!account?.address || !sessionId) {
-      throw new ProviderHttpError('No active DropMail.me session found.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('No active DropMail.me session found.', 'لا توجد جلسة DropMail.me نشطة.'), 401, 'unauthorized');
     }
 
     let result: { data: DropMailSessionMailsResponse; authToken: string };
@@ -271,7 +272,7 @@ export const dropMailAdapter: MailProviderAdapter = {
     }
 
     if (result.data.session === null) {
-      throw new ProviderHttpError('DropMail.me session has expired.', 401, 'unauthorized');
+      throw new ProviderHttpError(tr('DropMail.me session has expired.', 'انتهت جلسة DropMail.me.'), 401, 'unauthorized');
     }
 
     const mails = result.data?.session?.mails || [];
@@ -291,12 +292,12 @@ export const dropMailAdapter: MailProviderAdapter = {
     const afterSync = refreshed.find((item) => item.id === id);
     if (afterSync) return afterSync;
 
-    throw new ProviderHttpError('Message no longer exists in this session.', 404, 'upstream');
+    throw new ProviderHttpError(tr('Message no longer exists in this session.', 'الرسالة لم تعد موجودة في هذه الجلسة.'), 404, 'upstream');
   },
 
   async deleteMessage(): Promise<void> {
     throw new ProviderHttpError(
-      'DropMail.me clears all messages when the session expires and does not support individual deletion.',
+      tr('DropMail.me clears all messages when the session expires and does not support individual deletion.', 'يحذف DropMail.me كل الرسائل عند انتهاء الجلسة ولا يدعم الحذف الفردي.'),
       405,
       'upstream'
     );

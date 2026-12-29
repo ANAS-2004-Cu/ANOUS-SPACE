@@ -6,12 +6,10 @@ import {
   checkCustomKeyAvailability,
   claimCapsule,
   createCapsule,
-  downloadBlobBytes,
   fetchCapsuleStatus,
   presignCapsuleUploads,
   previewCapsule,
   revokeCapsule,
-  uploadBlobDirect,
 } from './apiClient';
 import { downloadFilesAsZip, triggerBlobDownload } from './bundleZip';
 import { parseReceiveInput } from './contentDetect';
@@ -20,16 +18,17 @@ import {
   base64ToBytes,
   bytesToBase64,
   computeCustomKeyLookupHash,
+  computeLegacyCustomKeyLookupHash,
   decodePlainEnvelope,
-  decryptBytes,
   decryptJsonEnvelope,
   derivePassphraseKeys,
   detectDeviceLabel,
   encodePlainEnvelope,
-  encryptBytes,
   encryptJsonEnvelope,
   randomBytes,
 } from './crypto';
+import { downloadFile, isAbortError, uploadFiles } from './transfer';
+import { describeProgress, percentOf } from './progress';
 import {
   AddressMode,
   BundleItemManifest,
@@ -43,8 +42,20 @@ import {
   StagedFile,
   TtlPreset,
 } from './types';
+import { tr } from '../../shared/i18n';
 
 const RECEIPTS_STORAGE_KEY = 'anous_airbridge_receipts_v1';
+
+async function previewCustomKey(key: string) {
+  const hash = await computeCustomKeyLookupHash(key);
+  try {
+    return { lookupId: hash, data: await previewCapsule('custom', hash) };
+  } catch (err) {
+    if (!(err instanceof AirBridgeApiError) || err.status !== 404) throw err;
+    const legacy = await computeLegacyCustomKeyLookupHash(key);
+    return { lookupId: legacy, data: await previewCapsule('custom', legacy) };
+  }
+}
 
 export type CustomKeyStatus = 'idle' | 'too_short' | 'checking' | 'available' | 'taken' | 'error';
 
@@ -107,6 +118,10 @@ export function useQuickCapsule() {
   const artifactsRef = useRef(artifacts);
   artifactsRef.current = artifacts;
   const ackedIdsRef = useRef<Set<string>>(new Set());
+  const inFlightRef = useRef(new Map<string, Promise<DecryptedFileArtifact>>());
+  const uploadAbortRef = useRef<AbortController | null>(null);
+
+  const cancelSend = useCallback(() => uploadAbortRef.current?.abort(), []);
 
   // Clean up object URLs on unmount or when revealed capsule resets
   const clearArtifacts = useCallback(() => {
@@ -220,25 +235,27 @@ export function useQuickCapsule() {
     ): Promise<{ ok: true; receipt: SenderReceipt } | { ok: false; error: string }> => {
       const trimmedText = text.trim();
       if (!trimmedText && files.length === 0) {
-        return { ok: false, error: 'Add text, paste content, or attach files to create a capsule.' };
+        return { ok: false, error: tr('Add text, paste content, or attach files to create a capsule.', 'أضف نصًا أو الصق محتوى أو أرفق ملفات لإنشاء كبسولة.') };
       }
 
       if (addressMode === 'custom') {
         if (customKey.trim().length < 6) {
-          return { ok: false, error: 'Custom key must be at least 6 characters.' };
+          return { ok: false, error: tr('Custom key must be at least 6 characters.', 'المفتاح المخصص يجب ألا يقل عن 6 خانات.') };
         }
         if (customKeyStatus === 'taken') {
-          return { ok: false, error: 'That custom key is already in use. Choose another key.' };
+          return { ok: false, error: tr('That custom key is already in use. Choose another key.', 'هذا المفتاح مستخدم بالفعل. اختر غيره.') };
         }
       }
 
       if (addressMode === 'auto' && pinEnabled && pinValue.trim().length < 4) {
-        return { ok: false, error: 'PIN must be at least 4 characters.' };
+        return { ok: false, error: tr('PIN must be at least 4 characters.', 'رمز PIN يجب ألا يقل عن 4 خانات.') };
       }
 
       setIsSending(true);
       setUploadProgress(0);
-      setSendPhase('Preparing bundle...');
+      setSendPhase(tr('Preparing bundle...', 'جارٍ تجهيز المجموعة...'));
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
 
       try {
         const encMode: EncryptionMode =
@@ -250,7 +267,7 @@ export function useQuickCapsule() {
         let customKeyHash: string | undefined;
 
         if (encMode !== 'none') {
-          setSendPhase('Deriving Zero-Knowledge E2EE key...');
+          setSendPhase(tr('Deriving Zero-Knowledge E2EE key...', 'جارٍ اشتقاق مفتاح التشفير...'));
           const secret = encMode === 'passphrase' ? customKey.trim() : pinValue.trim();
           const salt = randomBytes(16);
           saltB64 = bytesToBase64(salt);
@@ -263,13 +280,6 @@ export function useQuickCapsule() {
           customKeyHash = await computeCustomKeyLookupHash(customKey.trim());
         }
 
-        // Upload files directly to Backblaze B2 / S3 via presigned PUT URLs
-        const uploadedBlobs: Array<{
-          blobId: string;
-          objectKey: string;
-          sizeBytes: number;
-          ivB64?: string;
-        }> = [];
         const manifestItems: BundleItemManifest[] = [];
 
         if (trimmedText) {
@@ -282,81 +292,24 @@ export function useQuickCapsule() {
           });
         }
 
+        let uploadedBlobs: Array<{ blobId: string; objectKey: string; sizeBytes: number }> = [];
         if (files.length > 0) {
-          // Encrypt files client-side before presigning if E2EE is enabled
-          const preparedPayloads: Array<{
-            staged: StagedFile;
-            blobId: string;
-            data: Uint8Array | Blob;
-            uploadSize: number;
-            ivB64?: string;
-          }> = [];
-
-          for (let i = 0; i < files.length; i += 1) {
-            const staged = files[i];
-            const blobId = `f${i + 1}_${staged.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12)}`;
-            if (encKey) {
-              setSendPhase(`Encrypting file ${i + 1}/${files.length}...`);
-              const rawBytes = new Uint8Array(await staged.file.arrayBuffer());
-              const { ciphertext, ivB64 } = await encryptBytes(rawBytes, encKey);
-              preparedPayloads.push({
-                staged,
-                blobId,
-                data: ciphertext,
-                uploadSize: ciphertext.byteLength,
-                ivB64,
-              });
-            } else {
-              preparedPayloads.push({
-                staged,
-                blobId,
-                data: staged.file,
-                uploadSize: staged.sizeBytes,
-              });
-            }
-          }
-
-          setSendPhase('Requesting direct upload URLs...');
-          const presign = await presignCapsuleUploads(
-            preparedPayloads.map((p) => ({ blobId: p.blobId, sizeBytes: p.uploadSize }))
-          );
-
-          const totalUploadBytes = preparedPayloads.reduce((acc, p) => acc + p.uploadSize, 0) || 1;
-          let completedBytes = 0;
-
-          for (let i = 0; i < preparedPayloads.length; i += 1) {
-            const p = preparedPayloads[i];
-            const target = presign.uploads.find((u) => u.blobId === p.blobId) || presign.uploads[i];
-            setSendPhase(`Uploading ${p.staged.name} (${i + 1}/${preparedPayloads.length})...`);
-
-            await uploadBlobDirect(target, p.data, (loaded) => {
-              const pct = Math.min(99, Math.round(((completedBytes + loaded) / totalUploadBytes) * 100));
-              setUploadProgress(pct);
-            });
-
-            completedBytes += p.uploadSize;
-            setUploadProgress(Math.min(99, Math.round((completedBytes / totalUploadBytes) * 100)));
-
-            uploadedBlobs.push({
-              blobId: target.blobId,
-              objectKey: target.objectKey,
-              sizeBytes: p.uploadSize,
-              ivB64: p.ivB64,
-            });
-
-            manifestItems.push({
-              id: p.staged.id,
-              kind: 'file',
-              name: p.staged.name,
-              mimeType: p.staged.mimeType || 'application/octet-stream',
-              sizeBytes: p.staged.sizeBytes,
-              blobId: target.blobId,
-              ivB64: p.ivB64,
-            });
-          }
+          setSendPhase(tr('Uploading...', 'جارٍ الرفع...'));
+          const uploaded = await uploadFiles({
+            files,
+            encKey,
+            presign: presignCapsuleUploads,
+            signal: controller.signal,
+            onProgress: (p) => {
+              setUploadProgress(Math.min(99, percentOf(p)));
+              setSendPhase(describeProgress(tr('Uploading', 'جارٍ الرفع'), p));
+            },
+          });
+          uploadedBlobs = uploaded.blobs;
+          manifestItems.push(...uploaded.items);
         }
 
-        setSendPhase('Sealing capsule...');
+        setSendPhase(tr('Sealing capsule...', 'جارٍ إغلاق الكبسولة...'));
         const manifest: CapsuleBundleManifest = {
           version: 1,
           createdAt: Date.now(),
@@ -433,8 +386,9 @@ export function useQuickCapsule() {
 
         return { ok: true, receipt };
       } catch (err) {
+        if (isAbortError(err)) return { ok: false, error: tr('Upload cancelled.', 'تم إلغاء الرفع.') };
         const message =
-          err instanceof Error ? err.message : 'Failed to create Quick Capsule.';
+          err instanceof Error ? err.message : tr('Failed to create Quick Capsule.', 'تعذر إنشاء الكبسولة.');
         return { ok: false, error: message };
       } finally {
         setIsSending(false);
@@ -456,7 +410,7 @@ export function useQuickCapsule() {
       } catch (err) {
         return {
           ok: false,
-          error: err instanceof Error ? err.message : 'Unable to revoke capsule.',
+          error: err instanceof Error ? err.message : tr('Unable to revoke capsule.', 'تعذر إلغاء الكبسولة.'),
         };
       }
     },
@@ -473,7 +427,7 @@ export function useQuickCapsule() {
     async (rawInput: string): Promise<{ ok: boolean; error?: string }> => {
       const parsed = parseReceiveInput(rawInput);
       if (!parsed) {
-        return { ok: false, error: 'Enter a 6-character code, custom key, or AirBridge link.' };
+        return { ok: false, error: tr('Enter a 6-character code, custom key, or AirBridge link.', 'أدخل كودًا من 6 خانات أو مفتاحًا مخصصًا أو رابط AirBridge.') };
       }
 
       setIsLookingUp(true);
@@ -492,24 +446,22 @@ export function useQuickCapsule() {
           } catch (err) {
             // If someone chose a 6-char custom key that happens to match the auto-code charset, fall back to custom lookup
             if (err instanceof AirBridgeApiError && err.status === 404) {
-              const hash = await computeCustomKeyLookupHash(rawInput.trim());
-              const data = await previewCapsule('custom', hash);
-              setPreview({ ...data, lookupId: hash });
+              const { data, lookupId } = await previewCustomKey(rawInput.trim());
+              setPreview({ ...data, lookupId });
               setPrefilledSecret(rawInput.trim());
               return { ok: true };
             }
             throw err;
           }
         } else if (parsed.customKey) {
-          const hash = await computeCustomKeyLookupHash(parsed.customKey);
-          const data = await previewCapsule('custom', hash);
-          setPreview({ ...data, lookupId: hash });
+          const { data, lookupId } = await previewCustomKey(parsed.customKey);
+          setPreview({ ...data, lookupId });
           setPrefilledSecret(parsed.customKey);
           return { ok: true };
         }
-        return { ok: false, error: 'Invalid capsule code or key.' };
+        return { ok: false, error: tr('Invalid capsule code or key.', 'كود أو مفتاح غير صالح.') };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Capsule not found or expired.';
+        const msg = err instanceof Error ? err.message : tr('Capsule not found or expired.', 'الكبسولة غير موجودة أو انتهت.');
         setReceiveError(msg);
         return { ok: false, error: msg };
       } finally {
@@ -525,66 +477,59 @@ export function useQuickCapsule() {
       capsule: RevealedCapsule,
       item: BundleItemManifest
     ): Promise<DecryptedFileArtifact> => {
-      if (!item.blobId) throw new Error('Missing file blob reference.');
       const existing = artifactsRef.current[item.id];
       if (existing) return existing;
+      const pending = inFlightRef.current.get(item.id);
+      if (pending) return pending;
 
-      const dl = capsule.downloads.find((d) => d.blobId === item.blobId);
-      if (!dl) throw new Error('Download URL unavailable for this file.');
+      const task = (async () => {
+        setDownloadingIds((prev) => ({ ...prev, [item.id]: 1 }));
+        try {
+          const blob = await downloadFile({
+            item,
+            downloads: capsule.downloads,
+            encKey: capsule.encKey,
+            onProgress: (p) =>
+              setDownloadingIds((prev) => ({
+                ...prev,
+                [item.id]: Math.max(1, Math.min(98, percentOf(p))),
+              })),
+          });
+          const artifact: DecryptedFileArtifact = {
+            itemId: item.id,
+            name: item.name || 'download',
+            mimeType: item.mimeType || 'application/octet-stream',
+            sizeBytes: blob.size,
+            blob,
+            objectUrl: URL.createObjectURL(blob),
+          };
 
-      setDownloadingIds((prev) => ({ ...prev, [item.id]: 1 }));
-      try {
-        const rawBytes = await downloadBlobBytes(dl.url, (loaded, total) => {
-          const pct = total > 0 ? Math.min(98, Math.round((loaded / total) * 100)) : 50;
-          setDownloadingIds((prev) => ({ ...prev, [item.id]: pct }));
-        });
-
-        let finalBytes = rawBytes;
-        if (capsule.encKey && (item.ivB64 || dl.ivB64)) {
-          finalBytes = await decryptBytes(rawBytes, (item.ivB64 || dl.ivB64)!, capsule.encKey);
-        }
-
-        const copy = new Uint8Array(finalBytes.byteLength);
-        copy.set(finalBytes);
-        const blob = new Blob([copy.buffer], {
-          type: item.mimeType || 'application/octet-stream',
-        });
-        const objectUrl = URL.createObjectURL(blob);
-
-        const artifact: DecryptedFileArtifact = {
-          itemId: item.id,
-          blobId: item.blobId,
-          name: item.name || 'download',
-          mimeType: item.mimeType || 'application/octet-stream',
-          sizeBytes: blob.size,
-          blob,
-          objectUrl,
-        };
-
-        setArtifacts((prev) => {
-          const next = { ...prev, [item.id]: artifact };
-          // If this capsule was burned and ALL files have now been downloaded locally, acknowledge for immediate B2 cleanup
-          const totalFileItems = capsule.manifest.items.filter((it) => it.kind === 'file').length;
+          // If this capsule was burned and ALL files are now local, acknowledge for immediate cleanup
+          const next = { ...artifactsRef.current, [item.id]: artifact };
+          artifactsRef.current = next;
+          setArtifacts(next);
+          const fileItems = capsule.manifest.items.filter((it) => it.kind === 'file');
           if (
             capsule.burnedNow &&
             capsule.ackToken &&
             !ackedIdsRef.current.has(capsule.id) &&
-            Object.keys(next).length >= totalFileItems
+            fileItems.every((it) => next[it.id])
           ) {
             ackedIdsRef.current.add(capsule.id);
             void ackBurnedCapsule(capsule.id, capsule.ackToken).catch(() => {});
           }
-          return next;
-        });
-
-        return artifact;
-      } finally {
-        setDownloadingIds((prev) => {
-          const next = { ...prev };
-          delete next[item.id];
-          return next;
-        });
-      }
+          return artifact;
+        } finally {
+          inFlightRef.current.delete(item.id);
+          setDownloadingIds((prev) => {
+            const next = { ...prev };
+            delete next[item.id];
+            return next;
+          });
+        }
+      })();
+      inFlightRef.current.set(item.id, task);
+      return task;
     },
     []
   );
@@ -592,7 +537,7 @@ export function useQuickCapsule() {
   // Step 2: Explicit User Reveal & Atomic Claim
   const revealPreviewedCapsule = useCallback(
     async (secretOverride?: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!preview) return { ok: false, error: 'No capsule ready to reveal.' };
+      if (!preview) return { ok: false, error: tr('No capsule ready to reveal.', 'لا توجد كبسولة جاهزة للعرض.') };
 
       setIsClaiming(true);
       setReceiveError(null);
@@ -608,12 +553,12 @@ export function useQuickCapsule() {
               ok: false,
               error:
                 preview.encryption.mode === 'pin'
-                  ? 'Enter the capsule PIN to unlock.'
-                  : 'Enter the custom passphrase to unlock.',
+                  ? tr('Enter the capsule PIN to unlock.', 'أدخل رمز الكبسولة لفتحها.')
+                  : tr('Enter the custom passphrase to unlock.', 'أدخل العبارة السرية لفتحها.'),
             };
           }
           if (!preview.encryption.saltB64) {
-            throw new Error('Capsule encryption salt is missing.');
+            throw new Error(tr('Capsule encryption salt is missing.', 'بيانات تشفير الكبسولة مفقودة.'));
           }
           const saltBytes = base64ToBytes(preview.encryption.saltB64);
           const derived = await derivePassphraseKeys(
@@ -629,7 +574,7 @@ export function useQuickCapsule() {
 
         let manifest: CapsuleBundleManifest;
         if (claimed.payload.encrypted) {
-          if (!encKey) throw new Error('Missing decryption key.');
+          if (!encKey) throw new Error(tr('Missing decryption key.', 'مفتاح فك التشفير مفقود.'));
           manifest = await decryptJsonEnvelope<CapsuleBundleManifest>(claimed.payload, encKey);
         } else {
           manifest = decodePlainEnvelope<CapsuleBundleManifest>(claimed.payload);
@@ -652,7 +597,7 @@ export function useQuickCapsule() {
         setPreview(null);
 
         // Automatically preload inline images (<= 15 MB) so they render immediately with Copy Image support,
-        // and auto-download all files on burned capsules so they aren't lost after the 120s grace window!
+        // and auto-download all files on burned capsules so they aren't lost after the grace window.
         const fileItems = manifest.items.filter((it) => it.kind === 'file');
         const autoFetchItems = fileItems.filter(
           (it) =>
@@ -678,7 +623,7 @@ export function useQuickCapsule() {
           return { ok: false, error: err.message };
         }
         const msg =
-          err instanceof Error ? err.message : 'Unable to decrypt or reveal this capsule.';
+          err instanceof Error ? err.message : tr('Unable to decrypt or reveal this capsule.', 'تعذر فك تشفير الكبسولة أو عرضها.');
         setReceiveError(msg);
         return { ok: false, error: msg };
       } finally {
@@ -752,6 +697,7 @@ export function useQuickCapsule() {
     activeReceipt,
     setActiveReceiptId,
     sendCapsule,
+    cancelSend,
     refreshReceiptStatus,
     handleRevokeReceipt,
     dismissReceipt,

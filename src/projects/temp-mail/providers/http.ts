@@ -1,3 +1,5 @@
+import { tr } from '../../../shared/i18n';
+
 export class ProviderHttpError extends Error {
   status: number;
   code: 'unauthorized' | 'network' | 'upstream';
@@ -20,7 +22,7 @@ export async function fetchJson<T>(url: string, options: RequestInit = {}): Prom
     response = await fetch(url, options);
   } catch {
     throw new ProviderHttpError(
-      'Unable to reach mail server. Check your connection and try again.',
+      tr('Unable to reach mail server. Check your connection and try again.', 'تعذر الوصول إلى خادم البريد. تحقق من اتصالك وحاول مرة أخرى.'),
       0,
       'network'
     );
@@ -60,14 +62,14 @@ export async function fetchJson<T>(url: string, options: RequestInit = {}): Prom
     const message = extracted
       ? extracted.includes(String(response.status))
         ? extracted
-        : `HTTP ${response.status}: ${extracted}`
+        : tr(`HTTP ${response.status}: ${extracted}`, `HTTP ${response.status}: ${extracted}`)
       : response.status === 429
-        ? 'HTTP 429: Rate limit reached (10 requests/min). Please wait a few seconds and retry.'
+        ? tr('HTTP 429: Rate limit reached (10 requests/min). Please wait a few seconds and retry.', 'HTTP 429: بلغت حد الطلبات (10 في الدقيقة). انتظر ثوانٍ وحاول مرة أخرى.')
         : response.status === 401
-          ? 'HTTP 401: Session expired or unauthorized.'
+          ? tr('HTTP 401: Session expired or unauthorized.', 'HTTP 401: الجلسة انتهت أو غير مصرح بها.')
           : response.status === 403
-            ? 'HTTP 403: Upstream server rejected the request.'
-            : `Request failed with status ${response.status}`;
+            ? tr('HTTP 403: Upstream server rejected the request.', 'HTTP 403: الخادم رفض الطلب.')
+            : tr(`Request failed with status ${response.status}`, `فشل الطلب برمز ${response.status}`);
 
     throw new ProviderHttpError(
       message,
@@ -84,12 +86,12 @@ export async function fetchBinary(url: string, options: RequestInit = {}): Promi
   try {
     response = await fetch(url, options);
   } catch {
-    throw new ProviderHttpError('Failed to download attachment.', 0, 'network');
+    throw new ProviderHttpError(tr('Failed to download attachment.', 'تعذر تحميل المرفق.'), 0, 'network');
   }
 
   if (!response.ok) {
     throw new ProviderHttpError(
-      `Attachment download failed (${response.status}).`,
+      tr(`Attachment download failed (${response.status}).`, `فشل تحميل المرفق (${response.status}).`),
       response.status,
       'upstream'
     );
@@ -129,7 +131,7 @@ export function sanitizeUsername(raw: string): string {
 
 export function parseSender(raw: unknown): { name: string; address: string } {
   if (!raw) {
-    return { name: 'Unknown', address: '' };
+    return { name: tr('Unknown', 'غير معروف'), address: '' };
   }
 
   if (Array.isArray(raw)) {
@@ -139,12 +141,12 @@ export function parseSender(raw: unknown): { name: string; address: string } {
   if (typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
     const address = String(obj.address || obj.email || obj.mail || '').trim();
-    const name = String(obj.name || obj.fromName || address.split('@')[0] || 'Unknown').trim();
-    return { name: name || address || 'Unknown', address };
+    const name = String(obj.name || obj.fromName || address.split('@')[0] || tr('Unknown', 'غير معروف')).trim();
+    return { name: name || address || tr('Unknown', 'غير معروف'), address };
   }
 
   const str = String(raw).trim();
-  if (!str) return { name: 'Unknown', address: '' };
+  if (!str) return { name: tr('Unknown', 'غير معروف'), address: '' };
 
   const match = str.match(/^(?:"?([^"<]*)"?\s*)?<([^>]+)>$/);
   if (match) {
@@ -206,5 +208,5 @@ export function stripHtml(html: string): string {
 
 export function wrapPlainTextAsHtml(text: string): string {
   const safe = escapeHtml(text || '').replace(/\n/g, '<br/>');
-  return `<div style="font-family: 'Inter', system-ui, sans-serif; line-height: 1.65;">${safe || '<p>(No content)</p>'}</div>`;
+  return `<div style="font-family: 'Inter', system-ui, sans-serif; line-height: 1.65;">${safe || tr('<p>(No content)</p>', '<p>(لا يوجد محتوى)</p>')}</div>`;
 }

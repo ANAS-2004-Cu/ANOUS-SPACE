@@ -33,6 +33,9 @@ export interface BundleItemManifest {
   mimeType?: string;
   sizeBytes: number;
   textContent?: string;
+  /** Ordered parts of a file. */
+  chunks?: Array<{ blobId: string; ivB64?: string }>;
+  /** Single-object format, kept so capsules created before chunking still open. */
   blobId?: string;
   ivB64?: string;
 }
@@ -77,11 +80,11 @@ export interface BlobDownloadDescriptor {
   url: string;
   sizeBytes: number;
   ivB64?: string;
+  relayToken?: string;
 }
 
 export interface DecryptedFileArtifact {
   itemId: string;
-  blobId: string;
   name: string;
   mimeType: string;
   sizeBytes: number;

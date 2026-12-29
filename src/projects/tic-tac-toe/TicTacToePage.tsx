@@ -19,48 +19,85 @@ import { GameBoard } from './GameBoard';
 import { AiDifficulty } from './gameEngine';
 import { useClassicTicTacToe } from './useClassicTicTacToe';
 import { useThreeMarkerTicTacToe } from './useThreeMarkerTicTacToe';
+import { tr } from '../../shared/i18n';
 
 type GameVariant = 'classic' | '3-marker';
 
 const DIFFICULTY_OPTIONS: { value: AiDifficulty; label: string; hint: string }[] = [
-  { value: 'easy', label: 'Easy', hint: 'Casual · Random openings' },
-  { value: 'medium', label: 'Medium', hint: 'Balanced · Tactical blocks' },
-  { value: 'hard', label: 'Hard', hint: 'Master · Deep lookahead AI' },
+  { value: 'easy', get label() {
+      return tr('Easy', 'سهل');
+    }, get hint() {
+      return tr('Casual · Random openings', 'عادي · بدايات عشوائية');
+    } },
+  { value: 'medium', get label() {
+      return tr('Medium', 'متوسط');
+    }, get hint() {
+      return tr('Balanced · Tactical blocks', 'متوازن · يصد الهجمات');
+    } },
+  { value: 'hard', get label() {
+      return tr('Hard', 'صعب');
+    }, get hint() {
+      return tr('Master · Deep lookahead AI', 'محترف · ذكاء يحسب للأمام');
+    } },
 ];
 
 const CLASSIC_RULES = [
   {
     step: '01',
-    title: '3×3 Grid Objective',
-    desc: 'Players take turns placing X and O on the 3×3 grid. The first player to align 3 matching symbols horizontally, vertically, or diagonally wins.',
+    get title() {
+      return tr('3×3 Grid Objective', 'هدف اللوحة 3×3');
+    },
+    get desc() {
+      return tr('Players take turns placing X and O on the 3×3 grid. The first player to align 3 matching symbols horizontally, vertically, or diagonally wins.', 'يتناوب اللاعبان على وضع X و O. أول من يصف 3 رموز متطابقة أفقيًا أو رأسيًا أو قطريًا يفوز.');
+    },
   },
   {
     step: '02',
-    title: '1P AI & 2P Pass-and-Play',
-    desc: 'Play against the computer in 1 Player mode or locally with a friend in 2 Players mode. Switching between 1P and 2P preserves both boards.',
+    get title() {
+      return tr('1P AI & 2P Pass-and-Play', 'ضد الكمبيوتر أو لاعبين');
+    },
+    get desc() {
+      return tr('Play against the computer in 1 Player mode or locally with a friend in 2 Players mode. Switching between 1P and 2P preserves both boards.', 'العب ضد الكمبيوتر أو مع صديق على نفس الجهاز. التبديل بين الوضعين يحفظ اللوحتين.');
+    },
   },
   {
     step: '03',
-    title: 'AI Difficulty Levels',
-    desc: 'In 1 Player mode, choose Easy (casual moves), Medium (blocks & immediate wins), or Hard (unbeatable full-depth Minimax).',
+    get title() {
+      return tr('AI Difficulty Levels', 'مستويات الكمبيوتر');
+    },
+    get desc() {
+      return tr('In 1 Player mode, choose Easy (casual moves), Medium (blocks & immediate wins), or Hard (unbeatable full-depth Minimax).', 'في وضع اللاعب الواحد اختر سهل (حركات عادية) أو متوسط (يصد ويستغل الفوز) أو صعب (لا يُهزم).');
+    },
   },
 ];
 
 const THREE_MARKER_RULES = [
   {
     step: '01',
-    title: '3-Piece Limit Per Player',
-    desc: 'Each player can hold at most 3 active markers on the board at any time (tracked by the X: 3/3 and O: 3/3 counters).',
+    get title() {
+      return tr('3-Piece Limit Per Player', '3 قطع كحد أقصى لكل لاعب');
+    },
+    get desc() {
+      return tr('Each player can hold at most 3 active markers on the board at any time (tracked by the X: 3/3 and O: 3/3 counters).', 'لكل لاعب 3 قطع نشطة على الأكثر في أي وقت (يظهرها العدّادان X: 3/3 و O: 3/3).');
+    },
   },
   {
     step: '02',
-    title: '4th Move Removes Oldest (FIFO)',
-    desc: 'Once you have 3 pieces on the grid, your oldest piece is highlighted with a dashed border and NEXT OUT tag. Placing your 4th piece immediately removes that oldest piece.',
+    get title() {
+      return tr('4th Move Removes Oldest (FIFO)', 'الحركة الرابعة تزيل الأقدم');
+    },
+    get desc() {
+      return tr('Once you have 3 pieces on the grid, your oldest piece is highlighted with a dashed border and NEXT OUT tag. Placing your 4th piece immediately removes that oldest piece.', 'عندما تكون لك 3 قطع تظهر أقدمها بإطار متقطع وعلامة «التالية للخروج»، ووضع القطعة الرابعة يزيلها فورًا.');
+    },
   },
   {
     step: '03',
-    title: 'No Draws — Pure Tactics',
-    desc: 'Because the board never fills up, draws are impossible. Plan ahead so removing your oldest marker does not open a winning line for your opponent.',
+    get title() {
+      return tr('No Draws — Pure Tactics', 'لا تعادل، تكتيك خالص');
+    },
+    get desc() {
+      return tr('Because the board never fills up, draws are impossible. Plan ahead so removing your oldest marker does not open a winning line for your opponent.', 'اللوحة لا تمتلئ أبدًا فلا يوجد تعادل. خطط حتى لا تفتح إزالة أقدم قطعة خطًا رابحًا لخصمك.');
+    },
   },
 ];
 
@@ -132,9 +169,9 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
       <ToolBanner
         toolId="tic-tac-toe"
         accent="ochre"
-        eyebrow="Board Game · 1 or 2 Players"
+        eyebrow={tr('Board Game · 1 or 2 Players', 'لعبة لوحية · لاعب أو لاعبان')}
         title="Tic-Tac-Toe"
-        description="Play Classic 3×3 or 3-Marker mode, where each player keeps at most 3 pieces on the board."
+        description={tr('Play Classic 3×3 or 3-Marker mode, where each player keeps at most 3 pieces on the board.', 'العب الكلاسيك 3×3 أو وضع 3 قطع حيث لكل لاعب 3 قطع على الأكثر.')}
         actions={
           <Button
             variant="secondary"
@@ -143,7 +180,7 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
             aria-expanded={showRules}
           >
             <FiBookOpen size={13} />
-            <span>{showRules ? 'Hide Rules' : 'How to Play'}</span>
+            <span>{showRules ? tr('Hide Rules', 'إخفاء القواعد') : tr('How to Play', 'طريقة اللعب')}</span>
           </Button>
         }
       />
@@ -152,12 +189,12 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
         <SegmentedControl<GameVariant>
           equalWidth
           accentActive
-          ariaLabel="Tic-Tac-Toe game variant"
+          ariaLabel={tr('Tic-Tac-Toe game variant', 'نوع لعبة إكس أو')}
           value={activeVariant}
           onChange={handleVariantSwitch}
           options={[
-            { value: 'classic', label: 'Classic 3×3' },
-            { value: '3-marker', label: '3-Marker Mode' },
+            { value: 'classic', label: tr('Classic 3×3', 'كلاسيك 3×3') },
+            { value: '3-marker', label: tr('3-Marker Mode', 'وضع 3 قطع') },
           ]}
         />
       </div>
@@ -178,12 +215,11 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
             <span className="game-rules-toggle__icon">
               <FiBookOpen size={14} />
             </span>
-            <span>
-              How to Play · {activeVariant === 'classic' ? 'Classic 3×3 Rules' : '3-Marker FIFO Rules'}
+            <span>{tr('How to Play · ', 'طريقة اللعب · ')}{activeVariant === 'classic' ? tr('Classic 3×3 Rules', 'قواعد الكلاسيك 3×3') : tr('3-Marker FIFO Rules', 'قواعد وضع 3 قطع')}
             </span>
           </span>
           <span className="game-rules-toggle__meta">
-            <span>{showRules ? 'Hide' : 'Show guide'}</span>
+            <span>{showRules ? tr('Hide', 'إخفاء') : tr('Show guide', 'عرض الشرح')}</span>
             {showRules ? <FiChevronUp size={14} /> : <FiChevronDown size={14} />}
           </span>
         </button>
@@ -217,10 +253,10 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
           <div className="ttt-board-stack">
             <div className="ttt-header-row">
               <div className="ui-row ui-row--md">
-                <h2 className="ui-section-title">Classic 3×3</h2>
+                <h2 className="ui-section-title">{tr('Classic 3×3', 'كلاسيك 3×3')}</h2>
                 <div className="mono ttt-legend">
                   <span className="ttt-legend-x">X</span>
-                  <span className="ui-meta-label">vs</span>
+                  <span className="ui-meta-label">{tr('vs', 'ضد')}</span>
                   <span className="ttt-legend-o">O</span>
                 </div>
               </div>
@@ -232,7 +268,7 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
                   onClick={() => classic.switchClassicMode(1)}
                 >
                   <FiCpu size={13} />
-                  <span>1 Player</span>
+                  <span>{tr('1 Player', 'لاعب واحد')}</span>
                 </Button>
                 <Button
                   size="sm"
@@ -240,15 +276,15 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
                   onClick={() => classic.switchClassicMode(2)}
                 >
                   <FiUsers size={13} />
-                  <span>2 Players</span>
+                  <span>{tr('2 Players', 'لاعبان')}</span>
                 </Button>
               </div>
             </div>
 
             {classic.typeBoard === 1 && (
-              <div className="ttt-difficulty-bar" role="group" aria-label="AI Difficulty">
+              <div className="ttt-difficulty-bar" role="group" aria-label={tr('AI Difficulty', 'مستوى الكمبيوتر')}>
                 <div className="ttt-difficulty-meta">
-                  <span className="ttt-difficulty-label">AI Difficulty</span>
+                  <span className="ttt-difficulty-label">{tr('AI Difficulty', 'مستوى الكمبيوتر')}</span>
                   <span className="ttt-difficulty-hint">{activeClassicDiffMeta.hint}</span>
                 </div>
                 <div className="ttt-difficulty-group">
@@ -275,15 +311,15 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
             >
               {classic.winner
                 ? classic.typeBoard === 1 && classic.winner === 'O'
-                  ? `Winner: Computer (${activeClassicDiffMeta.label})`
-                  : `Winner: Player ${classic.winner}`
+                  ? tr(`Winner: Computer (${activeClassicDiffMeta.label})`, `الفائز: الكمبيوتر (${activeClassicDiffMeta.label})`)
+                  : tr(`Winner: Player ${classic.winner}`, `الفائز: اللاعب ${classic.winner}`)
                 : classic.isClassicDraw
-                ? 'Draw — No moves remaining'
+                ? tr('Draw — No moves remaining', 'تعادل، لا توجد حركات')
                 : classic.typeBoard === 1 && classic.currentPlayer === 'O'
-                ? 'Computer thinking...'
+                ? tr('Computer thinking...', 'الكمبيوتر يفكر...')
                 : classic.typeBoard === 1
-                ? 'Your turn (X)'
-                : `Player ${classic.currentPlayer}'s turn`}
+                ? tr('Your turn (X)', 'دورك (X)')
+                : tr(`Player ${classic.currentPlayer}'s turn`, `دور اللاعب ${classic.currentPlayer}`)}
             </Surface>
 
             <GameBoard
@@ -295,12 +331,10 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
             />
 
             <div className="ttt-footer-row">
-              <span className="mono ui-meta-label">
-                1P and 2P boards stay saved when switching
-              </span>
+              <span className="mono ui-meta-label">{tr('1P and 2P boards stay saved when switching', 'تبقى اللوحتان محفوظتين عند التبديل')}</span>
               <Button variant="secondary" size="sm" onClick={classic.resetClassicGame}>
                 <FiRotateCcw size={13} />
-                <span>Reset Board</span>
+                <span>{tr('Reset Board', 'إعادة اللوحة')}</span>
               </Button>
             </div>
           </div>
@@ -317,10 +351,8 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
           <div className="ttt-board-stack">
             <div className="ttt-header-row">
               <div>
-                <h2 className="ui-section-title">3-Marker Mode</h2>
-                <div className="ui-section-subtitle">
-                  Max 3 pieces per player — your 4th move removes your oldest piece.
-                </div>
+                <h2 className="ui-section-title">{tr('3-Marker Mode', 'وضع 3 قطع')}</h2>
+                <div className="ui-section-subtitle">{tr('Max 3 pieces per player — your 4th move removes your oldest piece.', '3 قطع لكل لاعب، والحركة الرابعة تزيل أقدم قطعة.')}</div>
               </div>
 
               <div className="ui-row ui-row--sm">
@@ -330,7 +362,7 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
                   onClick={() => threeMarker.handleTmModeSelect('vs-computer')}
                 >
                   <FiCpu size={13} strokeWidth={1.6} />
-                  <span>vs Computer</span>
+                  <span>{tr('vs Computer', 'ضد الكمبيوتر')}</span>
                 </Button>
                 <Button
                   size="sm"
@@ -338,15 +370,15 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
                   onClick={() => threeMarker.handleTmModeSelect('2-player')}
                 >
                   <FiUsers size={13} strokeWidth={1.6} />
-                  <span>2 Players</span>
+                  <span>{tr('2 Players', 'لاعبان')}</span>
                 </Button>
               </div>
             </div>
 
             {threeMarker.tmMode === 'vs-computer' && (
-              <div className="ttt-difficulty-bar" role="group" aria-label="AI Difficulty">
+              <div className="ttt-difficulty-bar" role="group" aria-label={tr('AI Difficulty', 'مستوى الكمبيوتر')}>
                 <div className="ttt-difficulty-meta">
-                  <span className="ttt-difficulty-label">AI Difficulty</span>
+                  <span className="ttt-difficulty-label">{tr('AI Difficulty', 'مستوى الكمبيوتر')}</span>
                   <span className="ttt-difficulty-hint">{activeTmDiffMeta.hint}</span>
                 </div>
                 <div className="ttt-difficulty-group">
@@ -386,18 +418,18 @@ export const TicTacToePage: React.FC<TicTacToePageProps> = ({ onOpenCommandPalet
             <div className="ttt-footer-row">
               <div className="ui-row">
                 <Badge tone="accent">
-                  {threeMarker.tmMode === 'vs-computer' ? 'You (X)' : 'Player X'}:{' '}
+                  {threeMarker.tmMode === 'vs-computer' ? tr('You (X)', 'أنت (X)') : tr('Player X', 'اللاعب X')}:{' '}
                   {threeMarker.xPositions.length}/3
                 </Badge>
                 <Badge tone="ochre">
-                  {threeMarker.tmMode === 'vs-computer' ? 'Computer (O)' : 'Player O'}:{' '}
+                  {threeMarker.tmMode === 'vs-computer' ? tr('Computer (O)', 'الكمبيوتر (O)') : tr('Player O', 'اللاعب O')}:{' '}
                   {threeMarker.oPositions.length}/3
                 </Badge>
               </div>
 
               <Button variant="secondary" size="sm" onClick={() => threeMarker.resetTmGame()}>
                 <FiRotateCcw size={13} strokeWidth={1.6} />
-                <span>Reset Board</span>
+                <span>{tr('Reset Board', 'إعادة اللوحة')}</span>
               </Button>
             </div>
           </div>

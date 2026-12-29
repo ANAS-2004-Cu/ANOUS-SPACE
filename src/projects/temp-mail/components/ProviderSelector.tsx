@@ -1,6 +1,7 @@
 import React from 'react';
 import { MailProviderId } from '../types';
 import { PROVIDER_ORDER, PROVIDERS_META } from '../providers';
+import { tr } from '../../../shared/i18n';
 
 export interface ProviderSelectorProps {
   selectedProvider: MailProviderId;
@@ -24,7 +25,7 @@ export const ProviderSelector: React.FC<ProviderSelectorProps> = ({
   return (
     <div
       role="tablist"
-      aria-label="Disposable email providers"
+      aria-label={tr('Disposable email providers', 'مزودو البريد المؤقت')}
       className="provider-tabs"
     >
       {PROVIDER_ORDER.map((providerId) => {
@@ -47,7 +48,7 @@ export const ProviderSelector: React.FC<ProviderSelectorProps> = ({
               {hasAccount && (
                 <span
                   className="live-dot live-dot--sm"
-                  title="Active inbox ready"
+                  title={tr('Active inbox ready', 'صندوق نشط جاهز')}
                 />
               )}
               <span className="ui-truncate">{meta.label}</span>

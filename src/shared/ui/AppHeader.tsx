@@ -4,6 +4,7 @@ import { FiSearch, FiArrowLeft, FiUnlock, FiSun, FiMoon } from 'react-icons/fi';
 import { useVault } from '../context/VaultContext';
 import { useTheme } from '../context/ThemeContext';
 import { ToolAccent } from './ToolEmblem';
+import { setLang, tr, useLang } from '../i18n';
 
 export interface AppHeaderProps {
   onOpenCommandPalette: () => void;
@@ -20,6 +21,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const location = useLocation();
   const { isUnlocked, openVaultModal } = useVault();
   const { theme, toggleTheme } = useTheme();
+  const lang = useLang();
+  const nextTheme = theme === 'dark' ? tr('light', 'الفاتح') : tr('dark', 'الداكن');
   const pressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
   const [pressing, setPressing] = useState(false);
@@ -66,10 +69,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               type="button"
               onClick={() => navigate('/')}
               className="icon-btn icon-btn--sm"
-              aria-label="Back to hub"
-              title="Back to hub"
+              aria-label={tr('Back to hub', 'العودة للرئيسية')}
+              title={tr('Back to hub', 'العودة للرئيسية')}
             >
-              <FiArrowLeft size={14} strokeWidth={1.6} />
+              <FiArrowLeft size={14} strokeWidth={1.6} className="flip-rtl" />
             </button>
           )}
 
@@ -83,7 +86,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             onClick={handleTitleClick}
             data-pressing={pressing}
             className="app-header__brand"
-            title="ANAS GAMAL (Hold 2s for Vault)"
+            title={tr('ANAS GAMAL (Hold 2s for Vault)', 'أنس جمال (اضغط ثانيتين للخزنة)')}
           >
             <span className="app-header__brand-mark" aria-hidden="true" />
             <span>ANAS GAMAL</span>
@@ -105,19 +108,30 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               type="button"
               onClick={openVaultModal}
               className="vault-status-btn"
-              title="Private Vault unlocked"
+              title={tr('Private Vault unlocked', 'الخزنة الخاصة مفتوحة')}
             >
               <FiUnlock size={12} strokeWidth={1.6} />
-              <span>Vault</span>
+              <span>{tr('Vault', 'الخزنة')}</span>
             </button>
           )}
 
           <button
             type="button"
+            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+            className="icon-btn lang-toggle"
+            lang={lang === 'ar' ? 'en' : 'ar'}
+            aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+            title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+          >
+            {lang === 'ar' ? 'EN' : 'ع'}
+          </button>
+
+          <button
+            type="button"
             onClick={toggleTheme}
             className="icon-btn"
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            aria-label={tr(`Switch to ${nextTheme} mode`, `التبديل للوضع ${nextTheme}`)}
+            title={tr(`Switch to ${nextTheme} mode`, `التبديل للوضع ${nextTheme}`)}
           >
             {theme === 'dark' ? (
               <FiSun size={14} strokeWidth={1.6} />
@@ -130,11 +144,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             type="button"
             onClick={onOpenCommandPalette}
             className="command-trigger-btn"
-            aria-label="Search workspace"
+            aria-label={tr('Search workspace', 'البحث في مساحة العمل')}
           >
             <FiSearch size={13} strokeWidth={1.6} />
-            <span>Search</span>
-            <span className="kbd-badge hide-on-mobile">Ctrl K</span>
+            <span className="command-trigger-btn__label">{tr('Search', 'بحث')}</span>
+            <span className="kbd-badge hide-on-mobile">{tr('Ctrl K', 'Ctrl K')}</span>
           </button>
         </div>
       </div>

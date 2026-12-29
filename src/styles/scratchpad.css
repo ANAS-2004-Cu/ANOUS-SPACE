@@ -68,7 +68,7 @@
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 22px;
-  text-align: right;
+  text-align: end;
   user-select: none;
   overflow: hidden;
   flex-shrink: 0;

@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Quotation, QuotationSettings } from './invoiceModel';
 import { PRINT_WIDTH, PrintTemplate } from './components/PrintTemplate';
+import { tr } from '../../shared/i18n';
 
 let cachedFontEmbedCss: string | null = null;
 
@@ -92,7 +93,7 @@ async function withOffscreenTemplate<T>(
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     await document.fonts.ready;
     const node = holder.firstElementChild as HTMLElement | null;
-    if (!node) throw new Error('Print template failed to mount.');
+    if (!node) throw new Error(tr('Print template failed to mount.', 'تعذر تجهيز قالب الطباعة.'));
     return await job(node);
   } finally {
     root.unmount();
@@ -102,7 +103,7 @@ async function withOffscreenTemplate<T>(
 
 export function buildQuotationFilename(quotation: Quotation, ext: string): string {
   const stamp = (quotation.updatedAt || new Date().toISOString()).slice(0, 10);
-  return `عرض-سعر-${stamp}.${ext}`;
+  return tr(`quotation-${stamp}.${ext}`, `عرض-سعر-${stamp}.${ext}`);
 }
 
 export async function exportQuotationImage(

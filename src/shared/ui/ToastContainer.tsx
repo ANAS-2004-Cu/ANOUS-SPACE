@@ -6,6 +6,7 @@ import {
   FiInfo,
   FiX,
 } from 'react-icons/fi';
+import { tr, useLang } from '../i18n';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -44,13 +45,15 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
   toasts,
   onDismiss,
 }) => {
+  // Lives outside the routed tree, so it subscribes on its own.
+  useLang();
   if (toasts.length === 0) return null;
 
   return (
     <div
       className="toast-viewport"
       role="region"
-      aria-label="Notifications"
+      aria-label={tr('Notifications', 'التنبيهات')}
       aria-live="polite"
     >
       {toasts.map((toast) => (
@@ -86,7 +89,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            aria-label="Dismiss notification"
+            aria-label={tr('Dismiss notification', 'إغلاق التنبيه')}
             className="icon-btn toast-close-btn"
           >
             <FiX size={14} strokeWidth={1.75} />

@@ -12,6 +12,7 @@ import { Badge } from '../../../shared/ui/Badge';
 import { Input } from '../../../shared/ui/Input';
 import { CustomKeyStatus } from '../useQuickCapsule';
 import { AddressMode, RetrievalLimit, TtlPreset } from '../types';
+import { tr } from '../../../shared/i18n';
 
 const TTL_OPTIONS: Array<{ value: TtlPreset; label: string }> = [
   { value: '10m', label: '10m' },
@@ -22,9 +23,15 @@ const TTL_OPTIONS: Array<{ value: TtlPreset; label: string }> = [
 ];
 
 const VIEW_OPTIONS: Array<{ value: RetrievalLimit; label: string }> = [
-  { value: 1, label: 'Burn (1 view)' },
-  { value: 3, label: '3 views' },
-  { value: null, label: 'Unlimited' },
+  { value: 1, get label() {
+      return tr('Burn (1 view)', 'مرة واحدة ثم تُحذف');
+    } },
+  { value: 3, get label() {
+      return tr('3 views', '3 مشاهدات');
+    } },
+  { value: null, get label() {
+      return tr('Unlimited', 'بلا حدود');
+    } },
 ];
 
 export interface CapsuleOptionsBarProps {
@@ -66,7 +73,7 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
       <div className="ab-option-group">
         <div className="ab-option-group__label">
           <FiKey size={12} />
-          <span>Addressing &amp; Security</span>
+          <span>{tr('Addressing & Security', 'العنوان والأمان')}</span>
         </div>
 
         <div className="ui-row ui-row--sm ui-row--wrap">
@@ -75,9 +82,7 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
             disabled={disabled}
             onClick={() => onAddressModeChange('auto')}
             className={['ab-pill', addressMode === 'auto' ? 'ab-pill--active' : ''].join(' ')}
-          >
-            Auto 6-Char Code
-          </button>
+          >{tr('Auto 6-Char Code', 'كود تلقائي من 6 خانات')}</button>
           <button
             type="button"
             disabled={disabled}
@@ -85,7 +90,7 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
             className={['ab-pill', addressMode === 'custom' ? 'ab-pill--active' : ''].join(' ')}
           >
             <FiShield size={12} />
-            <span>Custom Key (E2EE)</span>
+            <span>{tr('Custom Key (E2EE)', 'مفتاح مخصص (مشفّر)')}</span>
           </button>
 
           {addressMode === 'auto' && (
@@ -94,10 +99,10 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
               disabled={disabled}
               onClick={() => onPinEnabledChange(!pinEnabled)}
               className={['ab-pill', pinEnabled ? 'ab-pill--sage' : ''].join(' ')}
-              title="Add client-side AES-256-GCM encryption protected by a PIN"
+              title={tr('Add client-side AES-256-GCM encryption protected by a PIN', 'إضافة تشفير AES-256-GCM على جهازك محمي برمز PIN')}
             >
               <FiLock size={12} />
-              <span>{pinEnabled ? 'PIN E2EE: On' : '+ PIN Lock'}</span>
+              <span>{pinEnabled ? tr('PIN E2EE: On', 'التشفير برمز PIN: مفعّل') : tr('+ PIN Lock', '+ قفل برمز PIN')}</span>
             </button>
           )}
         </div>
@@ -109,8 +114,8 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
               mono
               value={pinValue}
               onChange={(e) => onPinValueChange(e.target.value)}
-              placeholder="Enter PIN (min 4 chars) for Zero-Knowledge E2EE"
-              aria-label="Capsule encryption PIN"
+              placeholder={tr('Enter PIN (min 4 chars) for Zero-Knowledge E2EE', 'أدخل رمز PIN (4 خانات على الأقل) للتشفير التام')}
+              aria-label={tr('Capsule encryption PIN', 'رمز تشفير الكبسولة')}
               disabled={disabled}
             />
           </div>
@@ -125,30 +130,28 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
                   mono
                   value={customKey}
                   onChange={(e) => onCustomKeyChange(e.target.value)}
-                  placeholder="Define custom passphrase/key (min 6 chars)..."
-                  aria-label="Custom transfer key"
+                  placeholder={tr('Define custom passphrase/key (min 6 chars)...', 'اكتب مفتاحًا أو عبارة سرية (6 خانات على الأقل)...')}
+                  aria-label={tr('Custom transfer key', 'مفتاح النقل المخصص')}
                   autoComplete="off"
                   disabled={disabled}
                 />
               </div>
-              {customKeyStatus === 'checking' && <Badge tone="slate">Checking...</Badge>}
-              {customKeyStatus === 'too_short' && <Badge tone="warning">Min 6 chars</Badge>}
+              {customKeyStatus === 'checking' && <Badge tone="slate">{tr('Checking...', 'جارٍ الفحص...')}</Badge>}
+              {customKeyStatus === 'too_short' && <Badge tone="warning">{tr('Min 6 chars', '6 خانات على الأقل')}</Badge>}
               {customKeyStatus === 'available' && (
                 <Badge tone="success">
                   <FiCheckCircle size={11} />
-                  <span>Available · E2EE</span>
+                  <span>{tr('Available · E2EE', 'متاح · مشفّر')}</span>
                 </Badge>
               )}
               {customKeyStatus === 'taken' && (
                 <Badge tone="danger">
                   <FiXCircle size={11} />
-                  <span>Taken</span>
+                  <span>{tr('Taken', 'مستخدم')}</span>
                 </Badge>
               )}
             </div>
-            <span className="ui-field__hint">
-              Zero-Knowledge: key derives client-side AES-256-GCM encryption; the server never sees raw data or your key.
-            </span>
+            <span className="ui-field__hint">{tr('Zero-Knowledge: key derives client-side AES-256-GCM encryption; the server never sees raw data or your key.', 'تشفير تام: المفتاح يُستخدم للتشفير على جهازك فقط، والخادم لا يرى بياناتك ولا مفتاحك.')}</span>
           </div>
         )}
       </div>
@@ -157,12 +160,12 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
       <div className="ab-option-group">
         <div className="ab-option-group__label">
           <FiClock size={12} />
-          <span>Self-Destruct (Whichever Comes First)</span>
+          <span>{tr('Self-Destruct (Whichever Comes First)', 'الحذف التلقائي (أيهما أقرب)')}</span>
         </div>
 
         <div className="ab-lifecycle-rows">
           <div className="ui-row ui-row--sm ui-row--wrap">
-            <span className="mono ab-mini-label">TTL:</span>
+            <span className="mono ab-mini-label">{tr('TTL:', 'مدة البقاء:')}</span>
             {TTL_OPTIONS.map((opt) => (
               <button
                 key={opt.value}

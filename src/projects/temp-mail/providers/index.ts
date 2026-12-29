@@ -7,6 +7,7 @@ import { tempMailLolAdapter } from './tempMailLol';
 import { tempmailPlusAdapter } from './tempmailPlus';
 import { dropMailAdapter } from './dropMail';
 import { guerrillaMailAdapter } from './guerrillaMail';
+import { tr } from '../../../shared/i18n';
 
 export { generateRandomUsername } from './http';
 export { TEMPMAIL_PLUS_DOMAINS } from './tempmailPlus';
@@ -39,49 +40,65 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
   'grabmail.io': {
     id: 'grabmail.io',
     label: 'GrabMail',
-    shortDescription: 'Zero-signup stateless REST inbox with live public domains, attachments, and message deletion.',
+    get shortDescription() {
+      return tr('Zero-signup stateless REST inbox with live public domains, attachments, and message deletion.', 'صندوق مباشر بدون تسجيل، بنطاقات عامة ومرفقات وحذف للرسائل.');
+    },
     capabilities: grabMailAdapter.capabilities,
   },
   'catchmail.io': {
     id: 'catchmail.io',
     label: 'Catchmail.io',
-    shortDescription: 'Zero-signup stateless inbox with 3 official domains (@catchmail.io, @mailistry.com, @zeppost.com) or custom domain.',
+    get shortDescription() {
+      return tr('Zero-signup stateless inbox with 3 official domains (@catchmail.io, @mailistry.com, @zeppost.com) or custom domain.', 'صندوق بدون تسجيل بثلاثة نطاقات رسمية (@catchmail.io و@mailistry.com و@zeppost.com) أو نطاق مخصص.');
+    },
     capabilities: catchmailAdapter.capabilities,
   },
   'temp-mail.io': {
     id: 'temp-mail.io',
     label: 'Temp-Mail.io',
-    shortDescription: 'Fast REST inbox with custom alias, live domain list, inline bodies, and message deletion.',
+    get shortDescription() {
+      return tr('Fast REST inbox with custom alias, live domain list, inline bodies, and message deletion.', 'صندوق سريع باسم مستعار وقائمة نطاقات حية ونصوص مباشرة وحذف للرسائل.');
+    },
     capabilities: tempMailIoAdapter.capabilities,
   },
   'inboxes.com': {
     id: 'inboxes.com',
     label: 'Inboxes.com',
-    shortDescription: 'Stateless Public v2 addresses with 18+ selectable domains and automatic expiry.',
+    get shortDescription() {
+      return tr('Stateless Public v2 addresses with 18+ selectable domains and automatic expiry.', 'عناوين بأكثر من 18 نطاقًا للاختيار وانتهاء تلقائي.');
+    },
     capabilities: inboxesAdapter.capabilities,
   },
   'tempmail.lol': {
     id: 'tempmail.lol',
     label: 'Tempmail.lol',
-    shortDescription: 'Dynamic v3 server-assigned addresses with token polling and inline message bodies.',
+    get shortDescription() {
+      return tr('Dynamic v3 server-assigned addresses with token polling and inline message bodies.', 'عناوين يحددها الخادم مع متابعة بالرمز ونصوص رسائل مباشرة.');
+    },
     capabilities: tempMailLolAdapter.capabilities,
   },
   'tempmail.plus': {
     id: 'tempmail.plus',
     label: 'TempMail.Plus',
-    shortDescription: 'Stateless custom alias across 8 curated domains with attachments and delete support.',
+    get shortDescription() {
+      return tr('Stateless custom alias across 8 curated domains with attachments and delete support.', 'اسم مستعار مخصص على 8 نطاقات مع المرفقات والحذف.');
+    },
     capabilities: tempmailPlusAdapter.capabilities,
   },
   'dropmail.me': {
     id: 'dropmail.me',
     label: 'DropMail.me',
-    shortDescription: 'Ephemeral GraphQL sessions with selectable domains, auto-assigned prefix, and inline delivery.',
+    get shortDescription() {
+      return tr('Ephemeral GraphQL sessions with selectable domains, auto-assigned prefix, and inline delivery.', 'جلسات مؤقتة بنطاقات للاختيار وبادئة تلقائية وتسليم مباشر.');
+    },
     capabilities: dropMailAdapter.capabilities,
   },
   guerrillamail: {
     id: 'guerrillamail',
     label: 'Guerrilla Mail',
-    shortDescription: 'Classic sid_token mailbox supporting custom alias, 11 selectable domains, scrambled alias toggle, and deletion.',
+    get shortDescription() {
+      return tr('Classic sid_token mailbox supporting custom alias, 11 selectable domains, scrambled alias toggle, and deletion.', 'صندوق sid_token الكلاسيكي باسم مستعار و11 نطاقًا وعنوان مموّه وحذف.');
+    },
     capabilities: guerrillaMailAdapter.capabilities,
   },
 };
@@ -97,17 +114,17 @@ export function getCapabilityBadges(id: MailProviderId): Array<{
   }> = [];
 
   if (cap.mode === 'stateless') {
-    badges.push({ label: 'Stateless', tone: 'sage' });
+    badges.push({ label: tr('Stateless', 'بدون جلسة'), tone: 'sage' });
   } else if (cap.mode === 'token') {
-    badges.push({ label: 'Token Auth', tone: 'slate' });
+    badges.push({ label: tr('Token Auth', 'برمز دخول'), tone: 'slate' });
   } else {
-    badges.push({ label: 'Session', tone: 'slate' });
+    badges.push({ label: tr('Session', 'بجلسة'), tone: 'slate' });
   }
 
   if (cap.supportsCustomUsername) {
-    badges.push({ label: 'Custom Alias', tone: 'neutral' });
+    badges.push({ label: tr('Custom Alias', 'اسم مخصص'), tone: 'neutral' });
   } else {
-    badges.push({ label: 'Auto Prefix', tone: 'ochre' });
+    badges.push({ label: tr('Auto Prefix', 'بادئة تلقائية'), tone: 'ochre' });
   }
 
   if (cap.protocol === 'graphql') {
@@ -115,7 +132,7 @@ export function getCapabilityBadges(id: MailProviderId): Array<{
   }
 
   if (cap.supportsAttachments) {
-    badges.push({ label: 'Attachments', tone: 'sage' });
+    badges.push({ label: tr('Attachments', 'مرفقات'), tone: 'sage' });
   }
 
   if (!cap.supportsDelete) {

@@ -12,6 +12,7 @@ import {
   ToastItem,
   ToastType,
 } from '../ui/ToastContainer';
+import { tr } from '../i18n';
 
 export type { ToastAction, ToastType };
 
@@ -41,13 +42,14 @@ const AlertContext = createContext<AlertContextValue | undefined>(undefined);
 
 function inferToastType(title: string): ToastType {
   const lower = title.toLowerCase();
-  if (lower.includes('error') || lower.includes('fail')) return 'error';
-  if (lower.includes('warn') || lower.includes('expired')) return 'warning';
+  if (lower.includes('error') || lower.includes('fail') || /فشل|تعذر|خطأ/.test(title)) return 'error';
+  if (lower.includes('warn') || lower.includes('expired') || title.includes('انتهت')) return 'warning';
   if (
     lower.includes('copied') ||
     lower.includes('created') ||
     lower.includes('deleted') ||
-    lower.includes('reset')
+    lower.includes('reset') ||
+    title.startsWith('تم ')
   ) {
     return 'success';
   }
@@ -133,7 +135,7 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 export function useAlert(): AlertContextValue {
   const ctx = useContext(AlertContext);
   if (!ctx) {
-    throw new Error('useAlert must be used within an AlertProvider');
+    throw new Error(tr('useAlert must be used within an AlertProvider', 'دور اللاعب X'));
   }
   return ctx;
 }

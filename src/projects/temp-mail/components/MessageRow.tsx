@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FiPaperclip, FiTrash2 } from 'react-icons/fi';
 import { EmailSummary } from '../types';
+import { getLang, tr } from '../../../shared/i18n';
 
 function formatMessageDate(rawDate: string): string {
   if (!rawDate) return '';
@@ -8,7 +9,7 @@ function formatMessageDate(rawDate: string): string {
   if (Number.isNaN(date.getTime())) {
     return rawDate.length <= 24 ? rawDate : '';
   }
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(getLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -39,7 +40,7 @@ export const MessageRow: React.FC<MessageRowProps> = ({
     return () => window.clearTimeout(timer);
   }, [confirmingDelete]);
 
-  const senderDisplay = message.fromName || message.fromAddress || 'Unknown';
+  const senderDisplay = message.fromName || message.fromAddress || tr('Unknown', 'غير معروف');
   const initial = (senderDisplay.charAt(0) || 'U').toUpperCase();
 
   return (
@@ -62,10 +63,10 @@ export const MessageRow: React.FC<MessageRowProps> = ({
       <div className="ui-stack ui-stack--xs ui-flex-1">
         <div className="message-row__sender ui-truncate">{senderDisplay}</div>
         <div className="message-row__subject ui-truncate">
-          {message.subject || '(No subject)'}
+          {message.subject || tr('(No subject)', '(بدون عنوان)')}
         </div>
         <div className="message-row__preview ui-truncate">
-          {message.preview || 'Click to open message'}
+          {message.preview || tr('Click to open message', 'اضغط لفتح الرسالة')}
         </div>
       </div>
 
@@ -84,11 +85,9 @@ export const MessageRow: React.FC<MessageRowProps> = ({
                   setConfirmingDelete(false);
                   onDelete(message.id, e);
                 }}
-                aria-label="Confirm Delete Email"
+                aria-label={tr('Confirm Delete Email', 'تأكيد حذف الرسالة')}
                 className="ui-btn ui-btn--danger ui-btn--sm message-row__confirm-btn"
-              >
-                Confirm?
-              </button>
+              >{tr('Confirm?', 'تأكيد؟')}</button>
             ) : (
               <button
                 type="button"
@@ -96,7 +95,7 @@ export const MessageRow: React.FC<MessageRowProps> = ({
                   e.stopPropagation();
                   setConfirmingDelete(true);
                 }}
-                aria-label="Delete Email"
+                aria-label={tr('Delete Email', 'حذف الرسالة')}
                 className="icon-btn icon-btn--ghost-danger"
               >
                 <FiTrash2 size={14} strokeWidth={1.6} />

@@ -18,6 +18,7 @@ import { ParamsPanel } from './components/ParamsPanel';
 import { ProfitSummaryPanel } from './components/ProfitSummaryPanel';
 import { TurnsComparisonGrid } from './components/TurnsComparisonGrid';
 import { MonthlyLedgerTable } from './components/MonthlyLedgerTable';
+import { tr, useLang } from '../../shared/i18n';
 
 export interface GameyaCalculatorPageProps {
   onOpenCommandPalette: () => void;
@@ -26,6 +27,7 @@ export interface GameyaCalculatorPageProps {
 export const GameyaCalculatorPage: React.FC<GameyaCalculatorPageProps> = ({
   onOpenCommandPalette,
 }) => {
+  const lang = useLang();
   const initialState = useMemo<StoredCalcState>(() => {
     try {
       const raw = getItem(GAMEYA_STORAGE_KEY);
@@ -127,6 +129,7 @@ export const GameyaCalculatorPage: React.FC<GameyaCalculatorPageProps> = ({
     safeFullMonth,
     safeFirstHalf,
     safeSecondHalf,
+    lang,
   ]);
 
   const handleResetDefaults = () => {
@@ -207,23 +210,21 @@ export const GameyaCalculatorPage: React.FC<GameyaCalculatorPageProps> = ({
   return (
     <WorkspaceLayout
       onOpenCommandPalette={onOpenCommandPalette}
-      subtitle="حاسبة استثمار الجمعيات"
+      subtitle={tr('Jameya Investment Calculator', 'حاسبة استثمار الجمعيات')}
       accent="sage"
       width="wide"
-      dir="rtl"
-      mainClassName="rtl-arabic"
+      mainClassName={lang === 'ar' ? 'rtl-arabic' : undefined}
     >
       <ToolBanner
         toolId="gameya-calculator"
         accent="sage"
-        dir="rtl"
-        eyebrow="محاكاة مالية · عائد مركب شهري"
-        title="حاسبة استثمار الجمعيات بالعائد الشهري المركب"
-        description="محاكاة دقيقة لحركة الصندوق والمديونية والأقساط يوم 1 من كل شهر حتى نهاية الجمعية"
+        eyebrow={tr('Financial simulation · Monthly compounding', 'محاكاة مالية · عائد مركب شهري')}
+        title={tr('Jameya calculator with monthly compound returns', 'حاسبة استثمار الجمعيات بالعائد الشهري المركب')}
+        description={tr('Models the fund balance, debt and instalments on the 1st of every month until the jameya ends', 'محاكاة دقيقة لحركة الصندوق والمديونية والأقساط يوم 1 من كل شهر حتى نهاية الجمعية')}
         actions={
           <Button type="button" variant="secondary" size="sm" onClick={handleResetDefaults}>
             <FiRotateCcw size={13} />
-            <span>إعادة ضبط القيم</span>
+            <span>{tr('Reset values', 'إعادة ضبط القيم')}</span>
           </Button>
         }
       />

@@ -2,25 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getItem, removeItem, setItem } from '../../shared/utils/storage';
 import {
   deleteStreamItem,
-  downloadBlobBytes,
   fetchStreamItems,
   presignStreamUploads,
   pushStreamItem,
   requestStreamDownloads,
   toggleStreamItemPin,
-  uploadBlobDirect,
 } from './apiClient';
 import { downloadFilesAsZip, triggerBlobDownload } from './bundleZip';
 import {
-  decryptBytes,
   decryptJsonEnvelope,
   deriveChannelMasterSecret,
   deriveStreamIdentity,
   detectDeviceLabel,
-  encryptBytes,
   encryptJsonEnvelope,
   generateMasterSecretHex,
 } from './crypto';
+import { downloadFile, isAbortError, uploadFiles } from './transfer';
+import { describeProgress, percentOf } from './progress';
 import {
   BundleItemManifest,
   CapsuleBundleManifest,
@@ -30,6 +28,7 @@ import {
   StreamProfile,
   StreamProfileKind,
 } from './types';
+import { tr } from '../../shared/i18n';
 
 const ANON_SECRET_KEY = 'anous_airbridge_anon_stream_secret_v1';
 const CUSTOM_CHANNEL_KEY = 'anous_airbridge_custom_channel_v1';
@@ -96,6 +95,11 @@ export function usePrivateStream(options: {
   const [downloadingIds, setDownloadingIds] = useState<Record<string, number>>({});
   const artifactsRef = useRef(artifacts);
   artifactsRef.current = artifacts;
+  const inFlightRef = useRef(new Map<string, Promise<DecryptedFileArtifact>>());
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const lastSignatureRef = useRef('');
+
+  const cancelPush = useCallback(() => uploadAbortRef.current?.abort(), []);
 
   const clearStreamArtifacts = useCallback(() => {
     for (const art of Object.values(artifactsRef.current)) {
@@ -132,12 +136,12 @@ export function usePrivateStream(options: {
     const resolveProfile = async () => {
       let kind: StreamProfileKind = preferredKind;
       let masterSecretHex = '';
-      let label = 'Device Stream';
+      let label = tr('Device Stream', 'قناة الجهاز');
       let channelName: string | undefined;
 
       if (kind === 'vault' && isVaultUnlocked && vaultStreamSeed) {
         masterSecretHex = vaultStreamSeed;
-        label = 'Vault Personal Stream';
+        label = tr('Vault Personal Stream', 'قناة الخزنة الشخصية');
       } else if (kind === 'channel' && storedChannel) {
         masterSecretHex = storedChannel.masterSecretHex;
         channelName = storedChannel.channelName;
@@ -145,7 +149,7 @@ export function usePrivateStream(options: {
       } else {
         kind = 'anonymous';
         masterSecretHex = getOrCreateAnonymousSecret();
-        label = 'Paired Device Stream';
+        label = tr('Paired Device Stream', 'قناة الأجهزة المرتبطة');
       }
 
       const derived = await deriveStreamIdentity(masterSecretHex);
@@ -173,7 +177,7 @@ export function usePrivateStream(options: {
 
   const syncStream = useCallback(
     async (silent = false) => {
-      if (!profile) return;
+      if (!profile) return false;
       if (!silent) setIsLoading(true);
       setIsSyncing(true);
       try {
@@ -204,17 +208,24 @@ export function usePrivateStream(options: {
                 pinned: raw.pinned,
                 summary: raw.summary,
                 manifest: null,
-                decryptionError: 'Unable to decrypt item with current stream key.',
+                decryptionError: tr('Unable to decrypt item with current stream key.', 'تعذر فك تشفير العنصر بمفتاح القناة الحالي.'),
                 blobs: raw.blobs,
               };
             }
           })
         );
+        const signature = `${profile.streamId}|${res.items
+          .map((it) => `${it.id}:${it.pinned}`)
+          .join(',')}`;
+        const changed = signature !== lastSignatureRef.current;
+        lastSignatureRef.current = signature;
         setItems(decrypted);
         setLastSyncedAt(Date.now());
         setStreamError(null);
+        return changed;
       } catch (err) {
-        setStreamError(err instanceof Error ? err.message : 'Unable to sync Private Stream.');
+        setStreamError(err instanceof Error ? err.message : tr('Unable to sync Private Stream.', 'تعذرت مزامنة القناة الخاصة.'));
+        return false;
       } finally {
         setIsLoading(false);
         setIsSyncing(false);
@@ -223,25 +234,35 @@ export function usePrivateStream(options: {
     [profile]
   );
 
-  // Sync immediately on profile switch or entering stream tab + adaptive 5s polling while visible
+  // Sync on profile switch / tab entry, then poll with backoff (5s → 30s while nothing changes)
   useEffect(() => {
     if (!profile || !active) return;
-    void syncStream(false);
+    let timer = 0;
+    let delay = 5000;
+    let stopped = false;
 
-    const interval = window.setInterval(() => {
+    const tick = async (silent: boolean) => {
+      window.clearTimeout(timer);
       if (document.visibilityState === 'visible') {
-        void syncStream(true);
+        const changed = await syncStream(silent);
+        delay = changed ? 5000 : Math.min(30_000, delay * 1.5);
       }
-    }, 5000);
+      if (stopped) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void tick(true), delay);
+    };
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        void syncStream(true);
-      }
+      if (document.visibilityState !== 'visible') return;
+      delay = 5000;
+      void tick(true);
     };
+
+    void tick(false);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.clearInterval(interval);
+      stopped = true;
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [profile, active, syncStream]);
@@ -253,24 +274,21 @@ export function usePrivateStream(options: {
       files: StagedFile[],
       pinned = false
     ): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Stream not initialized yet.' };
+      if (!profile) return { ok: false, error: tr('Stream not initialized yet.', 'القناة لم تتم تهيئتها بعد.') };
       const trimmedText = text.trim();
       if (!trimmedText && files.length === 0) {
-        return { ok: false, error: 'Paste text or attach files to push to your Private Stream.' };
+        return { ok: false, error: tr('Paste text or attach files to push to your Private Stream.', 'الصق نصًا أو أرفق ملفات لإرسالها إلى قناتك الخاصة.') };
       }
 
       setIsPushing(true);
       setPushProgress(0);
-      setPushPhase('Encrypting for Private Stream...');
+      setPushPhase(tr('Encrypting for Private Stream...', 'جارٍ التشفير للقناة الخاصة...'));
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
 
       try {
         const manifestItems: BundleItemManifest[] = [];
-        const uploadedBlobs: Array<{
-          blobId: string;
-          objectKey: string;
-          sizeBytes: number;
-          ivB64?: string;
-        }> = [];
+        let uploadedBlobs: Array<{ blobId: string; objectKey: string; sizeBytes: number }> = [];
 
         if (trimmedText) {
           manifestItems.push({
@@ -282,70 +300,22 @@ export function usePrivateStream(options: {
         }
 
         if (files.length > 0) {
-          const encryptedFiles: Array<{
-            staged: StagedFile;
-            blobId: string;
-            ciphertext: Uint8Array;
-            ivB64: string;
-          }> = [];
-
-          for (let i = 0; i < files.length; i += 1) {
-            const staged = files[i];
-            setPushPhase(`Encrypting ${staged.name} (${i + 1}/${files.length})...`);
-            const raw = new Uint8Array(await staged.file.arrayBuffer());
-            const { ciphertext, ivB64 } = await encryptBytes(raw, profile.encKey);
-            encryptedFiles.push({
-              staged,
-              blobId: `sf${i + 1}_${staged.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12)}`,
-              ciphertext,
-              ivB64,
-            });
-          }
-
-          setPushPhase('Requesting direct upload URLs...');
-          const presign = await presignStreamUploads(
-            profile.streamId,
-            profile.authToken,
-            encryptedFiles.map((ef) => ({
-              blobId: ef.blobId,
-              sizeBytes: ef.ciphertext.byteLength,
-            }))
-          );
-
-          const totalBytes = encryptedFiles.reduce((s, ef) => s + ef.ciphertext.byteLength, 0) || 1;
-          let completed = 0;
-
-          for (let i = 0; i < encryptedFiles.length; i += 1) {
-            const ef = encryptedFiles[i];
-            const target = presign.uploads.find((u) => u.blobId === ef.blobId) || presign.uploads[i];
-            setPushPhase(`Uploading ${ef.staged.name} (${i + 1}/${encryptedFiles.length})...`);
-
-            await uploadBlobDirect(target, ef.ciphertext, (loaded) => {
-              setPushProgress(Math.min(99, Math.round(((completed + loaded) / totalBytes) * 100)));
-            });
-            completed += ef.ciphertext.byteLength;
-            setPushProgress(Math.min(99, Math.round((completed / totalBytes) * 100)));
-
-            uploadedBlobs.push({
-              blobId: target.blobId,
-              objectKey: target.objectKey,
-              sizeBytes: ef.ciphertext.byteLength,
-              ivB64: ef.ivB64,
-            });
-
-            manifestItems.push({
-              id: ef.staged.id,
-              kind: 'file',
-              name: ef.staged.name,
-              mimeType: ef.staged.mimeType || 'application/octet-stream',
-              sizeBytes: ef.staged.sizeBytes,
-              blobId: target.blobId,
-              ivB64: ef.ivB64,
-            });
-          }
+          const uploaded = await uploadFiles({
+            files,
+            encKey: profile.encKey,
+            presign: (parts) =>
+              presignStreamUploads(profile.streamId, profile.authToken, parts),
+            signal: controller.signal,
+            onProgress: (p) => {
+              setPushProgress(Math.min(99, percentOf(p)));
+              setPushPhase(describeProgress(tr('Uploading', 'جارٍ الرفع'), p));
+            },
+          });
+          uploadedBlobs = uploaded.blobs;
+          manifestItems.push(...uploaded.items);
         }
 
-        setPushPhase('Syncing encrypted envelope...');
+        setPushPhase(tr('Syncing encrypted envelope...', 'جارٍ مزامنة البيانات المشفّرة...'));
         const manifest: CapsuleBundleManifest = {
           version: 1,
           createdAt: Date.now(),
@@ -382,9 +352,10 @@ export function usePrivateStream(options: {
         setLastSyncedAt(Date.now());
         return { ok: true };
       } catch (err) {
+        if (isAbortError(err)) return { ok: false, error: tr('Upload cancelled.', 'تم إلغاء الرفع.') };
         return {
           ok: false,
-          error: err instanceof Error ? err.message : 'Failed to push item to Private Stream.',
+          error: err instanceof Error ? err.message : tr('Failed to push item to Private Stream.', 'تعذر إرسال العنصر إلى القناة.'),
         };
       } finally {
         setIsPushing(false);
@@ -397,7 +368,7 @@ export function usePrivateStream(options: {
 
   const handleTogglePin = useCallback(
     async (item: DecryptedStreamItem): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Stream unavailable.' };
+      if (!profile) return { ok: false, error: tr('Stream unavailable.', 'القناة غير متاحة.') };
       const nextPinned = !item.pinned;
       try {
         const res = await toggleStreamItemPin(
@@ -415,7 +386,7 @@ export function usePrivateStream(options: {
         );
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : 'Unable to update pin.' };
+        return { ok: false, error: err instanceof Error ? err.message : tr('Unable to update pin.', 'تعذر تحديث التثبيت.') };
       }
     },
     [profile]
@@ -423,13 +394,13 @@ export function usePrivateStream(options: {
 
   const handleDeleteItem = useCallback(
     async (itemId: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Stream unavailable.' };
+      if (!profile) return { ok: false, error: tr('Stream unavailable.', 'القناة غير متاحة.') };
       try {
         await deleteStreamItem(profile.streamId, profile.authToken, itemId);
         setItems((prev) => prev.filter((it) => it.id !== itemId));
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : 'Unable to delete item.' };
+        return { ok: false, error: err instanceof Error ? err.message : tr('Unable to delete item.', 'تعذر حذف العنصر.') };
       }
     },
     [profile]
@@ -440,57 +411,53 @@ export function usePrivateStream(options: {
       streamItem: DecryptedStreamItem,
       fileItem: BundleItemManifest
     ): Promise<DecryptedFileArtifact> => {
-      if (!profile) throw new Error('Stream unavailable.');
-      if (!fileItem.blobId) throw new Error('Missing file blob reference.');
+      if (!profile) throw new Error(tr('Stream unavailable.', 'القناة غير متاحة.'));
       const cacheKey = `${streamItem.id}:${fileItem.id}`;
       const existing = artifactsRef.current[cacheKey];
       if (existing) return existing;
+      const pending = inFlightRef.current.get(cacheKey);
+      if (pending) return pending;
 
-      setDownloadingIds((prev) => ({ ...prev, [cacheKey]: 1 }));
-      try {
-        const { downloads } = await requestStreamDownloads(
-          profile.streamId,
-          profile.authToken,
-          streamItem.id
-        );
-        const dl = downloads.find((d) => d.blobId === fileItem.blobId);
-        if (!dl) throw new Error('Download URL not found for file.');
-
-        const cipherBytes = await downloadBlobBytes(dl.url, (loaded, total) => {
-          const pct = total > 0 ? Math.min(98, Math.round((loaded / total) * 100)) : 50;
-          setDownloadingIds((prev) => ({ ...prev, [cacheKey]: pct }));
-        });
-
-        const ivB64 = fileItem.ivB64 || dl.ivB64;
-        if (!ivB64) throw new Error('Missing file decryption IV.');
-        const plainBytes = await decryptBytes(cipherBytes, ivB64, profile.encKey);
-
-        const copy = new Uint8Array(plainBytes.byteLength);
-        copy.set(plainBytes);
-        const blob = new Blob([copy.buffer], {
-          type: fileItem.mimeType || 'application/octet-stream',
-        });
-        const objectUrl = URL.createObjectURL(blob);
-
-        const artifact: DecryptedFileArtifact = {
-          itemId: fileItem.id,
-          blobId: fileItem.blobId,
-          name: fileItem.name || 'download',
-          mimeType: fileItem.mimeType || 'application/octet-stream',
-          sizeBytes: blob.size,
-          blob,
-          objectUrl,
-        };
-
-        setArtifacts((prev) => ({ ...prev, [cacheKey]: artifact }));
-        return artifact;
-      } finally {
-        setDownloadingIds((prev) => {
-          const next = { ...prev };
-          delete next[cacheKey];
-          return next;
-        });
-      }
+      const task = (async () => {
+        setDownloadingIds((prev) => ({ ...prev, [cacheKey]: 1 }));
+        try {
+          const { downloads } = await requestStreamDownloads(
+            profile.streamId,
+            profile.authToken,
+            streamItem.id
+          );
+          const blob = await downloadFile({
+            item: fileItem,
+            downloads,
+            encKey: profile.encKey,
+            onProgress: (p) =>
+              setDownloadingIds((prev) => ({
+                ...prev,
+                [cacheKey]: Math.max(1, Math.min(98, percentOf(p))),
+              })),
+          });
+          const artifact: DecryptedFileArtifact = {
+            itemId: fileItem.id,
+            name: fileItem.name || 'download',
+            mimeType: fileItem.mimeType || 'application/octet-stream',
+            sizeBytes: blob.size,
+            blob,
+            objectUrl: URL.createObjectURL(blob),
+          };
+          artifactsRef.current = { ...artifactsRef.current, [cacheKey]: artifact };
+          setArtifacts(artifactsRef.current);
+          return artifact;
+        } finally {
+          inFlightRef.current.delete(cacheKey);
+          setDownloadingIds((prev) => {
+            const next = { ...prev };
+            delete next[cacheKey];
+            return next;
+          });
+        }
+      })();
+      inFlightRef.current.set(cacheKey, task);
+      return task;
     },
     [profile]
   );
@@ -537,7 +504,7 @@ export function usePrivateStream(options: {
       void deriveStreamIdentity(masterSecretHex).then((derived) => {
         setProfile({
           kind: 'anonymous',
-          label: 'Paired Device Stream',
+          label: tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),
           masterSecretHex,
           streamId: derived.streamId,
           authToken: derived.authToken,
@@ -553,10 +520,10 @@ export function usePrivateStream(options: {
       const cleanName = channelName.trim();
       const cleanPass = passphrase.trim();
       if (cleanName.length < 3) {
-        return { ok: false, error: 'Channel name must be at least 3 characters.' };
+        return { ok: false, error: tr('Channel name must be at least 3 characters.', 'اسم القناة يجب ألا يقل عن 3 خانات.') };
       }
       if (cleanPass.length < 6) {
-        return { ok: false, error: 'Passphrase must be at least 6 characters.' };
+        return { ok: false, error: tr('Passphrase must be at least 6 characters.', 'العبارة السرية يجب ألا تقل عن 6 خانات.') };
       }
       const secretHex = await deriveChannelMasterSecret(cleanName, cleanPass);
       const next: StoredChannel = { channelName: cleanName, masterSecretHex: secretHex };
@@ -583,7 +550,7 @@ export function usePrivateStream(options: {
       setItems([]);
       setProfile({
         kind: 'anonymous',
-        label: 'Paired Device Stream',
+        label: tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),
         masterSecretHex: fresh,
         streamId: derived.streamId,
         authToken: derived.authToken,
@@ -592,8 +559,19 @@ export function usePrivateStream(options: {
     });
   }, [clearStreamArtifacts]);
 
+  // The stored label was picked in whatever language was active when the stream was derived.
+  const localizedProfile = profile && {
+    ...profile,
+    label:
+      profile.kind === 'vault'
+        ? tr('Vault Personal Stream', 'قناة الخزنة الشخصية')
+        : profile.kind === 'channel'
+          ? profile.label
+          : tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),
+  };
+
   return {
-    profile,
+    profile: localizedProfile,
     preferredKind,
     setPreferredKind,
     storedChannel,
@@ -609,6 +587,7 @@ export function usePrivateStream(options: {
     downloadingIds,
     syncStream,
     pushToStream,
+    cancelPush,
     handleTogglePin,
     handleDeleteItem,
     fetchAndDecryptStreamFile,
