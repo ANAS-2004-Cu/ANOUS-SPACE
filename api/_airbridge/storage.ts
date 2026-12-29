@@ -33,7 +33,7 @@ export interface AirBridgeKvStore {
   ttl(key: string): Promise<number>;
   incrWithExpiry(key: string, windowSeconds: number): Promise<{ count: number; ttlSeconds: number }>;
   zadd(key: string, score: number, member: string): Promise<void>;
-  zrem(key: string, ...members: string[]): Promise<void>;
+  zrem(key: string, ...members: string[]): Promise<number>;
   zrangeByScore(key: string, min: number | '-inf', max: number | '+inf'): Promise<string[]>;
   zrevrange(key: string, start: number, stop: number): Promise<string[]>;
   zcard(key: string): Promise<number>;
@@ -59,6 +59,7 @@ export interface AirBridgeBlobStore {
   }>;
   presignGet(objectKey: string, originBase: string, expiresSeconds?: number): Promise<string>;
   putObject(objectKey: string, bytes: Uint8Array, contentType?: string): Promise<void>;
+  getObject(objectKey: string): Promise<Uint8Array | null>;
   deleteObjects(objectKeys: string[]): Promise<void>;
   ensureBucketCors(kv: AirBridgeKvStore): Promise<void>;
   // Dev-only hooks used by /api/airbridge/_dev_blob/*
@@ -240,9 +241,9 @@ class UpstashKvStore implements AirBridgeKvStore {
     await this.cmd(['ZADD', key, String(score), member]);
   }
 
-  async zrem(key: string, ...members: string[]): Promise<void> {
-    if (members.length === 0) return;
-    await this.cmd(['ZREM', key, ...members]);
+  async zrem(key: string, ...members: string[]): Promise<number> {
+    if (members.length === 0) return 0;
+    return Number(await this.cmd<number>(['ZREM', key, ...members]));
   }
 
   async zrangeByScore(
@@ -407,10 +408,10 @@ class MemoryKvStore implements AirBridgeKvStore {
     z.set(member, score);
   }
 
-  async zrem(key: string, ...members: string[]): Promise<void> {
+  async zrem(key: string, ...members: string[]): Promise<number> {
     const z = this.zsets.get(key);
-    if (!z) return;
-    for (const m of members) z.delete(m);
+    if (!z) return 0;
+    return members.filter((m) => z.delete(m)).length;
   }
 
   async zrangeByScore(
@@ -714,6 +715,13 @@ class S3BlobStore implements AirBridgeBlobStore {
     }
   }
 
+  async getObject(objectKey: string): Promise<Uint8Array | null> {
+    const res = await this.aws.fetch(this.buildObjectUrl(objectKey).toString());
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Object storage read failed (HTTP ${res.status}).`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   async deleteObjects(objectKeys: string[]): Promise<void> {
     if (objectKeys.length === 0) return;
     await Promise.allSettled(
@@ -785,6 +793,10 @@ class DevMemoryBlobStore implements AirBridgeBlobStore {
     this.blobs.set(objectKey, { bytes, contentType });
   }
 
+  async getObject(objectKey: string): Promise<Uint8Array | null> {
+    return this.blobs.get(objectKey)?.bytes ?? null;
+  }
+
   async deleteObjects(objectKeys: string[]): Promise<void> {
     for (const key of objectKeys) {
       this.blobs.delete(key);
@@ -840,24 +852,8 @@ export async function sweepExpiredBlobs(
   const expiredMembers = await kv.zrangeByScore(STORAGE_LEDGER_KEY, '-inf', nowMs);
   if (expiredMembers.length === 0) return;
 
-  const keysToDelete: string[] = [];
-  let bytesFreed = 0;
-
-  for (const member of expiredMembers) {
-    const parsed = parseLedgerMember(member);
-    if (parsed) {
-      keysToDelete.push(parsed.objectKey);
-      bytesFreed += parsed.sizeBytes;
-    }
-  }
-
-  await kv.zrem(STORAGE_LEDGER_KEY, ...expiredMembers);
-  if (bytesFreed > 0) {
-    await kv.incrBy(STORAGE_ACTIVE_BYTES_KEY, -bytesFreed);
-  }
-  if (keysToDelete.length > 0) {
-    await blobs.deleteObjects(keysToDelete);
-  }
+  const parsed = expiredMembers.map(parseLedgerMember).filter((p) => p !== null);
+  await releaseBlobsAndDelete(kv, blobs, parsed);
 }
 
 export async function getActiveStorageBytes(kv: AirBridgeKvStore): Promise<number> {
@@ -915,9 +911,13 @@ export async function releaseBlobsAndDelete(
   items: Array<{ objectKey: string; sizeBytes: number }>
 ): Promise<void> {
   if (items.length === 0) return;
-  const members = items.map((i) => makeLedgerMember(i.objectKey, i.sizeBytes));
-  const totalBytes = items.reduce((sum, i) => sum + Math.max(0, Math.trunc(i.sizeBytes)), 0);
-  await kv.zrem(STORAGE_LEDGER_KEY, ...members);
+  const freed = await Promise.all(
+    items.map(async (i) => {
+      const removed = await kv.zrem(STORAGE_LEDGER_KEY, makeLedgerMember(i.objectKey, i.sizeBytes));
+      return removed > 0 ? Math.max(0, Math.trunc(i.sizeBytes)) : 0;
+    })
+  );
+  const totalBytes = freed.reduce((sum, n) => sum + n, 0);
   if (totalBytes > 0) {
     await kv.incrBy(STORAGE_ACTIVE_BYTES_KEY, -totalBytes);
   }

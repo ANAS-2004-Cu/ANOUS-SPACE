@@ -100,47 +100,59 @@ export async function deriveCapsuleStorageKey(
   return `ab:cap:custom:${peppered}`;
 }
 
+export type RelayOperation = 'put' | 'get';
+
 export async function createRelayToken(
+  operation: RelayOperation,
   objectKey: string,
   maxBytes: number,
-  ttlSeconds = 600
+  ttlSeconds: number
 ): Promise<string> {
   const expiresAt = Date.now() + ttlSeconds * 1000;
-  const payload = JSON.stringify({ k: objectKey, s: Math.trunc(maxBytes), e: expiresAt });
+  const payload = JSON.stringify({
+    o: operation,
+    k: objectKey,
+    s: Math.trunc(maxBytes),
+    e: expiresAt,
+  });
   const encoded = btoa(payload).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const sig = await hmacSha256Hex(getServerPepper(), `airbridge:relay:v1:${encoded}`);
+  const sig = await hmacSha256Hex(getServerPepper(), `airbridge:relay:v2:${encoded}`);
   return `${encoded}.${sig}`;
 }
 
 export async function verifyRelayToken(
-  token: string
+  token: string,
+  operation: RelayOperation
 ): Promise<{ ok: true; objectKey: string; maxBytes: number } | { ok: false; error: string }> {
   const dot = token.indexOf('.');
   if (dot <= 0 || dot === token.length - 1) {
-    return { ok: false, error: 'Malformed relay upload token.' };
+    return { ok: false, error: 'Malformed relay token.' };
   }
   const encoded = token.slice(0, dot);
   const sig = token.slice(dot + 1);
-  const expected = await hmacSha256Hex(getServerPepper(), `airbridge:relay:v1:${encoded}`);
+  const expected = await hmacSha256Hex(getServerPepper(), `airbridge:relay:v2:${encoded}`);
   if (!timingSafeEqual(sig, expected)) {
-    return { ok: false, error: 'Invalid relay upload token signature.' };
+    return { ok: false, error: 'Invalid relay token signature.' };
   }
   try {
     const padded = encoded.replace(/-/g, '+').replace(/_/g, '/');
     const padLen = (4 - (padded.length % 4)) % 4;
     const raw = atob(padded + '='.repeat(padLen));
-    const parsed = JSON.parse(raw) as { k?: string; s?: number; e?: number };
+    const parsed = JSON.parse(raw) as { o?: string; k?: string; s?: number; e?: number };
     if (!parsed.k || typeof parsed.s !== 'number' || typeof parsed.e !== 'number') {
-      return { ok: false, error: 'Corrupt relay upload token.' };
+      return { ok: false, error: 'Corrupt relay token.' };
+    }
+    if (parsed.o !== operation) {
+      return { ok: false, error: 'Relay token not valid for this operation.' };
     }
     if (parsed.e <= Date.now()) {
-      return { ok: false, error: 'Relay upload token expired. Please retry.' };
+      return { ok: false, error: 'Relay token expired. Please retry.' };
     }
     if (parsed.k.includes('..') || (!parsed.k.startsWith('cap/') && !parsed.k.startsWith('str/'))) {
       return { ok: false, error: 'Invalid relay object key scope.' };
     }
     return { ok: true, objectKey: parsed.k, maxBytes: parsed.s };
   } catch {
-    return { ok: false, error: 'Unable to parse relay upload token.' };
+    return { ok: false, error: 'Unable to parse relay token.' };
   }
 }
