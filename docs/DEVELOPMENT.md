@@ -13,6 +13,7 @@ GitHub (ANAS-2004-Cu/ANOUS-SPACE)
 Vercel (الموقع + دوال api/)  ── https://anous-space.vercel.app
    ├── /api/airbridge/*  ──► Upstash Redis   (البيانات: الأكواد، القنوات، الربط، الحدود)
    │                     └─► Backblaze B2    (الملفات نفسها)
+   ├── /api/game         ──► Upstash Redis   (غرف «بنك الحظ» أونلاين)
    ├── /api/<mail>       ──► مزودي البريد المؤقت (من غير مفاتيح)
    └── /api/vault        ──► بيقارن بكلمة السر المحفوظة في Vercel
 
@@ -24,7 +25,7 @@ Vercel (الموقع + دوال api/)  ── https://anous-space.vercel.app
 | الخدمة | بتعمل إيه | مكان إدارتها | الكود اللي بيكلمها |
 | :--- | :--- | :--- | :--- |
 | Vercel | الاستضافة والدوال | vercel.com ← مشروع `anous-space` | `vercel.json` و`api/` |
-| Upstash Redis | بيانات AirBridge | console.upstash.com ← قاعدة `airbridge-db` | `api/_airbridge/storage/kv-upstash.ts` |
+| Upstash Redis | بيانات AirBridge وغرف «بنك الحظ» | console.upstash.com ← قاعدة `airbridge-db` | `api/_airbridge/storage/kv-upstash.ts` |
 | Backblaze B2 | ملفات AirBridge | secure.backblaze.com ← bucket `anous-airbridge-files` (`us-east-005`) | `api/_airbridge/storage/blobs-s3.ts` |
 | مزودي البريد (8) | صناديق البريد المؤقت | مفيش حساب | `api/*.ts` و`src/features/temp-mail/providers/` |
 | Google Fonts | الخطوط | — | `index.html` |

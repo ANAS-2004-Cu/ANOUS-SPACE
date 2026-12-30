@@ -15,11 +15,11 @@ A personal web workspace: file and text transfer, disposable email, a scratchpad
 | [Temp-Mail](src/features/temp-mail/README.md) | `/temp-mail` | Disposable email across 8 providers |
 | [Tic-Tac-Toe](src/features/tic-tac-toe/README.md) | `/tic-tac-toe` | Classic and 3-marker modes |
 | [Number Guess](src/features/guess-game/README.md) | `/guess-game` | Guess 0–99 in 10 tries |
-| [Bank El Haz](src/features/city-trader/README.md) | `/city-trader` | Property board game for 2–6 players, one device or against the computer |
+| [Bank El Haz](src/features/city-trader/README.md) | `/city-trader` | Property board game for 2–6 players: one device, against the computer, or online with a room code |
 
 ## Quick start
 
-Needs Node 22.12+. No accounts or keys are needed for local development: AirBridge falls back to in-memory storage.
+Needs Node 22.12+. No accounts or keys are needed for local development: AirBridge and online game rooms fall back to in-memory storage.
 
 ```bash
 npm install
