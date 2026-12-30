@@ -12,10 +12,13 @@ export const Car: React.FC<{ player: number }> = ({ player }) => (
         strokeWidth="1.500"
       />
       <path d="M14 8q2-4 6-4v4zM22 4q4 0 6 4h-6z" fill="#d9f1ff" />
-      <circle cx="11" cy="17" r="4" fill="#1b120a" />
-      <circle cx="30" cy="17" r="4" fill="#1b120a" />
-      <circle cx="11" cy="17" r="1.500" fill="#c9c2b6" />
-      <circle cx="30" cy="17" r="1.500" fill="#c9c2b6" />
+      {[11, 30].map((x) => (
+        <g key={x} className="ct-car__wheel">
+          <circle cx={x} cy="17" r="4" fill="#1b120a" />
+          {/* Spokes, so the wheel is seen to turn. */}
+          <path d={`M${x - 2.6} 17h5.2M${x} 14.4v5.2`} stroke="#c9c2b6" strokeWidth="1.2" />
+        </g>
+      ))}
     </svg>
   </span>
 );

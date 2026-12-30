@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiBookOpen } from 'react-icons/fi';
 import { Button } from '../../shared/ui/Button';
 import { Modal } from '../../shared/ui/Modal';
+import { ToolBanner } from '../../shared/ui/ToolBanner';
+import { WorkspaceLayout } from '../../shared/ui/WorkspaceLayout';
 import { recordRecentProject } from '../../shared/utils/recentTools';
 import { tr } from '../../shared/i18n';
 import { GameTable } from './components/GameTable';
@@ -33,8 +33,7 @@ const howToPlay = (): string[] => [
   ),
 ];
 
-export const CityTraderPage: React.FC = () => {
-  const navigate = useNavigate();
+export const CityTraderPage: React.FC<{ onOpenCommandPalette: () => void }> = ({ onOpenCommandPalette }) => {
   const { match, msLeft, dispatch, start, quit } = useCityTrader();
   const [dialog, setDialog] = useState<'rules' | 'settings' | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
@@ -52,17 +51,8 @@ export const CityTraderPage: React.FC = () => {
   const title = tr('City Trader', 'تاجر المدن');
 
   return (
+    <WorkspaceLayout onOpenCommandPalette={onOpenCommandPalette} subtitle={title} accent="ochre" width="wide">
     <div className="ct-app" data-motion={motion ? 'on' : 'off'}>
-      <header className="ct-top">
-        <button type="button" className="ct-round" onClick={() => navigate('/')} aria-label={tr('Back to hub', 'العودة للرئيسية')}>
-          <FiArrowLeft className="flip-rtl" />
-        </button>
-        <h1>{title}</h1>
-        <button type="button" className="ct-round" onClick={() => setDialog('rules')} aria-label={tr('How to Play', 'طريقة اللعب')}>
-          <FiBookOpen />
-        </button>
-      </header>
-
       {match ? (
         <GameTable
           key={match.id}
@@ -75,7 +65,17 @@ export const CityTraderPage: React.FC = () => {
           onSettings={() => setDialog('settings')}
         />
       ) : (
-        <SetupScreen onStart={start} />
+        <>
+          <ToolBanner
+            toolId="city-trader"
+            accent="ochre"
+            eyebrow={tr('Board game', 'لعبة طاولة')}
+            title={title}
+            description={tr('Buy cities, collect rent and outlast everyone.', 'اشتري المدن، حصّل الإيجار، وخليك آخر واحد واقف.')}
+            actions={<Button onClick={() => setDialog('rules')}>{tr('How to Play', 'طريقة اللعب')}</Button>}
+          />
+          <SetupScreen onStart={start} />
+        </>
       )}
 
       <Modal open={dialog === 'rules'} onClose={close} title={tr('How to Play', 'طريقة اللعب')}>
@@ -117,5 +117,6 @@ export const CityTraderPage: React.FC = () => {
         </div>
       </Modal>
     </div>
+    </WorkspaceLayout>
   );
 };

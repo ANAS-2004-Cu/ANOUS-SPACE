@@ -112,7 +112,7 @@ const AppRoutes: React.FC = () => {
           />
           <Route
             path="/city-trader"
-            element={<CityTraderPage />}
+            element={<CityTraderPage onOpenCommandPalette={openCommandPalette} />}
           />
           <Route
             path="/gameya-calculator"

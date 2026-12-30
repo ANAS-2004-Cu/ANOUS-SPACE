@@ -84,6 +84,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
             data-group={t.group}
             data-mortgaged={game.mortgaged[i] || undefined}
             data-owned={owner !== null || undefined}
+            data-passing={(mover >= 0 && positions[mover] === i) || undefined}
             data-here={here.length > 0 || undefined}
             aria-label={label}
             onClick={() => onSelect(i)}
@@ -130,7 +131,13 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
               style={{ transform: `translate(${spots[at].x + shift}px, ${spots[at].y}px)` }}
             >
               <span key={at} className="ct-token__hop">
+                <span className="ct-token__dust" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
                 <Car player={j} />
+                <span className="ct-token__ring" aria-hidden="true" />
               </span>
             </span>
           );
