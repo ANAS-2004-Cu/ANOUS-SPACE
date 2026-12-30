@@ -1,10 +1,9 @@
 import React from 'react';
-import { AVATARS, PLAYER_COLORS } from './shared';
+import { PLAYER_COLORS } from './shared';
 
-/** A little car in the player's colour with their mascot at the wheel. */
+/** A little car in the player's colour. */
 export const Car: React.FC<{ player: number }> = ({ player }) => (
   <span className="ct-car">
-    <span className="ct-car__driver" aria-hidden="true">{AVATARS[player]}</span>
     <svg viewBox="0 0 40 22" aria-hidden="true">
       <path
         d="M3 16V11q0-2 3-2.500L10 8q3-6 8-6h6q5 0 8 6l4 1q2 .6 2 3v4z"

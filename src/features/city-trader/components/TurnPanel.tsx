@@ -6,7 +6,8 @@ import { actingPlayer, cardOptions, currentCard } from '../lib/engine';
 import { RULES } from '../lib/rules';
 import { Action, GameState } from '../lib/types';
 import { Dice } from './Dice';
-import { AVATARS, money, txt } from './shared';
+import { Avatar } from './Avatar';
+import { money, txt } from './shared';
 
 export interface TurnPanelProps {
   game: GameState;
@@ -70,19 +71,20 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
             </>
           );
         }
-        return (
-          <>
-            {p.doubleNext && <p>{tr('This roll counts double.', 'الرمية دي بالضعف.')}</p>}
-            <Button variant="primary" size="lg" onClick={() => dispatch({ type: 'ROLL' })}>
-              {tr('Roll', 'ارمي الزهر')}
-            </Button>
-          </>
-        );
+        return null;
       case 'buy': {
         const price = here.price!;
         return (
           <>
-            <p>{tr(`${here.name.en} is for sale.`, `${here.name.ar} للبيع.`)}</p>
+            <div className="ct-deedcard" data-group={here.group}>
+              <strong>{txt(here.name)}</strong>
+              <span>{tr('Toll', 'المرور')} {money(here.toll!)}</span>
+              {here.rent && (
+                <span>
+                  {here.rent.join(' · ')}
+                </span>
+              )}
+            </div>
             <div className="ct-actions">
               <Button variant="primary" disabled={p.cash < price} onClick={() => dispatch({ type: 'BUY' })}>
                 {tr('Buy', 'اشتري')} · {money(price)}
@@ -148,12 +150,6 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
           </>
         );
       }
-      case 'end':
-        return (
-          <Button variant="primary" size="lg" onClick={() => dispatch({ type: 'END_TURN' })}>
-            {tr('End turn', 'خلّصت دوري')}
-          </Button>
-        );
       case 'offer': {
         const { tile, price } = game.offer!;
         const seller = game.players[game.current].name;
@@ -204,21 +200,58 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
     }
   };
 
-  // Cards stay readable while the computer acts; other controls are hidden.
-  const visible = humanTurn || ['card', 'choice', 'auction'].includes(game.phase);
+  const asks =
+    ['buy', 'club', 'card', 'choice', 'debt', 'offer', 'auction'].includes(game.phase) ||
+    (game.phase === 'roll' && (game.players[index].jailed || game.players[index].skipTurn));
+  // Cards stay readable while the computer acts; other questions are only for people.
+  const sheet = !busy && asks && (humanTurn || ['card', 'choice', 'auction'].includes(game.phase));
+  const canRoll = !busy && !asks && humanTurn && game.phase === 'roll';
+  const canEnd = !busy && humanTurn && game.phase === 'end';
 
   return (
-    <div className="ct-turn" aria-live="polite">
-      <div key={index} className="ct-turn__who">
-        <span aria-hidden="true">{AVATARS[index]}</span>
-        <strong>{p.name}</strong>
+    <div className="ct-dock" aria-live="polite">
+      <div className="ct-roll" hidden={sheet}>
+        <button
+          type="button"
+          className="ct-roll__disc"
+          data-ready={canRoll || undefined}
+          data-rolling={rolling || undefined}
+          disabled={!canRoll}
+          aria-label={tr('Roll the dice', 'ارمي الزهر')}
+          onClick={() => dispatch({ type: 'ROLL' })}
+        >
+          <Dice
+            values={game.dice.length ? game.dice : game.diceCount === 1 ? [5] : [5, 3]}
+            rolling={rolling}
+            turns={game.rolls ?? 0}
+          />
+        </button>
+        {canEnd ? (
+          <Button variant="primary" size="lg" onClick={() => dispatch({ type: 'END_TURN' })}>
+            {tr('End turn', 'خلّصت دوري')}
+          </Button>
+        ) : (
+          <span className="ct-roll__hint">
+            {canRoll
+              ? p.doubleNext
+                ? tr('Tap the dice: it counts double', 'دوس على الزهر: الرمية بالضعف')
+                : tr('Tap the dice', 'دوس على الزهر')
+              : !humanTurn && game.phase !== 'over'
+                ? tr(`${p.name} is playing…`, `${p.name} بيلعب…`)
+                : ''}
+          </span>
+        )}
       </div>
-      <Dice
-        values={game.dice.length ? game.dice : Array<number>(game.diceCount).fill(1)}
-        rolling={rolling}
-        turns={game.rolls ?? 0}
-      />
-      {busy ? null : visible ? body() : <p className="ct-hint ct-thinking">{tr('Thinking…', 'بيفكر…')}</p>}
+
+      {sheet && (
+        <div className="ct-pop" key={game.phase}>
+          <div className="ct-pop__ribbon">
+            <Avatar player={index} size={26} />
+            <strong>{p.name}</strong>
+          </div>
+          <div className="ct-pop__body ct-turn">{body()}</div>
+        </div>
+      )}
     </div>
   );
 };

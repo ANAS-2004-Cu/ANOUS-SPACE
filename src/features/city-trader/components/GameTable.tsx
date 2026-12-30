@@ -1,26 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiVolume2, FiVolumeX, FiZap, FiZapOff } from 'react-icons/fi';
+import { FiBookOpen, FiHome, FiList, FiSettings } from 'react-icons/fi';
+import { FaMoneyBillWave } from 'react-icons/fa6';
 import { Button } from '../../../shared/ui/Button';
+import { Modal } from '../../../shared/ui/Modal';
 import { tr } from '../../../shared/i18n';
 import { useBot } from '../hooks/useCityTrader';
 import { useTableMotion } from '../hooks/useTableMotion';
 import { BOARD } from '../lib/board';
 import { actingPlayer, netWorth, ownedBy } from '../lib/engine';
-import { readMotion, saveMotion, systemReducesMotion } from '../lib/motion';
-import { isMuted, play, setMuted } from '../lib/sound';
+import { play } from '../lib/sound';
 import { Action, GameState } from '../lib/types';
+import { Avatar } from './Avatar';
+import { Banknote, breakdown } from './Banknote';
 import { Board } from './Board';
+import { CenterArt } from './CenterArt';
 import { DeedModal } from './DeedModal';
 import { Players } from './Players';
 import { StartWheel } from './StartWheel';
 import { TurnPanel } from './TurnPanel';
-import { AVATARS, PLAYER_COLORS, money, txt } from './shared';
+import { PLAYER_COLORS, money, txt } from './shared';
 
 export interface GameTableProps {
   game: GameState;
   msLeft: number | null;
+  motion: boolean;
   dispatch: (action: Action) => void;
   onPlayAgain: () => void;
+  onRules: () => void;
+  onSettings: () => void;
 }
 
 const Confetti: React.FC = () => (
@@ -38,16 +45,27 @@ const Confetti: React.FC = () => (
   </div>
 );
 
-export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, onPlayAgain }) => {
+export const GameTable: React.FC<GameTableProps> = ({
+  game,
+  msLeft,
+  motion,
+  dispatch,
+  onPlayAgain,
+  onRules,
+  onSettings,
+}) => {
   const [selected, setSelected] = useState<number | null>(null);
-  const [muted, setMutedState] = useState(isMuted);
-  const [motion, setMotion] = useState(readMotion);
+  const [panel, setPanel] = useState<'cities' | 'cash' | 'log' | null>(null);
   // Only a game nobody has moved in yet gets the opening wheel.
   const [spinning, setSpinning] = useState(() => (game.rolls ?? 0) === 0 && game.log.length === 1);
   const { positions, rolling, busy } = useTableMotion(game, motion);
   useBot(game, dispatch, busy || spinning);
 
-  const humanTurn = game.phase !== 'over' && !game.players[actingPlayer(game)].bot;
+  const acting = actingPlayer(game);
+  const humanTurn = game.phase !== 'over' && !game.players[acting].bot;
+  // The tabs show the person in front of the device, even while a computer plays.
+  const viewer = humanTurn ? acting : Math.max(0, game.players.findIndex((p) => !p.bot));
+  const mine = ownedBy(game, viewer);
   const deeds = game.owner.filter((o) => o !== null).length;
   const jailed = game.players.filter((p) => p.jailed).length;
   const seen = useRef({ deeds, jailed });
@@ -73,60 +91,22 @@ export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, on
       : `${Math.floor(msLeft / 60000)}:${String(Math.floor(msLeft / 1000) % 60).padStart(2, '0')}`;
 
   return (
-    <div className="ct-table" data-motion={motion ? 'on' : 'off'}>
+    <div className="ct-table">
       {spinning && (
         <StartWheel names={game.players.map((p) => p.name)} starter={game.current} onDone={() => setSpinning(false)} />
       )}
 
       <Players game={game} busy={busy} />
+      {clock && game.phase !== 'over' && <span className="ct-clock mono">⏱ {clock}</span>}
 
-      <div className="ct-bar">
-        {clock && game.phase !== 'over' ? <span className="ct-clock mono">⏱ {clock}</span> : <span />}
-        <span className="ct-actions">
-          <button
-            type="button"
-            className="ct-mute"
-            aria-pressed={motion}
-            aria-label={motion ? tr('Turn animation off', 'اقفل الحركة') : tr('Turn animation on', 'شغّل الحركة')}
-            onClick={() => {
-              saveMotion(!motion);
-              setMotion(!motion);
-            }}
-          >
-            {motion ? <FiZap size={15} /> : <FiZapOff size={15} />}
-          </button>
-        <button
-          type="button"
-          className="ct-mute"
-          aria-pressed={muted}
-          aria-label={muted ? tr('Turn sound on', 'شغّل الصوت') : tr('Turn sound off', 'اقفل الصوت')}
-          onClick={() => {
-            setMuted(!muted);
-            setMutedState(!muted);
-          }}
-        >
-          {muted ? <FiVolumeX size={15} /> : <FiVolume2 size={15} />}
-        </button>
-        </span>
+      <div className="ct-stage">
+        <Board game={game} positions={positions} onSelect={setSelected}>
+          <CenterArt />
+          {!busy && game.log[0] && <p key={game.log[0].en} className="ct-last">{txt(game.log[0])}</p>}
+        </Board>
       </div>
 
-      {!motion && systemReducesMotion() && (
-        <button
-          type="button"
-          className="ct-motion-note"
-          onClick={() => {
-            saveMotion(true);
-            setMotion(true);
-          }}
-        >
-          {tr(
-            'Animation is off because your device reduces motion. Tap to turn it on.',
-            'الحركة مقفولة عشان جهازك قافل تأثيرات الحركة. دوس هنا عشان تشغّلها.'
-          )}
-        </button>
-      )}
-
-      {game.phase === 'over' && !busy && (
+      {game.phase === 'over' && !busy ? (
         <div className="ct-result">
           <Confetti />
           <div className="ct-result__cup" aria-hidden="true">🏆</div>
@@ -137,47 +117,99 @@ export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, on
               .sort((a, b) => b.worth - a.worth)
               .map(({ p, i, worth }) => (
                 <li key={i}>
-                  <span>{AVATARS[i]} {p.name}</span>
+                  <Avatar player={i} size={28} />
+                  <span>{p.name}</span>
                   <span>{money(worth)}</span>
                 </li>
               ))}
           </ol>
           <Button variant="primary" onClick={onPlayAgain}>{tr('Play again', 'العب تاني')}</Button>
         </div>
+      ) : (
+        <TurnPanel game={game} humanTurn={humanTurn && !spinning} dispatch={dispatch} rolling={rolling} busy={busy} />
       )}
 
-      <Board game={game} positions={positions} onSelect={setSelected}>
-        <div className="ct-logo" aria-hidden="true">{tr('City Trader', 'تاجر المدن')}</div>
-        {game.phase !== 'over' && (
-          <TurnPanel game={game} humanTurn={humanTurn && !spinning} dispatch={dispatch} rolling={rolling} busy={busy} />
-        )}
-        {!busy && game.log[0] && <p key={game.log[0].en} className="ct-last">{txt(game.log[0])}</p>}
-      </Board>
+      <nav className="ct-tabs">
+        <button type="button" onClick={() => setPanel('cities')}>
+          <FiHome />
+          <span>{tr('Cities', 'مدني')}</span>
+          {mine.length > 0 && <em>{mine.length}</em>}
+        </button>
+        <button type="button" onClick={() => setPanel('cash')}>
+          <FaMoneyBillWave />
+          <span>{tr('Money', 'فلوسي')}</span>
+        </button>
+        <button type="button" onClick={() => setPanel('log')}>
+          <FiList />
+          <span>{tr('Log', 'السجل')}</span>
+        </button>
+        <button type="button" onClick={onRules}>
+          <FiBookOpen />
+          <span>{tr('Rules', 'القواعد')}</span>
+        </button>
+        <button type="button" onClick={onSettings}>
+          <FiSettings />
+          <span>{tr('Settings', 'الإعدادات')}</span>
+        </button>
+      </nav>
 
-      {ownedBy(game, game.current).length > 0 && humanTurn && (
-        <div className="ct-mine">
-          <span className="ct-label">{tr('My cities', 'ممتلكاتي')}</span>
-          {ownedBy(game, game.current).map((i) => (
-            <button key={i} type="button" className="ct-chip" data-group={BOARD[i].group} onClick={() => setSelected(i)}>
-              {txt(BOARD[i].name)}
-            </button>
-          ))}
+      <Modal
+        open={panel !== null}
+        onClose={() => setPanel(null)}
+        title={
+          panel === 'cities'
+            ? tr(`${game.players[viewer].name}'s cities`, `مدن ${game.players[viewer].name}`)
+            : panel === 'cash'
+              ? money(game.players[viewer].cash)
+              : tr('Game log', 'سجل الجيم')
+        }
+      >
+        <div className="ui-modal-body ct-panel">
+          {panel === 'cities' &&
+            (mine.length ? (
+              <div className="ct-mine">
+                {mine.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="ct-chip"
+                    data-group={BOARD[i].group}
+                    onClick={() => {
+                      setPanel(null);
+                      setSelected(i);
+                    }}
+                  >
+                    {txt(BOARD[i].name)}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p>{tr('No cities yet.', 'لسه ما اشتريتش حاجة.')}</p>
+            ))}
+          {panel === 'cash' && (
+            <div className="ct-wallet">
+              {breakdown(game.players[viewer].cash).map(([value, n]) => (
+                <span key={value} className="ct-wallet__stack">
+                  <Banknote value={value} />
+                  <em>×{n}</em>
+                </span>
+              ))}
+            </div>
+          )}
+          {panel === 'log' && (
+            <ul className="ct-log">
+              {game.log.map((entry, i) => (
+                <li key={i}>{txt(entry)}</li>
+              ))}
+            </ul>
+          )}
         </div>
-      )}
-
-      <details className="ct-log">
-        <summary>{tr('Game log', 'سجل الجيم')}</summary>
-        <ul>
-          {game.log.map((entry, i) => (
-            <li key={i}>{txt(entry)}</li>
-          ))}
-        </ul>
-      </details>
+      </Modal>
 
       <DeedModal
         game={game}
         tile={selected}
-        myTurn={humanTurn && !busy && !spinning && actingPlayer(game) === game.current}
+        myTurn={humanTurn && !busy && !spinning && acting === game.current}
         dispatch={dispatch}
         onClose={() => setSelected(null)}
       />

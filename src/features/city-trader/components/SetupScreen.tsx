@@ -7,9 +7,19 @@ import { tr } from '../../../shared/i18n';
 import { NewMatch } from '../hooks/useCityTrader';
 import { RULES } from '../lib/rules';
 import { BotLevel } from '../lib/types';
-import { AVATARS, PLAYER_COLORS } from './shared';
+import { Avatar } from './Avatar';
 
 type SeatKind = 'human' | BotLevel;
+
+const defaultName = (i: number) =>
+  [
+    tr('Fathy', 'المعلم فتحي'),
+    tr('Sheikh Awad', 'عم عوض'),
+    tr('Nadia', 'أبلة نادية'),
+    tr('Dr. Samir', 'الأستاذ سمير'),
+    tr('Sousou', 'سوسو'),
+    tr('Hamada', 'حمادة'),
+  ][i];
 
 export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ onStart }) => {
   const [count, setCount] = useState('2');
@@ -18,14 +28,11 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
   const [dice, setDice] = useState<'1' | '2'>('2');
   const [minutes, setMinutes] = useState<'0' | '30' | '60'>('30');
 
-  const fallback = (i: number) =>
-    kinds[i] === 'human' ? tr(`Player ${i + 1}`, `لاعب ${i + 1}`) : tr(`Computer ${i + 1}`, `كمبيوتر ${i + 1}`);
-
   const start = () =>
     onStart({
       seats: Array.from({ length: Number(count) }, (_, i) => {
         const kind = kinds[i];
-        return { name: names[i].trim() || fallback(i), bot: kind === 'human' ? null : kind };
+        return { name: names[i].trim() || defaultName(i), bot: kind === 'human' ? null : kind };
       }),
       diceCount: dice === '1' ? 1 : 2,
       minutes: Number(minutes) || null,
@@ -48,15 +55,13 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
       <ul className="ct-seats">
         {Array.from({ length: Number(count) }, (_, i) => (
           <li key={i} className="ct-seat">
-            <span className="ct-avatar" style={{ borderColor: PLAYER_COLORS[i] }} aria-hidden="true">
-              {AVATARS[i]}
-            </span>
+            <Avatar player={i} size={40} />
             <input
               type="text"
               className="ct-input"
-              maxLength={16}
+              maxLength={20}
               value={names[i]}
-              placeholder={fallback(i)}
+              placeholder={defaultName(i)}
               aria-label={tr(`Name of player ${i + 1}`, `اسم اللاعب ${i + 1}`)}
               onChange={(e) => setNames(patch(names, i, e.target.value))}
             />

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { tr } from '../../../shared/i18n';
 import { play } from '../lib/sound';
-import { AVATARS, PLAYER_COLORS } from './shared';
+import { Avatar } from './Avatar';
+import { PLAYER_COLORS } from './shared';
 
 const SPIN_MS = 3000;
 const HOLD_MS = 1300;
@@ -40,7 +41,7 @@ export const StartWheel: React.FC<{ names: string[]; starter: number; onDone: ()
         >
           {names.map((_, i) => (
             <span key={i} className="ct-wheel__label" style={{ transform: `rotate(${(i + 0.5) * slice}deg)` }}>
-              <span>{AVATARS[i]}</span>
+              <Avatar player={i} size={46} />
             </span>
           ))}
         </span>

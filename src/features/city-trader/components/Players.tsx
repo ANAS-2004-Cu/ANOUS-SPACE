@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../../shared/i18n';
-import { actingPlayer, ownedBy } from '../lib/engine';
+import { actingPlayer } from '../lib/engine';
 import { play } from '../lib/sound';
 import { GameState } from '../lib/types';
-import { AVATARS, PLAYER_COLORS, money } from './shared';
+import { Avatar } from './Avatar';
+import { Banknote, noteFor } from './Banknote';
+import { PLAYER_COLORS, money } from './shared';
 
 interface Change {
   player: number;
@@ -61,27 +63,29 @@ export const Players: React.FC<{ game: GameState; busy: boolean }> = ({ game, bu
       <ul className="ct-players" ref={list}>
         {game.players.map((p, i) => {
           const change = changes.list.find((c) => c.player === i);
-          const deeds = ownedBy(game, i).length;
+          const active = i === actingPlayer(game) && game.phase !== 'over';
+          const status = [
+            p.bot && '🤖',
+            p.jailed && '🔒',
+            p.safetyCards > 0 && '🛡️',
+            p.shieldCards > 0 && '🤝',
+            p.clubMember && '🍹',
+          ].filter(Boolean);
           return (
             <li
               key={i}
               className="ct-player"
-              data-active={i === actingPlayer(game) && game.phase !== 'over'}
+              data-active={active}
               data-out={p.bankrupt || undefined}
               style={{ '--owner': PLAYER_COLORS[i] } as React.CSSProperties}
             >
-              <span className="ct-avatar" aria-hidden="true">{p.jailed ? '🔒' : AVATARS[i]}</span>
-              <span className="ct-player__body">
-                <span className="ct-player__name ui-truncate">{p.name}</span>
-                <span key={shown[i]} className="ct-player__cash">{money(shown[i])}</span>
-                <span className="ct-player__meta">
-                  {tr(`${deeds} deeds`, `${deeds} سندات`)}
-                  {p.jailed && ` · ${tr('jail', 'سجن')}`}
-                  {p.clubMember && ` · ${tr('club', 'نادي')}`}
-                  {p.safetyCards > 0 && ` · ${tr('pass', 'أمان')}`}
-                  {p.shieldCards > 0 && ` · ${tr('bank pays', 'واسطة')}`}
-                </span>
+              {active && <span className="ct-player__turn">{p.bot ? tr('Their turn', 'دوره') : tr('Your turn', 'دورك')}</span>}
+              <span className="ct-player__face">
+                <Avatar player={i} size={48} />
+                {status.length > 0 && <span className="ct-player__status">{status.join('')}</span>}
               </span>
+              <span className="ct-player__name ui-truncate">{p.name}</span>
+              <span key={shown[i]} className="ct-player__cash">{money(shown[i])}</span>
               {change && (
                 <span key={changes.id} className="ct-float" data-gain={change.amount > 0 || undefined} dir="ltr">
                   {change.amount > 0 ? '+' : ''}
@@ -108,7 +112,7 @@ export const Players: React.FC<{ game: GameState; busy: boolean }> = ({ game, bu
               } as React.CSSProperties
             }
           >
-            💵
+            <Banknote value={noteFor(changes.list[0].amount)} />
           </span>
         ))}
     </div>

@@ -2,13 +2,13 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { IconType } from 'react-icons';
 import {
   FaBusSimple,
-  FaClover,
+  FaDice,
   FaFlagCheckered,
   FaGasPump,
-  FaGavel,
   FaLock,
   FaMartiniGlassCitrus,
   FaQuestion,
+  FaScaleBalanced,
 } from 'react-icons/fa6';
 import { tr } from '../../../shared/i18n';
 import { BOARD } from '../lib/board';
@@ -16,20 +16,20 @@ import { GameState, TileType } from '../lib/types';
 import { Car } from './Car';
 import { PLAYER_COLORS, money, txt } from './shared';
 
-/** Grid cell of a square on a cols×rows ring, starting bottom-right and going left first. */
-function cell(i: number, cols: number, rows: number): [number, number] {
-  if (i < cols) return [rows, cols - i];
-  if (i < cols + rows - 1) return [rows - (i - cols + 1), 1];
-  if (i < 2 * cols + rows - 2) return [1, i - (cols + rows - 2) + 1];
-  return [i - (2 * cols + rows - 3) + 1, cols];
+/** Grid cell on the 11×8 ring and the edge it sits on, starting bottom-right and going left first. */
+function cell(i: number): { row: number; col: number; side: 'bottom' | 'left' | 'top' | 'right' } {
+  if (i < 11) return { row: 8, col: 11 - i, side: 'bottom' };
+  if (i < 18) return { row: 8 - (i - 10), col: 1, side: 'left' };
+  if (i < 28) return { row: 1, col: i - 16, side: 'top' };
+  return { row: i - 26, col: 11, side: 'right' };
 }
 
 const ICONS: Partial<Record<TileType, IconType>> = {
   start: FaFlagCheckered,
   petrol: FaGasPump,
   either: FaQuestion,
-  luck: FaClover,
-  court: FaGavel,
+  luck: FaDice,
+  court: FaScaleBalanced,
   club: FaMartiniGlassCitrus,
   bus: FaBusSimple,
   jail: FaLock,
@@ -72,8 +72,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, childre
   return (
     <div ref={board} className="ct-board" dir="ltr">
       {BOARD.map((t, i) => {
-        const [pr, pc] = cell(i, 8, 11);
-        const [lr, lc] = cell(i, 11, 8);
+        const { row, col, side } = cell(i);
         const owner = game.owner[i];
         const here = game.players.flatMap((p, j) => (!p.bankrupt && positions[j] === i ? [j] : []));
         const Icon = ICONS[t.type];
@@ -93,6 +92,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, childre
             type="button"
             className="ct-tile"
             data-type={t.type}
+            data-side={side}
             data-group={t.group}
             data-mortgaged={game.mortgaged[i] || undefined}
             data-owned={owner !== null || undefined}
@@ -101,10 +101,8 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, childre
             onClick={() => onSelect(i)}
             style={
               {
-                '--pr': pr,
-                '--pc': pc,
-                '--lr': lr,
-                '--lc': lc,
+                gridRow: row,
+                gridColumn: col,
                 '--owner': owner !== null ? PLAYER_COLORS[owner] : undefined,
               } as React.CSSProperties
             }
@@ -127,7 +125,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, childre
           const at = positions[j];
           // Cars sharing a square stand side by side.
           const mates = game.players.flatMap((q, k) => (!q.bankrupt && positions[k] === at ? [k] : []));
-          const shift = (mates.indexOf(j) - (mates.length - 1) / 2) * (mates.length > 3 ? 8 : 13);
+          const shift = (mates.indexOf(j) - (mates.length - 1) / 2) * (mates.length > 3 ? 5 : 9);
           return (
             <span
               key={j}

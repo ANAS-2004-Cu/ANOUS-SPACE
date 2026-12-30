@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { FiBookOpen, FiLogOut } from 'react-icons/fi';
-import { WorkspaceLayout } from '../../shared/ui/WorkspaceLayout';
-import { ToolBanner } from '../../shared/ui/ToolBanner';
+import { useNavigate } from 'react-router-dom';
+import { FiArrowLeft, FiBookOpen } from 'react-icons/fi';
 import { Button } from '../../shared/ui/Button';
 import { Modal } from '../../shared/ui/Modal';
 import { recordRecentProject } from '../../shared/utils/recentTools';
@@ -9,6 +8,8 @@ import { tr } from '../../shared/i18n';
 import { GameTable } from './components/GameTable';
 import { SetupScreen } from './components/SetupScreen';
 import { useCityTrader } from './hooks/useCityTrader';
+import { readMotion, saveMotion, systemReducesMotion } from './lib/motion';
+import { isMuted, setMuted } from './lib/sound';
 import { RULES } from './lib/rules';
 
 const howToPlay = (): string[] => [
@@ -32,73 +33,105 @@ const howToPlay = (): string[] => [
   ),
 ];
 
-export interface CityTraderPageProps {
-  onOpenCommandPalette: () => void;
-}
-
-export const CityTraderPage: React.FC<CityTraderPageProps> = ({ onOpenCommandPalette }) => {
+export const CityTraderPage: React.FC = () => {
+  const navigate = useNavigate();
   const { match, msLeft, dispatch, start, quit } = useCityTrader();
-  const [showRules, setShowRules] = useState(false);
+  const [dialog, setDialog] = useState<'rules' | 'settings' | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [motion, setMotion] = useState(readMotion);
+  const [muted, setMutedState] = useState(isMuted);
 
   useEffect(() => {
     recordRecentProject('city-trader');
   }, []);
 
+  const close = () => {
+    setDialog(null);
+    setConfirmQuit(false);
+  };
   const title = tr('City Trader', 'تاجر المدن');
-  const rulesButton = (
-    <Button size="sm" onClick={() => setShowRules(true)}>
-      <FiBookOpen size={13} />
-      <span>{tr('How to Play', 'طريقة اللعب')}</span>
-    </Button>
-  );
 
   return (
-    <WorkspaceLayout onOpenCommandPalette={onOpenCommandPalette} subtitle={title} accent="ochre" width="medium">
-      {!match ? (
-        <>
-          <ToolBanner
-            toolId="city-trader"
-            accent="ochre"
-            eyebrow={tr('Board Game · 2 to 6 Players', 'لعبة لوحية · من 2 لـ 6 لاعبين')}
-            title={title}
-            description={tr(
-              'Buy cities, build, collect rent and stay out of jail, on one device or against the computer.',
-              'اشتري مدن وابني وحصّل إيجارات وابعد عن السجن، مع صحابك على نفس الجهاز أو ضد الكمبيوتر.'
-            )}
-            actions={rulesButton}
-          />
-          <SetupScreen onStart={start} />
-        </>
-      ) : (
-        <>
-          <div className="ct-actions">
-            {rulesButton}
-            <Button
-              size="sm"
-              variant={confirmQuit ? 'danger' : 'secondary'}
-              onBlur={() => setConfirmQuit(false)}
-              onClick={() => {
-                if (!confirmQuit && match.game.phase !== 'over') return setConfirmQuit(true);
-                setConfirmQuit(false);
-                quit();
-              }}
-            >
-              <FiLogOut size={13} />
-              <span>{confirmQuit ? tr('End this game?', 'تنهي الجيم؟') : tr('New game', 'جيم جديد')}</span>
-            </Button>
-          </div>
-          <GameTable key={match.id} game={match.game} msLeft={msLeft} dispatch={dispatch} onPlayAgain={quit} />
-        </>
+    <div className="ct-app" data-motion={motion ? 'on' : 'off'}>
+      <header className="ct-top">
+        <button type="button" className="ct-round" onClick={() => navigate('/')} aria-label={tr('Back to hub', 'العودة للرئيسية')}>
+          <FiArrowLeft className="flip-rtl" />
+        </button>
+        <h1>{title}</h1>
+        <button type="button" className="ct-round" onClick={() => setDialog('rules')} aria-label={tr('How to Play', 'طريقة اللعب')}>
+          <FiBookOpen />
+        </button>
+      </header>
+
+      {!motion && systemReducesMotion() && (
+        <button
+          type="button"
+          className="ct-motion-note"
+          onClick={() => {
+            saveMotion(true);
+            setMotion(true);
+          }}
+        >
+          {tr(
+            'Animation is off because your device reduces motion. Tap to turn it on.',
+            'الحركة مقفولة عشان جهازك قافل تأثيرات الحركة. دوس هنا عشان تشغّلها.'
+          )}
+        </button>
       )}
 
-      <Modal open={showRules} onClose={() => setShowRules(false)} title={tr('How to Play', 'طريقة اللعب')}>
-        <ul className="ct-rules">
+      {match ? (
+        <GameTable
+          key={match.id}
+          game={match.game}
+          msLeft={msLeft}
+          motion={motion}
+          dispatch={dispatch}
+          onPlayAgain={quit}
+          onRules={() => setDialog('rules')}
+          onSettings={() => setDialog('settings')}
+        />
+      ) : (
+        <SetupScreen onStart={start} />
+      )}
+
+      <Modal open={dialog === 'rules'} onClose={close} title={tr('How to Play', 'طريقة اللعب')}>
+        <ul className="ui-modal-body ct-rules">
           {howToPlay().map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ul>
       </Modal>
-    </WorkspaceLayout>
+
+      <Modal open={dialog === 'settings'} onClose={close} title={tr('Settings', 'الإعدادات')}>
+        <div className="ui-modal-body ct-settings">
+          <Button
+            onClick={() => {
+              setMuted(!muted);
+              setMutedState(!muted);
+            }}
+          >
+            {muted ? tr('Sound: off', 'الصوت: مقفول') : tr('Sound: on', 'الصوت: شغال')}
+          </Button>
+          <Button
+            onClick={() => {
+              saveMotion(!motion);
+              setMotion(!motion);
+            }}
+          >
+            {motion ? tr('Animation: on', 'الحركة: شغالة') : tr('Animation: off', 'الحركة: مقفولة')}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              if (!confirmQuit) return setConfirmQuit(true);
+              close();
+              quit();
+            }}
+          >
+            {confirmQuit ? tr('Sure? The game will be lost', 'متأكد؟ الجيم هيضيع') : tr('New game', 'جيم جديد')}
+          </Button>
+        </div>
+      </Modal>
+    </div>
   );
 };
