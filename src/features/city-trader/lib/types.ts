@@ -100,6 +100,8 @@ export interface GameState {
   /** Phase to return to after an offer or auction. */
   resume: Phase;
   dice: number[];
+  /** How many times the dice were thrown, so the UI can tell two equal rolls apart. */
+  rolls: number;
   owner: (number | null)[];
   level: number[];
   mortgaged: boolean[];

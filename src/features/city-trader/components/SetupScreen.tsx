@@ -7,7 +7,7 @@ import { tr } from '../../../shared/i18n';
 import { NewMatch } from '../hooks/useCityTrader';
 import { RULES } from '../lib/rules';
 import { BotLevel } from '../lib/types';
-import { PLAYER_COLORS } from './shared';
+import { AVATARS, PLAYER_COLORS } from './shared';
 
 type SeatKind = 'human' | BotLevel;
 
@@ -48,7 +48,9 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
       <ul className="ct-seats">
         {Array.from({ length: Number(count) }, (_, i) => (
           <li key={i} className="ct-seat">
-            <span className="ct-dot" style={{ background: PLAYER_COLORS[i] }} />
+            <span className="ct-avatar" style={{ borderColor: PLAYER_COLORS[i] }} aria-hidden="true">
+              {AVATARS[i]}
+            </span>
             <input
               type="text"
               className="ct-input"

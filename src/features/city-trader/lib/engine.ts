@@ -50,6 +50,7 @@ export function createGame(
     phase: 'roll',
     resume: 'roll',
     dice: [],
+    rolls: 0,
     owner: BOARD.map(() => null),
     level: BOARD.map(() => 0),
     mortgaged: BOARD.map(() => false),
@@ -447,6 +448,7 @@ function apply(s: GameState, a: Action): boolean {
     case 'ROLL': {
       if (s.phase !== 'roll' || p.jailed || p.skipTurn) return false;
       s.dice = Array.from({ length: s.diceCount }, () => 1 + Math.floor(random(s) * 6));
+      s.rolls = (s.rolls ?? 0) + 1;
       let steps = s.dice.reduce((x, y) => x + y, 0);
       if (p.doubleNext) {
         steps *= 2;

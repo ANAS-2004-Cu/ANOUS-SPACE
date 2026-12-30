@@ -5,14 +5,16 @@ import { BOARD } from '../lib/board';
 import { actingPlayer, cardOptions, currentCard } from '../lib/engine';
 import { RULES } from '../lib/rules';
 import { Action, GameState } from '../lib/types';
-import { PLAYER_COLORS, money, txt } from './shared';
-
-const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+import { Dice } from './Dice';
+import { AVATARS, money, txt } from './shared';
 
 export interface TurnPanelProps {
   game: GameState;
   humanTurn: boolean;
   dispatch: (action: Action) => void;
+  rolling: boolean;
+  /** True while dice or cars are still moving. */
+  busy: boolean;
 }
 
 const Bid: React.FC<{ max: number; hidden: boolean; dispatch: (a: Action) => void }> = ({ max, hidden, dispatch }) => {
@@ -43,7 +45,7 @@ const Bid: React.FC<{ max: number; hidden: boolean; dispatch: (a: Action) => voi
   );
 };
 
-export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch }) => {
+export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch, rolling, busy }) => {
   const index = actingPlayer(game);
   const p = game.players[index];
   const here = BOARD[game.players[game.current].position];
@@ -207,18 +209,16 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch 
 
   return (
     <div className="ct-turn" aria-live="polite">
-      <div className="ct-turn__who">
-        <span className="ct-dot" style={{ background: PLAYER_COLORS[index] }} />
+      <div key={index} className="ct-turn__who">
+        <span aria-hidden="true">{AVATARS[index]}</span>
         <strong>{p.name}</strong>
       </div>
-      {game.dice.length > 0 && (
-        <div className="ct-dice" aria-label={tr(`Rolled ${game.dice.join(' and ')}`, `الزهر ${game.dice.join(' و ')}`)}>
-          {game.dice.map((d, i) => (
-            <span key={i}>{DICE[d - 1]}</span>
-          ))}
-        </div>
-      )}
-      {visible ? body() : <p className="ct-hint">{tr('Thinking…', 'بيفكر…')}</p>}
+      <Dice
+        values={game.dice.length ? game.dice : Array<number>(game.diceCount).fill(1)}
+        rolling={rolling}
+        turns={game.rolls ?? 0}
+      />
+      {busy ? null : visible ? body() : <p className="ct-hint ct-thinking">{tr('Thinking…', 'بيفكر…')}</p>}
     </div>
   );
 };

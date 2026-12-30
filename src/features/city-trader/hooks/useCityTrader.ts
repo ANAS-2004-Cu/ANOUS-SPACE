@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { botAction } from '../lib/bots';
-import { actingPlayer, createGame, reduce } from '../lib/engine';
+import { createGame, reduce } from '../lib/engine';
 import { Action, BotLevel, GameState } from '../lib/types';
 
 const STORAGE_KEY = 'anous-space:city-trader';
@@ -9,6 +9,8 @@ const BOT_DELAY_MS = 1000;
 const BOT_CARD_DELAY_MS = 2600;
 
 export interface Match {
+  /** The seed, which also tells one match from the next. */
+  id: number;
   game: GameState;
   /** Epoch milliseconds for a timed game, null for a classic one. */
   endsAt: number | null;
@@ -51,6 +53,7 @@ export function useCityTrader() {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     setNow(Date.now());
     setMatch({
+      id: seed,
       game: createGame(seed, seats, diceCount),
       endsAt: minutes ? Date.now() + minutes * 60_000 : null,
     });
@@ -72,8 +75,15 @@ export function useCityTrader() {
     return () => window.clearInterval(timer);
   }, [endsAt, over, dispatch]);
 
+  const msLeft = endsAt ? Math.max(0, endsAt - now) : null;
+
+  return { match, msLeft, dispatch, start, quit };
+}
+
+/** Plays the computer seats, waiting while the table is still animating. */
+export function useBot(game: GameState, dispatch: (action: Action) => void, paused: boolean) {
   useEffect(() => {
-    if (!game) return;
+    if (paused) return;
     const action = botAction(game);
     if (!action) return;
     const timer = window.setTimeout(
@@ -81,10 +91,5 @@ export function useCityTrader() {
       game.phase === 'card' ? BOT_CARD_DELAY_MS : BOT_DELAY_MS
     );
     return () => window.clearTimeout(timer);
-  }, [game, dispatch]);
-
-  const humanTurn = !!game && game.phase !== 'over' && !game.players[actingPlayer(game)].bot;
-  const msLeft = endsAt ? Math.max(0, endsAt - now) : null;
-
-  return { game, msLeft, humanTurn, dispatch, start, quit };
+  }, [game, dispatch, paused]);
 }
