@@ -141,7 +141,7 @@ export function usePrivateStream(options: {
 
       if (kind === 'vault' && isVaultUnlocked && vaultStreamSeed) {
         masterSecretHex = vaultStreamSeed;
-        label = tr('Vault Personal Stream', 'قناة الخزنة الشخصية');
+        label = tr('Vault Personal Stream', 'قناة الـ Vault الشخصية');
       } else if (kind === 'channel' && storedChannel) {
         masterSecretHex = storedChannel.masterSecretHex;
         channelName = storedChannel.channelName;
@@ -564,7 +564,7 @@ export function usePrivateStream(options: {
     ...profile,
     label:
       profile.kind === 'vault'
-        ? tr('Vault Personal Stream', 'قناة الخزنة الشخصية')
+        ? tr('Vault Personal Stream', 'قناة الـ Vault الشخصية')
         : profile.kind === 'channel'
           ? profile.label
           : tr('Paired Device Stream', 'قناة الأجهزة المرتبطة'),

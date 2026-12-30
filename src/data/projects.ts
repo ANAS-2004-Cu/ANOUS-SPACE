@@ -33,13 +33,13 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
     id: 'airbridge',
     title: 'AirBridge',
     get description() {
-      return tr('Omnidirectional zero-friction transfer & E2EE sync bridge for text, links, code, screenshots, and multi-file bundles (up to 200 MB) across any devices.', 'نقل ومزامنة مشفّرة من الطرف للطرف، بدون تعقيد، للنصوص والروابط والأكواد ولقطات الشاشة ومجموعات الملفات (حتى 200 ميجابايت) بين أي أجهزة.');
+      return tr('Omnidirectional zero-friction transfer & E2EE sync bridge for text, links, code, screenshots, and multi-file bundles (up to 200 MB) across any devices.', 'نقل ومزامنة مشفّرة من الطرف للطرف، بدون تعقيد، للنصوص والروابط والأكواد ولقطات الشاشة ومجموعات الملفات (حتى 200 MB) بين أي أجهزة.');
     },
     category: 'Tools',
     type: 'internal',
     to: '/airbridge',
     get badge() {
-      return tr('Transfer · E2EE', 'نقل · تشفير تام');
+      return tr('Transfer · E2EE', 'نقل · E2EE');
     },
     featured: true,
     keywords: [
@@ -86,7 +86,7 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
     type: 'internal',
     to: '/temp-mail',
     get badge() {
-      return tr('Email · 8 APIs', 'بريد · 8 واجهات');
+      return tr('Email · 8 APIs', 'بريد · 8 APIs');
     },
     featured: false,
     keywords: [
@@ -161,7 +161,7 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
 export const PORTFOLIO: ProjectItem = {
   id: 'portfolio',
   get title() {
-    return tr('My Portfolio', 'البورتفوليو');
+    return tr('My Portfolio', 'Portfolio');
   },
   get description() {
     return tr('Who I am, the projects I have built, my skills and how to reach me.', 'أنا مين، والمشاريع اللي بنيتها، ومهاراتي، وإزاي تتواصل معايا.');

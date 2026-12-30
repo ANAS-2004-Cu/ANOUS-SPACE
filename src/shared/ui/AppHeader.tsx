@@ -87,7 +87,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             onClick={handleTitleClick}
             data-pressing={pressing}
             className="app-header__brand"
-            title={tr('ANAS GAMAL (Hold 2s for Vault)', 'أنس جمال (اضغط ثانيتين للخزنة)')}
+            title={tr('ANAS GAMAL (Hold 2s for Vault)', 'أنس جمال (اضغط ثانيتين للـ Vault)')}
           >
             <span className="app-header__brand-mark" aria-hidden="true" />
             <span>ANAS GAMAL</span>
@@ -109,10 +109,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               type="button"
               onClick={openVaultModal}
               className="vault-status-btn"
-              title={tr('Private Vault unlocked', 'الخزنة الخاصة مفتوحة')}
+              title={tr('Private Vault unlocked', 'الـ Vault الخاصة مفتوحة')}
             >
               <FiUnlock size={12} strokeWidth={1.6} />
-              <span>{tr('Vault', 'الخزنة')}</span>
+              <span>{tr('Vault', 'الـ Vault')}</span>
             </button>
           )}
 

@@ -19,10 +19,10 @@ export const DomainSelectModal: React.FC<DomainSelectModalProps> = ({
   onClose,
 }) => {
   return (
-    <Modal open={visible} onClose={onClose} title={tr('Select Domain', 'اختر النطاق')}>
+    <Modal open={visible} onClose={onClose} title={tr('Select Domain', 'اختر الـ Domain')}>
       <div className="domain-modal-list">
         {domains.length === 0 ? (
-          <div className="ui-section-subtitle" style={{ padding: '14px 12px' }}>{tr('No domains available right now.', 'لا توجد نطاقات متاحة حاليًا.')}</div>
+          <div className="ui-section-subtitle" style={{ padding: '14px 12px' }}>{tr('No domains available right now.', 'لا توجد Domains متاحة حاليًا.')}</div>
         ) : (
           domains.map((item, index) => {
             const isSelected = selectedDomain === item;

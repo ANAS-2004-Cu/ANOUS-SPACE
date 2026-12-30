@@ -122,9 +122,9 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                 <label htmlFor="tempmail-username" className="ui-field__label">
                   {caps.supportsCustomUsername
                     ? selectedProvider === 'catchmail.io'
-                      ? tr('Address Alias & Domain', 'اسم العنوان والنطاق')
-                      : tr('Username & Target Domain', 'اسم المستخدم والنطاق')
-                    : tr('Server-Assigned Prefix & Target Domain', 'بادئة من الخادم والنطاق')}
+                      ? tr('Address Alias & Domain', 'اسم العنوان والـ Domain')
+                      : tr('Username & Target Domain', 'اسم المستخدم والـ Domain')
+                    : tr('Server-Assigned Prefix & Target Domain', 'بادئة من الخادم والـ Domain')}
                 </label>
                 {selectedProvider === 'catchmail.io' && (
                   <span className="ui-field__hint">{tr('Or type user@custom-domain.com directly', 'أو اكتب user@custom-domain.com مباشرة')}</span>
@@ -183,15 +183,15 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                     type="button"
                     onClick={() => setDomainModalOpen(!domainModalOpen)}
                     className="mono domain-pill-btn"
-                    title={tr('Select domain', 'اختيار النطاق')}
-                    aria-label={tr(`Selected domain ${activeDomainDisplay || 'loading'}. Click to change.`, `النطاق المختار ${activeDomainDisplay || 'loading'}. اضغط للتغيير.`)}
+                    title={tr('Select domain', 'اختيار الـ Domain')}
+                    aria-label={tr(`Selected domain ${activeDomainDisplay || 'loading'}. Click to change.`, `الـ Domain المختار ${activeDomainDisplay || 'loading'}. اضغط للتغيير.`)}
                   >
                     <span>
                       {activeDomainDisplay
                         ? `@${activeDomainDisplay}`
                         : isInitializing
-                          ? tr('Loading domains...', 'جارٍ تحميل النطاقات...')
-                          : tr('Domains unavailable', 'النطاقات غير متاحة')}
+                          ? tr('Loading domains...', 'جارٍ تحميل الـ Domains...')
+                          : tr('Domains unavailable', 'الـ Domains غير متاحة')}
                     </span>
                     {domainModalOpen ? <FiChevronUp size={15} /> : <FiChevronDown size={15} />}
                   </button>
@@ -204,7 +204,7 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                     title={
                       caps.supportsDomainList === 'auto'
                         ? tr('Assigned automatically by server', 'يحدده الخادم تلقائيًا')
-                        : tr('Provider fixed domain', 'نطاق ثابت للمزود')
+                        : tr('Provider fixed domain', 'Domain ثابت للمزود')
                     }
                   >
                     @{activeDomainDisplay || 'catchmail.io'}
@@ -255,8 +255,8 @@ export const TempMailHubPage: React.FC<TempMailHubPageProps> = ({ onOpenCommandP
                 <div className="ui-stack ui-stack--xs">
                   <span>
                     {caps.supportsDomainList === 'auto'
-                      ? tr(`${activeMeta.label} assigns both a random username and a rotating domain server-side upon creation.`, `${activeMeta.label} يحدد اسم مستخدم عشوائيًا ونطاقًا متغيرًا من الخادم عند الإنشاء.`)
-                      : tr(`${activeMeta.label} assigns a randomized local prefix on the server for your chosen @domain.`, `${activeMeta.label} يحدد بادئة عشوائية على الخادم للنطاق الذي تختاره.`)}
+                      ? tr(`${activeMeta.label} assigns both a random username and a rotating domain server-side upon creation.`, `${activeMeta.label} يحدد اسم مستخدم عشوائيًا وDomain متغيرًا من الخادم عند الإنشاء.`)
+                      : tr(`${activeMeta.label} assigns a randomized local prefix on the server for your chosen @domain.`, `${activeMeta.label} يحدد بادئة عشوائية على الخادم للـ Domain الذي تختاره.`)}
                   </span>
                   {caps.inlineMessageBody && (
                     <span className="ui-meta-label">{tr('Message bodies arrive inline during inbox sync and are cached locally for reading.', 'تصل نصوص الرسائل مع المزامنة وتُحفظ على جهازك للقراءة.')}</span>

@@ -136,7 +136,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
                 <FiLock size={14} strokeWidth={1.6} color="var(--tone-sage)" />
                 <div>
                   <div className="cmd-item__title">
-                    {isUnlocked ? tr('Manage Private Vault', 'إدارة الخزنة الخاصة') : tr('Unlock Private Vault', 'فتح الخزنة الخاصة')}
+                    {isUnlocked ? tr('Manage Private Vault', 'إدارة الـ Vault الخاصة') : tr('Unlock Private Vault', 'فتح الـ Vault الخاصة')}
                   </div>
                   <div className="ui-field__hint">{tr('Enter passphrase to access private tools and links', 'أدخل عبارة المرور للوصول للأدوات والروابط الخاصة')}</div>
                 </div>

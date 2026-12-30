@@ -139,7 +139,7 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, o
           <>
             <p>
               {tr(`You owe ${creditor} ${money(debt.amount)}.`, `عليك ${money(debt.amount)} لـ ${creditor}.`)}{' '}
-              {tr('Sell or mortgage from the board, or let the bank do it.', 'بيع أو ارهن من البورد، أو سيب البنك يتصرف.')}
+              {tr('Sell or mortgage from the board, or let the bank do it.', 'بيع أو ارهن من اللوحة، أو سيب البنك يتصرف.')}
             </p>
             <div className="ct-actions">
               <Button variant="primary" disabled={p.cash < debt.amount} onClick={() => dispatch({ type: 'PAY_DEBT' })}>

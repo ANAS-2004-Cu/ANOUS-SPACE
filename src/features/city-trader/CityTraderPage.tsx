@@ -169,7 +169,7 @@ export const CityTraderPage: React.FC = () => {
               else quit();
             }}
           >
-            {confirmQuit ? tr('Sure? The game will be lost', 'متأكد؟ الجيم هيضيع') : online.inRoom ? tr('Leave the game', 'اخرج من الجيم') : tr('New game', 'جيم جديد')}
+            {confirmQuit ? tr('Sure? The game will be lost', 'متأكد؟ اللعبة هتضيع') : online.inRoom ? tr('Leave the game', 'اخرج من اللعبة') : tr('New game', 'لعبة جديدة')}
           </Button>
         </div>
       </Modal>

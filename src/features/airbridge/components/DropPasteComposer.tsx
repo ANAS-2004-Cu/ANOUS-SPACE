@@ -91,7 +91,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
         <div className="ui-row ui-row--sm ui-row--wrap">
           <Badge tone="accent">
             <FiClipboard size={11} />
-            <span>{mode === 'capsule' ? tr('Quick Capsule Bundle', 'مجموعة الكبسولة السريعة') : tr('Encrypted Stream Push', 'إرسال مشفّر للقناة')}</span>
+            <span>{mode === 'capsule' ? tr('Quick Capsule Bundle', 'مجموعة الـ Capsule السريعة') : tr('Encrypted Stream Push', 'إرسال مشفّر للقناة')}</span>
           </Badge>
           <span className="mono ui-meta-label hide-on-mobile">{tr('Drop files or press Ctrl/Cmd+V anywhere', 'أفلت الملفات أو اضغط Ctrl/Cmd+V في أي مكان')}</span>
         </div>
@@ -142,7 +142,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={
             mode === 'capsule'
-              ? tr('Type or paste text, URLs, JSON, hex colors, or code snippets here — or drop/paste screenshots & files (up to 25 files · 200 MB)...', 'اكتب أو الصق نصًا أو روابط أو JSON أو ألوانًا أو أكوادًا هنا، أو أفلت/الصق لقطات وملفات (حتى 25 ملفًا · 200 ميجا)...')
+              ? tr('Type or paste text, URLs, JSON, hex colors, or code snippets here — or drop/paste screenshots & files (up to 25 files · 200 MB)...', 'اكتب أو الصق نصًا أو روابط أو JSON أو ألوانًا أو أكوادًا هنا، أو أفلت/الصق لقطات وملفات (حتى 25 ملفًا · 200 MB)...')
               : tr('Drop files, paste a screenshot, or type a note to sync across all your linked devices (end-to-end encrypted)...', 'أفلت ملفات أو الصق لقطة أو اكتب ملاحظة لمزامنتها مع كل أجهزتك (بتشفير تام)...')
           }
           className="ab-composer__textarea"
@@ -219,7 +219,7 @@ export const DropPasteComposer: React.FC<DropPasteComposerProps> = ({
       <div className="ab-composer__footer">
         <div className="ui-row ui-row--md ui-row--wrap">
           <span className="mono ui-meta-label">
-            {files.length}/{AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE}{tr(' files · ', ' ملفات · ')}{formatBytes(totalBytes)}{tr(' / 200 MB', ' / 200 ميجا')}</span>
+            {files.length}/{AIRBRIDGE_UI_LIMITS.MAX_FILES_PER_BUNDLE}{tr(' files · ', ' ملفات · ')}{formatBytes(totalBytes)}{tr(' / 200 MB', ' / 200 MB')}</span>
           {pctQuota > 0 && (
             <div className="ab-quota-bar" aria-hidden="true">
               <div className="ab-quota-bar__fill" style={{ width: `${pctQuota}%` }} />

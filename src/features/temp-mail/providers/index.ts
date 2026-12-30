@@ -41,7 +41,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'grabmail.io',
     label: 'GrabMail',
     get shortDescription() {
-      return tr('Zero-signup stateless REST inbox with live public domains, attachments, and message deletion.', 'صندوق مباشر بدون تسجيل، بنطاقات عامة ومرفقات وحذف للرسائل.');
+      return tr('Zero-signup stateless REST inbox with live public domains, attachments, and message deletion.', 'صندوق مباشر بدون تسجيل، بـ Domains عامة ومرفقات وحذف للرسائل.');
     },
     capabilities: grabMailAdapter.capabilities,
   },
@@ -49,7 +49,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'catchmail.io',
     label: 'Catchmail.io',
     get shortDescription() {
-      return tr('Zero-signup stateless inbox with 3 official domains (@catchmail.io, @mailistry.com, @zeppost.com) or custom domain.', 'صندوق بدون تسجيل بثلاثة نطاقات رسمية (@catchmail.io و@mailistry.com و@zeppost.com) أو نطاق مخصص.');
+      return tr('Zero-signup stateless inbox with 3 official domains (@catchmail.io, @mailistry.com, @zeppost.com) or custom domain.', 'صندوق بدون تسجيل بثلاثة Domains رسمية (@catchmail.io و@mailistry.com و@zeppost.com) أو Domain مخصص.');
     },
     capabilities: catchmailAdapter.capabilities,
   },
@@ -57,7 +57,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'temp-mail.io',
     label: 'Temp-Mail.io',
     get shortDescription() {
-      return tr('Fast REST inbox with custom alias, live domain list, inline bodies, and message deletion.', 'صندوق سريع باسم مستعار وقائمة نطاقات حية ونصوص مباشرة وحذف للرسائل.');
+      return tr('Fast REST inbox with custom alias, live domain list, inline bodies, and message deletion.', 'صندوق سريع باسم مستعار وقائمة Domains حية ونصوص مباشرة وحذف للرسائل.');
     },
     capabilities: tempMailIoAdapter.capabilities,
   },
@@ -65,7 +65,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'inboxes.com',
     label: 'Inboxes.com',
     get shortDescription() {
-      return tr('Stateless Public v2 addresses with 18+ selectable domains and automatic expiry.', 'عناوين بأكثر من 18 نطاقًا للاختيار وانتهاء تلقائي.');
+      return tr('Stateless Public v2 addresses with 18+ selectable domains and automatic expiry.', 'عناوين بأكثر من 18 Domain للاختيار وانتهاء تلقائي.');
     },
     capabilities: inboxesAdapter.capabilities,
   },
@@ -81,7 +81,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'tempmail.plus',
     label: 'TempMail.Plus',
     get shortDescription() {
-      return tr('Stateless custom alias across 8 curated domains with attachments and delete support.', 'اسم مستعار مخصص على 8 نطاقات مع المرفقات والحذف.');
+      return tr('Stateless custom alias across 8 curated domains with attachments and delete support.', 'اسم مستعار مخصص على 8 Domains مع المرفقات والحذف.');
     },
     capabilities: tempmailPlusAdapter.capabilities,
   },
@@ -89,7 +89,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'dropmail.me',
     label: 'DropMail.me',
     get shortDescription() {
-      return tr('Ephemeral GraphQL sessions with selectable domains, auto-assigned prefix, and inline delivery.', 'جلسات مؤقتة بنطاقات للاختيار وبادئة تلقائية وتسليم مباشر.');
+      return tr('Ephemeral GraphQL sessions with selectable domains, auto-assigned prefix, and inline delivery.', 'جلسات مؤقتة بـ Domains للاختيار وبادئة تلقائية وتسليم مباشر.');
     },
     capabilities: dropMailAdapter.capabilities,
   },
@@ -97,7 +97,7 @@ export const PROVIDERS_META: Record<MailProviderId, ProviderMeta> = {
     id: 'guerrillamail',
     label: 'Guerrilla Mail',
     get shortDescription() {
-      return tr('Classic sid_token mailbox supporting custom alias, 11 selectable domains, scrambled alias toggle, and deletion.', 'صندوق sid_token الكلاسيكي باسم مستعار و11 نطاقًا وعنوان مموّه وحذف.');
+      return tr('Classic sid_token mailbox supporting custom alias, 11 selectable domains, scrambled alias toggle, and deletion.', 'صندوق sid_token الكلاسيكي باسم مستعار و11 Domain وعنوان مموّه وحذف.');
     },
     capabilities: guerrillaMailAdapter.capabilities,
   },

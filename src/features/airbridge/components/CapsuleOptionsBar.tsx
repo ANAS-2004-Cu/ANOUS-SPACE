@@ -115,7 +115,7 @@ export const CapsuleOptionsBar: React.FC<CapsuleOptionsBarProps> = ({
               value={pinValue}
               onChange={(e) => onPinValueChange(e.target.value)}
               placeholder={tr('Enter PIN (min 4 chars) for Zero-Knowledge E2EE', 'أدخل رمز PIN (4 خانات على الأقل) للتشفير التام')}
-              aria-label={tr('Capsule encryption PIN', 'رمز تشفير الكبسولة')}
+              aria-label={tr('Capsule encryption PIN', 'رمز تشفير الـ Capsule')}
               disabled={disabled}
             />
           </div>

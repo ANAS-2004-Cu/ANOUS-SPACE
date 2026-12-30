@@ -167,7 +167,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             ? tr(`${game.players[viewer].name}'s cities`, `مدن ${game.players[viewer].name}`)
             : panel === 'cash'
               ? money(game.players[viewer].cash)
-              : tr('Game log', 'سجل الجيم')
+              : tr('Game log', 'سجل اللعبة')
         }
       >
         <div className="ui-modal-body ct-panel">

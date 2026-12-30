@@ -235,7 +235,7 @@ export function useQuickCapsule() {
     ): Promise<{ ok: true; receipt: SenderReceipt } | { ok: false; error: string }> => {
       const trimmedText = text.trim();
       if (!trimmedText && files.length === 0) {
-        return { ok: false, error: tr('Add text, paste content, or attach files to create a capsule.', 'أضف نصًا أو الصق محتوى أو أرفق ملفات لإنشاء كبسولة.') };
+        return { ok: false, error: tr('Add text, paste content, or attach files to create a capsule.', 'أضف نصًا أو الصق محتوى أو أرفق ملفات لإنشاء Capsule.') };
       }
 
       if (addressMode === 'custom') {
@@ -309,7 +309,7 @@ export function useQuickCapsule() {
           manifestItems.push(...uploaded.items);
         }
 
-        setSendPhase(tr('Sealing capsule...', 'جارٍ إغلاق الكبسولة...'));
+        setSendPhase(tr('Sealing capsule...', 'جارٍ إغلاق الـ Capsule...'));
         const manifest: CapsuleBundleManifest = {
           version: 1,
           createdAt: Date.now(),
@@ -388,7 +388,7 @@ export function useQuickCapsule() {
       } catch (err) {
         if (isAbortError(err)) return { ok: false, error: tr('Upload cancelled.', 'تم إلغاء الرفع.') };
         const message =
-          err instanceof Error ? err.message : tr('Failed to create Quick Capsule.', 'تعذر إنشاء الكبسولة.');
+          err instanceof Error ? err.message : tr('Failed to create Quick Capsule.', 'تعذر إنشاء الـ Capsule.');
         return { ok: false, error: message };
       } finally {
         setIsSending(false);
@@ -410,7 +410,7 @@ export function useQuickCapsule() {
       } catch (err) {
         return {
           ok: false,
-          error: err instanceof Error ? err.message : tr('Unable to revoke capsule.', 'تعذر إلغاء الكبسولة.'),
+          error: err instanceof Error ? err.message : tr('Unable to revoke capsule.', 'تعذر إلغاء الـ Capsule.'),
         };
       }
     },
@@ -461,7 +461,7 @@ export function useQuickCapsule() {
         }
         return { ok: false, error: tr('Invalid capsule code or key.', 'كود أو مفتاح غير صالح.') };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : tr('Capsule not found or expired.', 'الكبسولة غير موجودة أو انتهت.');
+        const msg = err instanceof Error ? err.message : tr('Capsule not found or expired.', 'الـ Capsule غير موجودة أو انتهت.');
         setReceiveError(msg);
         return { ok: false, error: msg };
       } finally {
@@ -537,7 +537,7 @@ export function useQuickCapsule() {
   // Step 2: Explicit User Reveal & Atomic Claim
   const revealPreviewedCapsule = useCallback(
     async (secretOverride?: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!preview) return { ok: false, error: tr('No capsule ready to reveal.', 'لا توجد كبسولة جاهزة للعرض.') };
+      if (!preview) return { ok: false, error: tr('No capsule ready to reveal.', 'لا توجد Capsule جاهزة للعرض.') };
 
       setIsClaiming(true);
       setReceiveError(null);
@@ -553,12 +553,12 @@ export function useQuickCapsule() {
               ok: false,
               error:
                 preview.encryption.mode === 'pin'
-                  ? tr('Enter the capsule PIN to unlock.', 'أدخل رمز الكبسولة لفتحها.')
+                  ? tr('Enter the capsule PIN to unlock.', 'أدخل رمز الـ Capsule لفتحها.')
                   : tr('Enter the custom passphrase to unlock.', 'أدخل العبارة السرية لفتحها.'),
             };
           }
           if (!preview.encryption.saltB64) {
-            throw new Error(tr('Capsule encryption salt is missing.', 'بيانات تشفير الكبسولة مفقودة.'));
+            throw new Error(tr('Capsule encryption salt is missing.', 'بيانات تشفير الـ Capsule مفقودة.'));
           }
           const saltBytes = base64ToBytes(preview.encryption.saltB64);
           const derived = await derivePassphraseKeys(
@@ -623,7 +623,7 @@ export function useQuickCapsule() {
           return { ok: false, error: err.message };
         }
         const msg =
-          err instanceof Error ? err.message : tr('Unable to decrypt or reveal this capsule.', 'تعذر فك تشفير الكبسولة أو عرضها.');
+          err instanceof Error ? err.message : tr('Unable to decrypt or reveal this capsule.', 'تعذر فك تشفير الـ Capsule أو عرضها.');
         setReceiveError(msg);
         return { ok: false, error: msg };
       } finally {

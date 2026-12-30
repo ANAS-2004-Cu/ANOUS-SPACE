@@ -41,7 +41,7 @@ function normalizePrivateApps(rawApps: RawPrivateApp[]): ProjectItem[] {
       type: isInternalRoute ? 'internal' : 'external',
       to: isInternalRoute ? rawTarget : undefined,
       externalUrl: isInternalRoute ? undefined : rawTarget || '#',
-      badge: app.badge || tr('Vault', 'الخزنة'),
+      badge: app.badge || tr('Vault', 'الـ Vault'),
       keywords: [
         'private',
         'vault',

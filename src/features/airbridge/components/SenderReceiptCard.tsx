@@ -64,7 +64,7 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
   const handleCopyLink = async () => {
     await copyText(receipt.shareUrl);
     setCopiedLink(true);
-    showToast({ title: tr('Direct Link Copied', 'تم نسخ الرابط المباشر'), message: tr('Shareable capsule URL copied.', 'تم نسخ رابط الكبسولة.'), type: 'success' });
+    showToast({ title: tr('Direct Link Copied', 'تم نسخ الرابط المباشر'), message: tr('Shareable capsule URL copied.', 'تم نسخ رابط الـ Capsule.'), type: 'success' });
     window.setTimeout(() => setCopiedLink(false), 1600);
   };
 
@@ -74,7 +74,7 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
     setRevoking(false);
     if (res.ok) {
       showToast({
-        title: tr('Capsule Revoked', 'تم إلغاء الكبسولة'),
+        title: tr('Capsule Revoked', 'تم إلغاء الـ Capsule'),
         message: tr('Metadata and encrypted files were permanently purged.', 'تم حذف البيانات والملفات المشفّرة نهائيًا.'),
         type: 'success',
       });
@@ -106,7 +106,7 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
                 pill
               >
                 {effectiveStatus === 'live'
-                  ? tr('Active Capsule', 'كبسولة نشطة')
+                  ? tr('Active Capsule', 'Capsule نشطة')
                   : effectiveStatus === 'burned'
                     ? tr('Burned', 'استُهلكت')
                     : effectiveStatus === 'revoked'
@@ -133,8 +133,8 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
                   type="button"
                   className="icon-btn icon-btn--sm"
                   onClick={() => onRefreshStatus(receipt)}
-                  title={tr('Refresh live capsule status', 'تحديث حالة الكبسولة')}
-                  aria-label={tr('Refresh capsule status', 'تحديث حالة الكبسولة')}
+                  title={tr('Refresh live capsule status', 'تحديث حالة الـ Capsule')}
+                  aria-label={tr('Refresh capsule status', 'تحديث حالة الـ Capsule')}
                 >
                   <FiRefreshCw size={13} />
                 </button>
@@ -161,7 +161,7 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
                 </>
               ) : (
                 <>
-                  <span className="ui-meta-label">{tr('Custom Passphrase Capsule', 'كبسولة بعبارة سرية')}</span>
+                  <span className="ui-meta-label">{tr('Custom Passphrase Capsule', 'Capsule بعبارة سرية')}</span>
                   <div className="mono ab-receipt__custom-hint">{tr('Key: ', 'المفتاح: ')}{receipt.customKeyHint || '••••••'}
                   </div>
                   <span className="ui-field__hint">{tr('Enter this exact custom key in the Receive Bar on any device to decrypt.', 'اكتب هذا المفتاح نفسه في خانة الاستلام على أي جهاز لفك التشفير.')}</span>
@@ -261,9 +261,9 @@ export const SenderReceiptCard: React.FC<SenderReceiptCardProps> = ({
         open={qrOpen}
         onClose={() => setQrOpen(false)}
         value={receipt.shareUrl}
-        title={tr('Capsule QR Code', 'رمز QR للكبسولة')}
+        title={tr('Capsule QR Code', 'رمز QR للـ Capsule')}
         codeDisplay={receipt.displayCode}
-        subtitle={tr('Scan from any phone or tablet to open the bot-safe capsule preview.', 'امسحه من أي هاتف أو تابلت لفتح معاينة الكبسولة.')}
+        subtitle={tr('Scan from any phone or tablet to open the bot-safe capsule preview.', 'امسحه من أي هاتف أو تابلت لفتح معاينة الـ Capsule.')}
       />
     </>
   );

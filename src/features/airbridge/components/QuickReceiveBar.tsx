@@ -49,7 +49,7 @@ export const QuickReceiveBar: React.FC<QuickReceiveBarProps> = ({ loading, onRec
           loading={loading}
           disabled={!value.trim()}
         >
-          <span>{tr('Open Capsule', 'فتح الكبسولة')}</span>
+          <span>{tr('Open Capsule', 'فتح الـ Capsule')}</span>
           <FiArrowRight size={14} className="flip-rtl" />
         </Button>
       </form>

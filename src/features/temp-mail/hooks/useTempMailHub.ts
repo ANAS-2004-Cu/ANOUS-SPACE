@@ -101,7 +101,7 @@ export function useTempMailHub() {
               setDomainsByProvider((prev) => ({ ...prev, [selectedProvider]: domainList }));
               setSelectedDomain(domainList[0]);
             } else {
-              const emptyMsg = tr(`${PROVIDERS_META[selectedProvider].label} returned no active domains.`, `${PROVIDERS_META[selectedProvider].label} لم يُرجع أي نطاقات نشطة.`);
+              const emptyMsg = tr(`${PROVIDERS_META[selectedProvider].label} returned no active domains.`, `${PROVIDERS_META[selectedProvider].label} لم يُرجع أي Domains نشطة.`);
               setProviderError({ kind: 'domains', message: emptyMsg });
             }
           }
@@ -123,7 +123,7 @@ export function useTempMailHub() {
           const message =
             err instanceof Error && err.message
               ? err.message
-              : tr(`Failed to load ${PROVIDERS_META[selectedProvider].label} domains.`, `تعذر تحميل نطاقات ${PROVIDERS_META[selectedProvider].label}.`);
+              : tr(`Failed to load ${PROVIDERS_META[selectedProvider].label} domains.`, `تعذر تحميل Domains ${PROVIDERS_META[selectedProvider].label}.`);
           setProviderError({ kind: 'domains', message });
           showToast({
             title: tr('Provider Load Failed', 'فشل تحميل المزود'),
@@ -158,7 +158,7 @@ export function useTempMailHub() {
       } catch {
         showToast({
           title: tr('Copy Failed', 'فشل النسخ'),
-          message: tr('Failed to copy to clipboard.', 'تعذر النسخ إلى الحافظة.'),
+          message: tr('Failed to copy to clipboard.', 'تعذر النسخ إلى الـ Clipboard.'),
           type: 'error',
         });
       }
@@ -202,8 +202,8 @@ export function useTempMailHub() {
 
     if (caps.supportsDomainList === 'api' && !selectedDomain) {
       showToast({
-        title: tr('Domain Required', 'النطاق مطلوب'),
-        message: tr('Please select an available domain before creating an address.', 'اختر نطاقًا متاحًا قبل إنشاء العنوان.'),
+        title: tr('Domain Required', 'الـ Domain مطلوب'),
+        message: tr('Please select an available domain before creating an address.', 'اختر Domain متاحًا قبل إنشاء العنوان.'),
         type: 'warning',
       });
       return;

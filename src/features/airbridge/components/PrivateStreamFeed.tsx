@@ -136,7 +136,7 @@ export const PrivateStreamFeed: React.FC<PrivateStreamFeedProps> = ({
                   ].join(' ')}
                 >
                   <FiUnlock size={11} />
-                  <span>{tr('Vault Personal', 'قناة الخزنة الشخصية')}</span>
+                  <span>{tr('Vault Personal', 'قناة الـ Vault الشخصية')}</span>
                 </button>
               )}
               <button

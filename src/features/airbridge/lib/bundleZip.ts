@@ -44,7 +44,7 @@ export async function downloadFilesAsZip(
 
 export async function copyImageBlobToClipboard(blob: Blob): Promise<void> {
   if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
-    throw new Error(tr('Image clipboard copy is not supported in this browser.', 'نسخ الصور إلى الحافظة غير مدعوم في هذا المتصفح.'));
+    throw new Error(tr('Image clipboard copy is not supported in this browser.', 'نسخ الصور إلى الـ Clipboard غير مدعوم في هذا المتصفح.'));
   }
 
   let pngBlob = blob;

@@ -119,8 +119,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       }
       if (sizeExceeded) {
         showToast({
-          title: tr('200 MB Limit', 'الحد 200 ميجا'),
-          message: tr('Some files were skipped because the bundle exceeds 200 MB.', 'تم تجاهل بعض الملفات لأن المجموعة تتجاوز 200 ميجابايت.'),
+          title: tr('200 MB Limit', 'الحد 200 MB'),
+          message: tr('Some files were skipped because the bundle exceeds 200 MB.', 'تم تجاهل بعض الملفات لأن المجموعة تتجاوز 200 MB.'),
           type: 'warning',
         });
       } else if (skippedCount > 0) {
@@ -231,8 +231,8 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         e.preventDefault();
         addFilesToStage(pastedFiles);
         showToast({
-          title: tr('Clipboard Captured', 'تم التقاط الحافظة'),
-          message: tr(`Staged ${count(pastedFiles.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} from clipboard.`, `تمت إضافة ${count(pastedFiles.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} من الحافظة.`),
+          title: tr('Clipboard Captured', 'تم التقاط الـ Clipboard'),
+          message: tr(`Staged ${count(pastedFiles.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} from clipboard.`, `تمت إضافة ${count(pastedFiles.length, ['item', 'items'], ['عنصر واحد', 'عنصران', 'عناصر', 'عنصرًا'])} من الـ Clipboard.`),
           type: 'info',
         });
         return;
@@ -247,7 +247,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         setComposerText((prev) => (prev ? `${prev}\n${pastedText}` : pastedText));
         showToast({
           title: tr('Text Pasted', 'تم لصق النص'),
-          message: tr('Clipboard text staged in AirBridge.', 'تمت إضافة نص الحافظة إلى AirBridge.'),
+          message: tr('Clipboard text staged in AirBridge.', 'تمت إضافة نص الـ Clipboard إلى AirBridge.'),
           type: 'info',
         });
       }
@@ -263,10 +263,10 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
       if (res.ok) {
         clearComposer();
         showToast({
-          title: tr('Capsule Created', 'تم إنشاء الكبسولة'),
+          title: tr('Capsule Created', 'تم إنشاء الـ Capsule'),
           message: res.receipt.displayCode
             ? tr(`Code ${res.receipt.displayCode} is ready to share.`, `الكود ${res.receipt.displayCode} جاهز للمشاركة.`)
-            : tr('Encrypted custom-key capsule is live.', 'الكبسولة المشفّرة بالمفتاح المخصص أصبحت متاحة.'),
+            : tr('Encrypted custom-key capsule is live.', 'الـ Capsule المشفّرة بالمفتاح المخصص أصبحت متاحة.'),
           type: 'success',
         });
       } else {
@@ -315,18 +315,18 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         accent="terracotta"
         eyebrow={tr('Omnidirectional Zero-Friction Transfer & Sync', 'نقل ومزامنة سريعة من أي جهاز')}
         title="AirBridge"
-        description={tr('Move text, links, code, screenshots, and multi-file bundles across any devices in seconds — with Zero-Knowledge E2EE, bot-safe self-destructing capsules, and live Private Streams.', 'انقل النصوص والروابط والأكواد ولقطات الشاشة ومجموعات الملفات بين أي أجهزة في ثوانٍ، بتشفير لا يعرف فيه الخادم محتواك، وكبسولات تحذف نفسها، وقناة خاصة مباشرة.')}
+        description={tr('Move text, links, code, screenshots, and multi-file bundles across any devices in seconds — with Zero-Knowledge E2EE, bot-safe self-destructing capsules, and live Private Streams.', 'انقل النصوص والروابط والأكواد ولقطات الشاشة ومجموعات الملفات بين أي أجهزة في ثوانٍ، بتشفير لا يعرف فيه الخادم محتواك، وCapsules تحذف نفسها، وقناة خاصة مباشرة.')}
         actions={
           <div className="ui-row ui-row--sm ui-row--wrap">
             {isVaultUnlocked && (
               <Badge tone="sage" pill>
                 <FiUnlock size={11} />
-                <span>{tr('Vault Shortcut Ready', 'اختصار الخزنة جاهز')}</span>
+                <span>{tr('Vault Shortcut Ready', 'اختصار الـ Vault جاهز')}</span>
               </Badge>
             )}
             <Badge tone="accent" pill>
               <FiShield size={11} />
-              <span>{tr('200 MB · E2EE', '200 ميجا · تشفير تام')}</span>
+              <span>{tr('200 MB · E2EE', '200 MB · E2EE')}</span>
             </Badge>
           </div>
         }
@@ -344,7 +344,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
               label: (
                 <>
                   <FiSend size={13} />
-                  <span>{tr('Quick Capsule', 'كبسولة سريعة')}</span>
+                  <span>{tr('Quick Capsule', 'Capsule سريعة')}</span>
                 </>
               ),
             },
@@ -430,7 +430,7 @@ export const AirBridgePage: React.FC<AirBridgePageProps> = ({ onOpenCommandPalet
         isBusy={mode === 'capsule' ? capsule.isSending : stream.isPushing}
         busyPhase={mode === 'capsule' ? capsule.sendPhase : stream.pushPhase}
         progress={mode === 'capsule' ? capsule.uploadProgress : stream.pushProgress}
-        submitLabel={mode === 'capsule' ? tr('Create Capsule', 'إنشاء كبسولة') : tr('Push to Stream', 'إرسال للقناة')}
+        submitLabel={mode === 'capsule' ? tr('Create Capsule', 'إنشاء Capsule') : tr('Push to Stream', 'إرسال للقناة')}
         onSubmit={handleSubmitComposer}
         onCancel={mode === 'capsule' ? capsule.cancelSend : stream.cancelPush}
         optionsSlot={

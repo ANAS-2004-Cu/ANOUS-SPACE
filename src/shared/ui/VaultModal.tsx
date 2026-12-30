@@ -36,7 +36,7 @@ export const VaultModal: React.FC = () => {
     if (result.ok) {
       closeVaultModal();
     } else {
-      setError(result.error || tr('Invalid vault password.', 'كلمة مرور الخزنة غير صحيحة.'));
+      setError(result.error || tr('Invalid vault password.', 'كلمة مرور الـ Vault غير صحيحة.'));
     }
   };
 
@@ -51,14 +51,14 @@ export const VaultModal: React.FC = () => {
           ) : (
             <FiLock size={15} color="var(--text-secondary)" />
           )}
-          <span>{tr('Private Vault', 'الخزنة الخاصة')}</span>
+          <span>{tr('Private Vault', 'الـ Vault الخاصة')}</span>
         </>
       }
     >
       <div className="ui-modal-body">
         {isUnlocked ? (
           <div className="ui-stack ui-stack--lg">
-            <p className="ui-modal-copy">{tr('Private Vault is currently unlocked for this browser session. Restricted tools are accessible under the Private filter on the workspace hub.', 'الخزنة مفتوحة لهذه الجلسة. الأدوات المقيدة متاحة تحت فلتر «خاص» في الرئيسية.')}</p>
+            <p className="ui-modal-copy">{tr('Private Vault is currently unlocked for this browser session. Restricted tools are accessible under the Private filter on the workspace hub.', 'الـ Vault مفتوحة لهذه الجلسة. الأدوات المقيدة متاحة تحت فلتر «خاص» في الرئيسية.')}</p>
             <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
               <Button variant="secondary" size="sm" onClick={closeVaultModal}>{tr('Close', 'إغلاق')}</Button>
               <Button
@@ -68,7 +68,7 @@ export const VaultModal: React.FC = () => {
                   lockVault();
                   closeVaultModal();
                 }}
-              >{tr('Lock Vault', 'قفل الخزنة')}</Button>
+              >{tr('Lock Vault', 'قفل الـ Vault')}</Button>
             </div>
           </div>
         ) : (
@@ -83,7 +83,7 @@ export const VaultModal: React.FC = () => {
                 setPassword(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder={tr('Vault password', 'كلمة مرور الخزنة')}
+              placeholder={tr('Vault password', 'كلمة مرور الـ Vault')}
               error={error}
             />
             <div className="ui-row" style={{ justifyContent: 'flex-end' }}>

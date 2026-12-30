@@ -63,7 +63,7 @@ export function roomMessage(error: string): string {
     case 'full':
       return tr('The room is full.', 'الغرفة مليانة.');
     case 'started':
-      return tr('That game has already started.', 'الجيم ده بدأ خلاص.');
+      return tr('That game has already started.', 'اللعبة دي بدأت خلاص.');
     case 'need_players':
       return tr('You need at least two players.', 'لازم لاعبين على الأقل.');
     case 'rate_limited':
@@ -71,6 +71,6 @@ export function roomMessage(error: string): string {
     case 'not_seated':
       return tr('You are no longer in that room.', 'إنت مش في الغرفة دي.');
     default:
-      return tr('Online play is not reachable right now.', 'الأونلاين مش متاح دلوقتي، جرب تاني.');
+      return tr('Online play is not reachable right now.', 'الـ Online مش متاح دلوقتي، جرب تاني.');
   }
 }

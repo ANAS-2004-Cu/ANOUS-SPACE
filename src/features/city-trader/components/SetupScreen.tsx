@@ -60,7 +60,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onStart, online }) => 
         onChange={setMode}
         options={[
           { value: 'local', label: tr('This device', 'على نفس الجهاز') },
-          { value: 'online', label: tr('Online', 'أونلاين') },
+          { value: 'online', label: tr('Online', 'Online') },
         ]}
       />
       {mode === 'online' ? (
