@@ -1,39 +1,25 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { IconType } from 'react-icons';
-import {
-  FaBusSimple,
-  FaDice,
-  FaFlagCheckered,
-  FaGasPump,
-  FaLock,
-  FaMartiniGlassCitrus,
-  FaQuestion,
-  FaScaleBalanced,
-} from 'react-icons/fa6';
 import { tr } from '../../../shared/i18n';
 import { BOARD } from '../lib/board';
-import { GameState, TileType } from '../lib/types';
+import { GameState } from '../lib/types';
 import { Car } from './Car';
+import { TileArt } from './TileArt';
 import { PLAYER_COLORS, money, txt } from './shared';
 
-/** Grid cell on the 11×8 ring and the edge it sits on, starting bottom-right and going left first. */
-function cell(i: number): { row: number; col: number; side: 'bottom' | 'left' | 'top' | 'right' } {
-  if (i < 11) return { row: 8, col: 11 - i, side: 'bottom' };
-  if (i < 18) return { row: 8 - (i - 10), col: 1, side: 'left' };
-  if (i < 28) return { row: 1, col: i - 16, side: 'top' };
-  return { row: i - 26, col: 11, side: 'right' };
+type Side = 'bottom' | 'left' | 'top' | 'right';
+
+/**
+ * Grid cell on the 11×8 ring and the edge it sits on. Play starts bottom-left
+ * and runs clockwise: up, across the top, down, and back along the bottom.
+ */
+function cell(i: number): { row: number; col: number; side: Side } {
+  if (i < 7) return { row: 8 - i, col: 1, side: 'left' };
+  if (i < 17) return { row: 1, col: i - 6, side: 'top' };
+  if (i < 24) return { row: i - 16, col: 11, side: 'right' };
+  return { row: 8, col: 35 - i, side: 'bottom' };
 }
 
-const ICONS: Partial<Record<TileType, IconType>> = {
-  start: FaFlagCheckered,
-  petrol: FaGasPump,
-  either: FaQuestion,
-  luck: FaDice,
-  court: FaScaleBalanced,
-  club: FaMartiniGlassCitrus,
-  bus: FaBusSimple,
-  jail: FaLock,
-};
+const CORNERS = [0, 7, 17, 24];
 
 /** Pixel centres of the squares, measured so the cars can glide between them. */
 function useTileSpots(board: React.RefObject<HTMLDivElement>) {
@@ -77,7 +63,6 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
         const { row, col, side } = cell(i);
         const owner = game.owner[i];
         const here = game.players.flatMap((p, j) => (!p.bankrupt && positions[j] === i ? [j] : []));
-        const Icon = ICONS[t.type];
         const label = [
           txt(t.name),
           t.price ? money(t.price) : '',
@@ -95,6 +80,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
             className="ct-tile"
             data-type={t.type}
             data-side={side}
+            data-corner={CORNERS.includes(i) || undefined}
             data-group={t.group}
             data-mortgaged={game.mortgaged[i] || undefined}
             data-owned={owner !== null || undefined}
@@ -109,9 +95,15 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
               } as React.CSSProperties
             }
           >
-            {Icon && <Icon className="ct-tile__icon" aria-hidden="true" />}
-            <span className="ct-tile__name">{txt(t.name)}</span>
-            {t.price && <span className="ct-tile__price">{t.price}</span>}
+            <span className="ct-tile__body">
+              <TileArt type={t.type} />
+              <span className="ct-tile__name">{txt(t.name)}</span>
+              {t.price && (
+                <span className="ct-tile__price">
+                  {t.price} {tr('EGP', 'جنيه')}
+                </span>
+              )}
+            </span>
             {game.level[i] > 0 && (
               <span key={game.level[i]} className="ct-tile__level">
                 {['🏚️', '🏠', '🏬'][game.level[i] - 1]}
