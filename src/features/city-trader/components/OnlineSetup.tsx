@@ -19,7 +19,6 @@ export const OnlineSetup: React.FC<OnlineSetupProps> = ({ invite, error, pending
   const [color, setColor] = useState(0);
   const [code, setCode] = useState(invite);
   const [dice, setDice] = useState<'1' | '2'>('2');
-  const [minutes, setMinutes] = useState<'0' | '30' | '60'>('30');
   const me = { name, color };
 
   return (
@@ -75,25 +74,12 @@ export const OnlineSetup: React.FC<OnlineSetupProps> = ({ invite, error, pending
               ]}
             />
           </div>
-          <div className="ct-setup__row">
-            <span className="ct-label">{tr('Length', 'مدة الجيم')}</span>
-            <SegmentedControl
-              equalWidth
-              value={minutes}
-              onChange={setMinutes}
-              options={[
-                { value: '30', label: tr('30 min', 'نص ساعة') },
-                { value: '60', label: tr('1 hour', 'ساعة') },
-                { value: '0', label: tr('Classic', 'كلاسيك') },
-              ]}
-            />
-          </div>
           <Button
             variant="primary"
             size="lg"
             fullWidth
             disabled={pending}
-            onClick={() => onEnter({ op: 'create', diceCount: Number(dice), minutes: Number(minutes) || null, ...me })}
+            onClick={() => onEnter({ op: 'create', diceCount: Number(dice), ...me })}
           >
             {tr('Create room', 'اعمل غرفة')}
           </Button>

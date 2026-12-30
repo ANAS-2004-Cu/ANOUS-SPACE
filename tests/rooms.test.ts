@@ -59,11 +59,11 @@ describe('online rooms', () => {
     const roll = { op: 'action', code, action: { type: 'ROLL' } };
     expect((await call({ ...roll, token: tokens[1 - turn] })).error).toBe('not_your_turn');
     expect((await call({ ...roll, token: 'guess' })).status).toBe(403);
-    expect((await call({ op: 'action', code, token: tokens[turn], action: { type: 'TIME_UP' } })).status).toBe(400);
+    expect((await call({ op: 'action', code, token: tokens[turn], action: { type: 'RESIGN', player: 0 } })).status).toBe(400);
     expect((await call({ ...roll, token: tokens[turn] })).room.game.rolls).toBe(1);
   });
 
-  it('plays for someone who stopped answering, and ends a timed game', async () => {
+  it('plays for someone who stopped answering', async () => {
     const { call, code, tokens, wait } = await twoPlayers();
     const started = (await call({ op: 'start', code, token: tokens[0] })).room;
     const turn = actingPlayer(started.game);
@@ -72,13 +72,13 @@ describe('online rooms', () => {
     expect(after.room.game.rolls).toBe(1);
   });
 
-  it('runs computer seats and turns a leaver into one', async () => {
+  it('runs computer seats and drops a player who leaves', async () => {
     const { call, code, tokens, wait } = await twoPlayers();
     expect((await call({ op: 'addBot', code, token: tokens[0] })).room.seats).toHaveLength(3);
     await call({ op: 'start', code, token: tokens[0] });
     await call({ op: 'leave', code, token: tokens[1] });
     let state = (await call({ op: 'state', code, token: tokens[0], since: 0 })).room;
-    expect(state.seats[1].bot).toBe('normal');
+    expect(state.game.players[1].bankrupt).toBe(true);
     for (let i = 0; i < 200 && state.game.phase !== 'over'; i++) {
       wait(5000);
       let reply = await call({ op: 'state', code, token: tokens[0], since: 0 });

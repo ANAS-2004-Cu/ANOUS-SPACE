@@ -5,7 +5,6 @@ import { CARDS } from '../src/features/city-trader/lib/cards';
 import {
   buildBlock,
   createGame,
-  netWorth,
   reduce,
   rentFor,
   unmortgageCost,
@@ -146,10 +145,9 @@ describe('rules', () => {
     expect([bid.owner[CAIRO], bid.players[0].cash, bid.phase]).toEqual([2, 1600, 'roll']);
   });
 
-  it('gives a timed game to the richest player', () => {
-    const s = reduce(game((x) => (x.owner[CAIRO] = 1)), { type: 'TIME_UP' });
-    expect(s.winner).toBe(1);
-    expect(netWorth(s, 1)).toBe(1650);
+  it('lets a player withdraw, returning their cities to the bank', () => {
+    const s = reduce(game((x) => (x.owner[CAIRO] = 1)), { type: 'RESIGN', player: 1 });
+    expect([s.players[1].bankrupt, s.owner[CAIRO], s.winner, s.phase]).toEqual([true, null, 0, 'over']);
   });
 });
 

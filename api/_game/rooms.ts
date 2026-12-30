@@ -28,9 +28,7 @@ interface Room {
   code: string;
   seats: Seat[];
   diceCount: 1 | 2;
-  minutes: number | null;
   game: GameState | null;
-  endsAt: number | null;
   /** When the game last moved, and how long the table needs to show that move. */
   actedAt: number;
   pause: number;
@@ -126,11 +124,10 @@ function play(room: Room, action: Action, now: number): boolean {
   return true;
 }
 
-/** The move the server owes the table right now: time up, a computer, or someone who left. */
+/** The move the server owes the table right now: a computer's, or an absent player's. */
 function due(room: Room, now: number): Action | null {
   const game = room.game;
   if (!game || game.phase === 'over') return null;
-  if (room.endsAt && now >= room.endsAt) return { type: 'TIME_UP' };
   const index = actingPlayer(game);
   const seat = room.seats[index];
   if (now - room.actedAt < room.pause) return null;
@@ -141,15 +138,13 @@ function due(room: Room, now: number): Action | null {
 }
 
 /** What one seat may see: no tokens, no deck order, no sealed bids before they are all in. */
-function view(room: Room, seat: number, now: number) {
+function view(room: Room, seat: number) {
   const game = room.game;
   return {
     code: room.code,
     seat,
     version: room.version,
     diceCount: room.diceCount,
-    minutes: room.minutes,
-    msLeft: room.endsAt ? Math.max(0, room.endsAt - now) : null,
     seats: room.seats.map((s) => ({ name: s.name, color: s.color, bot: s.bot })),
     game: game && {
       ...game,
@@ -207,16 +202,14 @@ export async function handleRoomRequest(
       code: newCode(),
       seats: [],
       diceCount: body.diceCount === 1 ? 1 : 2,
-      minutes: body.minutes === 30 || body.minutes === 60 ? body.minutes : null,
       game: null,
-      endsAt: null,
       actedAt: now,
       pause: 0,
       version: 1,
     };
     room.seats.push({ name: cleanName(body.name, 'Player 1'), color: freeColor([], body.color), token, bot: null, seen: now });
     await save(store, room);
-    return ok({ token, room: view(room, 0, now) });
+    return ok({ token, room: view(room, 0) });
   }
 
   const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
@@ -232,7 +225,7 @@ export async function handleRoomRequest(
       room.seats.push({ name, color: freeColor(room.seats, body.color), token, bot: null, seen: now });
       room.version += 1;
       await save(store, room);
-      return ok({ token, room: view(room, room.seats.length - 1, now) });
+      return ok({ token, room: view(room, room.seats.length - 1) });
     });
   }
 
@@ -246,7 +239,7 @@ export async function handleRoomRequest(
     if (seat < 0) return fail(403, 'not_seated');
     // Only take the lock when something has to be written.
     if (now - room.seats[seat].seen < 10_000 && !due(room, now)) {
-      return ok(body.since === room.version ? { unchanged: true, version: room.version } : { room: view(room, seat, now) });
+      return ok(body.since === room.version ? { unchanged: true, version: room.version } : { room: view(room, seat) });
     }
     return locked(store, code, async (fresh) => {
       const mine = seatOf(fresh);
@@ -255,7 +248,7 @@ export async function handleRoomRequest(
       const action = due(fresh, now);
       if (action) play(fresh, action, now);
       await save(store, fresh);
-      return ok({ room: view(fresh, mine, now) });
+      return ok({ room: view(fresh, mine) });
     });
   }
 
@@ -287,7 +280,6 @@ export async function handleRoomRequest(
         const seed = new DataView(randomBytes(4).buffer).getUint32(0);
         const seats = room.seats.map(({ name, color, bot }) => ({ name, color, bot }));
         room.game = createGame(seed, seats, room.diceCount);
-        room.endsAt = room.minutes ? now + room.minutes * 60_000 : null;
         room.actedAt = now;
         // Time for every screen to spin the starting wheel.
         room.pause = 5000;
@@ -296,9 +288,9 @@ export async function handleRoomRequest(
       room.version += 1;
     } else if (op === 'leave') {
       if (room.game) {
-        // The car stays on the board and a computer drives it.
+        // Leaving a running game is withdrawing from it.
+        play(room, { type: 'RESIGN', player: seat }, now);
         room.seats[seat] = { ...room.seats[seat], token: null, bot: 'normal' };
-        room.game.players[seat].bot = 'normal';
       } else {
         room.seats.splice(seat, 1);
       }
@@ -317,6 +309,6 @@ export async function handleRoomRequest(
     }
 
     await save(store, room);
-    return ok({ room: view(room, seat, now) });
+    return ok({ room: view(room, seat) });
   });
 }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { tr } from '../../../shared/i18n';
 import { BOARD } from '../lib/board';
-import { actingPlayer, cardOptions, currentCard } from '../lib/engine';
+import { actingPlayer, bankCovers, cardOptions, currentCard } from '../lib/engine';
 import { RULES } from '../lib/rules';
 import { Action, GameState } from '../lib/types';
 import { Dice } from './Dice';
@@ -13,6 +13,7 @@ export interface TurnPanelProps {
   game: GameState;
   humanTurn: boolean;
   online: boolean;
+  onResign: () => void;
   dispatch: (action: Action) => void;
   rolling: boolean;
   /** True while dice or cars are still moving. */
@@ -47,7 +48,7 @@ const Bid: React.FC<{ max: number; hidden: boolean; dispatch: (a: Action) => voi
   );
 };
 
-export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, dispatch, rolling, busy }) => {
+export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, onResign, dispatch, rolling, busy }) => {
   const index = actingPlayer(game);
   const p = game.players[index];
   const here = BOARD[game.players[game.current].position];
@@ -145,7 +146,7 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, d
                 {tr('Pay', 'ادفع')}
               </Button>
               <Button variant="danger" onClick={() => dispatch({ type: 'LIQUIDATE' })}>
-                {tr('Bank sells for me', 'البنك يسيّل')}
+                {bankCovers(game) ? tr('Bank sells for me', 'البنك يسيّل') : tr('Declare bankruptcy', 'أعلن إفلاسك')}
               </Button>
             </div>
           </>
@@ -203,6 +204,9 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, d
 
   // Holding the button shakes the dice; letting go throws them.
   const [holding, setHolding] = useState(false);
+  // Giving up asks twice; the question lapses when the turn moves on.
+  const [sure, setSure] = useState<string | null>(null);
+  const turn = `${index}-${game.rolls}`;
   const asks =
     ['buy', 'club', 'card', 'choice', 'debt', 'offer', 'auction'].includes(game.phase) ||
     (game.phase === 'roll' && (game.players[index].jailed || game.players[index].skipTurn));
@@ -252,6 +256,12 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, d
           </span>
         )}
       </div>
+
+      {humanTurn && !busy && (
+        <button type="button" className="ct-resign" onClick={() => (sure === turn ? onResign() : setSure(turn))}>
+          {sure === turn ? tr(`Sure? ${p.name} leaves the game`, `متأكد؟ ${p.name} هيخرج من اللعبة`) : tr('Withdraw', 'انسحب')}
+        </button>
+      )}
 
       {sheet && (
         <div className="ct-pop" key={game.phase}>

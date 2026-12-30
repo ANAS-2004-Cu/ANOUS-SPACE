@@ -12,14 +12,11 @@ export interface Match {
   /** The seed, which also tells one match from the next. */
   id: number;
   game: GameState;
-  /** Epoch milliseconds for a timed game, null for a classic one. */
-  endsAt: number | null;
 }
 
 export interface NewMatch {
   seats: { name: string; bot: BotLevel | null; color: number }[];
   diceCount: 1 | 2;
-  minutes: number | null;
 }
 
 function load(): Match | null {
@@ -33,8 +30,6 @@ function load(): Match | null {
 
 export function useCityTrader() {
   const [match, setMatch] = useState<Match | null>(load);
-  const [now, setNow] = useState(Date.now);
-  const game = match?.game ?? null;
 
   useEffect(() => {
     try {
@@ -49,35 +44,17 @@ export function useCityTrader() {
     setMatch((m) => (m ? { ...m, game: reduce(m.game, action) } : m));
   }, []);
 
-  const start = useCallback(({ seats, diceCount, minutes }: NewMatch) => {
+  const start = useCallback(({ seats, diceCount }: NewMatch) => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    setNow(Date.now());
     setMatch({
       id: seed,
       game: createGame(seed, seats, diceCount),
-      endsAt: minutes ? Date.now() + minutes * 60_000 : null,
     });
   }, []);
 
   const quit = useCallback(() => setMatch(null), []);
 
-  const endsAt = match?.endsAt ?? null;
-  const over = game?.phase === 'over';
-
-  useEffect(() => {
-    if (!endsAt || over) return;
-    const tick = () => {
-      setNow(Date.now());
-      if (Date.now() >= endsAt) dispatch({ type: 'TIME_UP' });
-    };
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [endsAt, over, dispatch]);
-
-  const msLeft = endsAt ? Math.max(0, endsAt - now) : null;
-
-  return { match, msLeft, dispatch, start, quit };
+  return { match, dispatch, start, quit };
 }
 
 /** Plays the computer seats, waiting while the table is still animating. */

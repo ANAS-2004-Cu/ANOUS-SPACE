@@ -149,6 +149,44 @@ function clearGroup(s: GameState, tile: number) {
   for (const i of groupTiles(group)) if (s.level[i]) sellBuilding(s, i);
 }
 
+const BANKRUPT: Text = { en: 'is bankrupt', ar: 'فلس وخرج من اللعبة' };
+const RESIGNED: Text = { en: 'withdrew', ar: 'انسحب من اللعبة' };
+
+/** Whether selling everything to the bank would settle what the current player owes. */
+export function bankCovers(state: GameState): boolean {
+  if (!state.debts.length) return true;
+  const s = structuredClone(state);
+  liquidate(s, s.current, s.debts[0].amount);
+  return s.players[s.current].cash >= s.debts[0].amount;
+}
+
+/** A player gives up: their cities go back to the bank and the rest play on. */
+function resign(s: GameState, player: number): boolean {
+  if (!s.players[player] || s.players[player].bankrupt) return false;
+  const current = player === s.current;
+  s.debts = s.debts.map((d) => (d.to === player ? { ...d, to: null } : d));
+  if (s.offer && (current || s.offer.to === player)) {
+    s.offer = null;
+    s.phase = s.resume;
+  }
+  if (s.auction) {
+    if (current) {
+      s.auction = null;
+      s.phase = s.resume;
+    } else {
+      s.auction.waiting = s.auction.waiting.filter((i) => i !== player);
+      s.auction.bids = s.auction.bids.filter((b) => b.player !== player);
+    }
+  }
+  goBankrupt(s, player, null, RESIGNED);
+  if ((s.phase as GameState['phase']) === 'over') return true;
+  // With only computers left there is nobody to play for: the richest one takes it.
+  const alive = s.players.flatMap((x, i) => (x.bankrupt ? [] : [i]));
+  if (alive.every((i) => s.players[i].bot)) finish(s, alive.sort((a, b) => netWorth(s, b) - netWorth(s, a))[0]);
+  else if (current) nextTurn(s);
+  return true;
+}
+
 function release(s: GameState, tile: number) {
   s.owner[tile] = null;
   s.level[tile] = 0;
@@ -176,13 +214,13 @@ function transfer(s: GameState, from: number, to: number | null, amount: number)
   if (to !== null) s.players[to].cash += amount;
 }
 
-function goBankrupt(s: GameState, player: number, creditor: number | null) {
+function goBankrupt(s: GameState, player: number, creditor: number | null, reason: Text = BANKRUPT) {
   const p = s.players[player];
   transfer(s, player, creditor, p.cash);
   for (const i of ownedBy(s, player)) release(s, i);
   p.bankrupt = true;
   p.clubMember = false;
-  log(s, `${p.name} is bankrupt`, `${p.name} فلس وخرج من اللعبة`);
+  log(s, `${p.name} ${reason.en}`, `${p.name} ${reason.ar}`);
   const alive = s.players.flatMap((x, i) => (x.bankrupt ? [] : [i]));
   if (alive.length === 1) finish(s, alive[0]);
 }
@@ -295,6 +333,12 @@ function settle(s: GameState) {
   if (s.phase === 'over') return;
   if (s.players[s.current].bankrupt) return nextTurn(s);
   if (s.debts.length) {
+    // Nothing left to sell and not enough cash: out, without being asked.
+    const debt = s.debts[0];
+    if (s.players[s.current].cash < debt.amount && !ownedBy(s, s.current).length) {
+      goBankrupt(s, s.current, debt.to);
+      return settle(s);
+    }
     s.phase = 'debt';
     return;
   }
@@ -617,11 +661,8 @@ function apply(s: GameState, a: Action): boolean {
       if (s.phase !== 'end') return false;
       nextTurn(s);
       return true;
-    case 'TIME_UP': {
-      const alive = s.players.flatMap((x, i) => (x.bankrupt ? [] : [i]));
-      finish(s, alive.sort((x, y) => netWorth(s, y) - netWorth(s, x))[0]);
-      return true;
-    }
+    case 'RESIGN':
+      return resign(s, a.player);
   }
   settle(s);
   return true;

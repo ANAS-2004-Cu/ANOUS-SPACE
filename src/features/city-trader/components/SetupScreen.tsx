@@ -36,7 +36,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onStart, online }) => 
   const [names, setNames] = useState<string[]>(Array(RULES.maxPlayers).fill(''));
   const [colors, setColors] = useState<number[]>(PLAYER_COLORS.map((_, i) => i));
   const [dice, setDice] = useState<'1' | '2'>('2');
-  const [minutes, setMinutes] = useState<'0' | '30' | '60'>('30');
 
   const start = () =>
     onStart({
@@ -45,7 +44,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onStart, online }) => 
         return { name: names[i].trim() || defaultName(i), bot: kind === 'human' ? null : kind, color: colors[i] };
       }),
       diceCount: dice === '1' ? 1 : 2,
-      minutes: Number(minutes) || null,
     });
 
   const patch = <T,>(list: T[], i: number, value: T) => list.map((x, j) => (j === i ? value : x));
@@ -121,19 +119,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onStart, online }) => 
         />
       </div>
 
-      <div className="ct-setup__row">
-        <span className="ct-label">{tr('Length', 'مدة الجيم')}</span>
-        <SegmentedControl
-          equalWidth
-          value={minutes}
-          onChange={setMinutes}
-          options={[
-            { value: '30', label: tr('30 min', 'نص ساعة') },
-            { value: '60', label: tr('1 hour', 'ساعة') },
-            { value: '0', label: tr('Classic', 'كلاسيك') },
-          ]}
-        />
-      </div>
 
       <Button variant="primary" size="lg" fullWidth onClick={start}>
         <FiPlay size={15} />

@@ -153,7 +153,6 @@
 .ct-side { display: contents; }
 .ct-stage { order: 2; display: flex; align-items: center; justify-content: center; width: 100%; }
 .ct-bank { order: 1; position: relative; width: 100%; }
-.ct-clock { order: 3; align-self: center; }
 .ct-dock, .ct-result { order: 4; }
 .ct-tabs { order: 5; }
 
@@ -194,7 +193,6 @@
 }
 .ct-float[data-gain] { color: #5cf08f; }
 .ct-note { position: absolute; z-index: 20; opacity: 0; pointer-events: none; animation: ct-fly 850ms cubic-bezier(0.4, 0, 0.3, 1) forwards; }
-.ct-clock { padding: 2px 14px; background: var(--bg-recessed); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); color: var(--text-secondary); font-size: 13px; }
 
 /* Banknotes. */
 .ct-bill {
@@ -359,6 +357,8 @@ html[lang='en'] .ct-art__name { font-size: 9cqw; }
 .ct-dock { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 170px; padding: 8px 10px 12px; }
 .ct-roll { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .ct-roll[hidden] { display: none; }
+.ct-resign { margin-top: 10px; padding: 4px 14px; background: none; border: 1px solid var(--border-strong); border-radius: var(--radius-full); color: var(--text-muted); font-family: var(--font-arabic); font-size: 12px; font-weight: 700; cursor: pointer; }
+.ct-resign:hover { border-color: #d8695c; color: #d8695c; }
 .ct-roll__disc {
   display: grid;
   place-items: center;

@@ -23,12 +23,13 @@ import { PLAYER_COLORS, colorIndex, money, txt } from './shared';
 
 export interface GameTableProps {
   game: GameState;
-  msLeft: number | null;
   /** This screen's seat in an online game; the server then plays the computers. */
   seat?: number;
   motion: boolean;
   dispatch: (action: Action) => void;
   onPlayAgain: () => void;
+  /** The person at this screen gives up. */
+  onResign: (player: number) => void;
   onRules: () => void;
   onSettings: () => void;
 }
@@ -50,11 +51,11 @@ const Confetti: React.FC = () => (
 
 export const GameTable: React.FC<GameTableProps> = ({
   game,
-  msLeft,
   seat,
   motion,
   dispatch,
   onPlayAgain,
+  onResign,
   onRules,
   onSettings,
 }) => {
@@ -90,11 +91,6 @@ export const GameTable: React.FC<GameTableProps> = ({
     if (game.phase === 'over') play('win');
   }, [game.phase]);
 
-  const clock =
-    msLeft === null
-      ? null
-      : `${Math.floor(msLeft / 60000)}:${String(Math.floor(msLeft / 1000) % 60).padStart(2, '0')}`;
-
   return (
     <div className="ct-table">
       {spinning && (
@@ -114,7 +110,6 @@ export const GameTable: React.FC<GameTableProps> = ({
 
       <aside className="ct-side">
       <Players game={game} busy={busy} seat={seat} />
-      {clock && game.phase !== 'over' && <span className="ct-clock mono">⏱ {clock}</span>}
 
       {game.phase === 'over' && !busy ? (
         <div className="ct-result">
@@ -136,7 +131,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           <Button variant="primary" onClick={onPlayAgain}>{tr('Play again', 'العب تاني')}</Button>
         </div>
       ) : (
-        <TurnPanel game={game} online={online} humanTurn={humanTurn && !spinning} dispatch={dispatch} rolling={rolling} busy={busy} />
+        <TurnPanel game={game} online={online} onResign={() => onResign(seat ?? acting)} humanTurn={humanTurn && !spinning} dispatch={dispatch} rolling={rolling} busy={busy} />
       )}
 
       <nav className="ct-tabs">

@@ -142,4 +142,4 @@ export type Action =
   | { type: 'PAY_DEBT' }
   | { type: 'LIQUIDATE' }
   | { type: 'END_TURN' }
-  | { type: 'TIME_UP' };
+  | { type: 'RESIGN'; player: number };

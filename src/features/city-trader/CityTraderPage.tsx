@@ -31,8 +31,8 @@ const howToPlay = (): string[] => [
   ),
   tr('Tap any square to see its deed, build, mortgage or sell.', 'دوس على أي خانة تشوف السند، وتبني أو ترهن أو تبيع.'),
   tr(
-    'The last player standing wins. In a timed game the richest wins (cash plus property).',
-    'آخر واحد يفضل هو اللي يكسب. وفي الجيم اللي بوقت الأغنى يكسب (الكاش + الأملاك).'
+    'No time limit. Withdraw, or owe more than you can pay, and you are out. The last player standing wins.',
+    'مفيش وقت محدد. اللي ينسحب أو يبقى عليه فلوس ومعهوش يسددها بيخرج، وآخر واحد يفضل هو اللي يكسب.'
   ),
 ];
 
@@ -43,7 +43,7 @@ export const CityTraderPage: React.FC = () => {
   const online = useOnlineRoom();
   const [params, setParams] = useSearchParams();
   const invite = (params.get('room') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  const { match, msLeft, dispatch, start, quit } = useCityTrader();
+  const { match, dispatch, start, quit } = useCityTrader();
   const [dialog, setDialog] = useState<'rules' | 'settings' | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [motion, setMotion] = useState(readMotion);
@@ -103,10 +103,10 @@ export const CityTraderPage: React.FC = () => {
             key={room.code}
             game={room.game}
             seat={room.seat}
-            msLeft={online.msLeft}
             motion={motion}
             dispatch={online.dispatch}
             onPlayAgain={leaveRoom}
+            onResign={leaveRoom}
             onRules={() => setDialog('rules')}
             onSettings={() => setDialog('settings')}
           />
@@ -117,10 +117,10 @@ export const CityTraderPage: React.FC = () => {
         <GameTable
           key={match.id}
           game={match.game}
-          msLeft={msLeft}
           motion={motion}
           dispatch={dispatch}
           onPlayAgain={quit}
+          onResign={(player) => dispatch({ type: 'RESIGN', player })}
           onRules={() => setDialog('rules')}
           onSettings={() => setDialog('settings')}
         />

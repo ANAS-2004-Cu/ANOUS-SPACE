@@ -7,8 +7,6 @@ export interface RoomView {
   seat: number;
   version: number;
   diceCount: 1 | 2;
-  minutes: number | null;
-  msLeft: number | null;
   seats: { name: string; color: number; bot: BotLevel | null }[];
   game: GameState | null;
 }

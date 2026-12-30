@@ -9,8 +9,6 @@ const HIDDEN_POLL_MS = 8000;
 export function useOnlineRoom() {
   const [session, setSession] = useState<Session | null>(readSession);
   const [room, setRoom] = useState<RoomView | null>(null);
-  const [endsAt, setEndsAt] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const version = useRef(0);
@@ -21,7 +19,6 @@ export function useOnlineRoom() {
     if (!next || next.version < version.current) return;
     version.current = next.version;
     setRoom(next);
-    setEndsAt(next.msLeft === null ? null : Date.now() + next.msLeft);
   }, []);
 
   const forget = useCallback(() => {
@@ -64,13 +61,6 @@ export function useOnlineRoom() {
       window.clearTimeout(timer);
     };
   }, [session, accept, failed]);
-
-  useEffect(() => {
-    if (!endsAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    setNow(Date.now());
-    return () => window.clearInterval(timer);
-  }, [endsAt]);
 
   /** Takes a seat, by opening a room or joining one. */
   const enter = useCallback(
@@ -120,7 +110,6 @@ export function useOnlineRoom() {
   return {
     inRoom: Boolean(session),
     room,
-    msLeft: endsAt ? Math.max(0, endsAt - now) : null,
     error,
     pending,
     enter,
