@@ -237,34 +237,19 @@ html[lang='en'] .ct-tile__name { font-size: 1.45cqw; overflow-wrap: anywhere; }
 .ct-tile__level { position: absolute; z-index: 1; top: 0; right: 0; font-size: 3cqw; line-height: 1; animation: ct-drop 500ms var(--ease-spring-pop); }
 .ct-tile__owner { position: absolute; z-index: 1; top: 1px; left: 1px; width: 2.2cqw; height: 2.2cqw; background: var(--owner); border: 1px solid #fff; border-radius: 50%; animation: ct-drop 450ms var(--ease-spring-pop); }
 
-/* Cars sit above the squares and glide between their measured centres. */
-.ct-token { position: absolute; top: 0; left: 0; z-index: 5; width: 0; height: 0; pointer-events: none; transition: transform 280ms cubic-bezier(0.45, 0, 0.55, 1); }
-.ct-token__hop { position: absolute; left: -3.8cqw; top: -2cqw; animation: ct-hop 300ms ease-out; }
-.ct-car { display: block; width: 7.6cqw; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.6)); }
-.ct-car svg { display: block; width: 100%; height: auto; }
-.ct-token[data-active] .ct-car { animation: ct-idle 900ms ease-in-out infinite; }
-.ct-token .ct-car { transition: scale 200ms; }
-.ct-token[data-side='bottom'] .ct-car svg { transform: scaleX(-1); }
+/* Cars sit above the squares. While driving, each leg takes exactly as long
+   as the step timer at a constant speed, so the car never stops between them. */
+.ct-token { position: absolute; top: 0; left: 0; z-index: 5; width: 0; height: 0; pointer-events: none; transition: transform 320ms linear; }
+.ct-token__body { position: absolute; left: -3.6cqw; top: -2.16cqw; }
+.ct-car { position: relative; display: block; width: 7.2cqw; transition: rotate 260ms ease-in-out, scale 250ms ease-out; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); }
+.ct-car svg { position: relative; display: block; width: 100%; height: auto; }
 .ct-token[data-moving] { z-index: 7; }
-.ct-token[data-moving] .ct-car { scale: 1.5; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 5px var(--tone-ochre)); }
-/* Driving: each square is a jump with a squash on landing, wheels turning. */
-.ct-token[data-moving] .ct-token__hop { animation: ct-leap 300ms ease-in-out; }
-.ct-token[data-moving] .ct-car { animation: none; }
-.ct-car__wheel { transform-box: fill-box; transform-origin: center; }
-.ct-token[data-moving] .ct-car__wheel { animation: ct-wheel-turn 260ms linear infinite; }
-.ct-token__dust { display: none; position: absolute; left: 3.8cqw; top: 3cqw; }
-.ct-token[data-moving] .ct-token__dust { display: block; }
-.ct-token__dust i { position: absolute; width: 2.6cqw; height: 2.6cqw; border-radius: 50%; background: var(--text-muted); opacity: 0; animation: ct-dust 420ms ease-out infinite; }
-.ct-token__dust i:nth-child(2) { animation-delay: 140ms; }
-.ct-token__dust i:nth-child(3) { animation-delay: 280ms; }
-/* The puffs trail away from where the car is heading. */
-.ct-token[data-side='top'] .ct-token__dust { --dx: -9cqw; --dy: 0cqw; }
-.ct-token[data-side='bottom'] .ct-token__dust { --dx: 9cqw; --dy: 0cqw; }
-.ct-token[data-side='left'] .ct-token__dust { --dx: 0cqw; --dy: 8cqw; }
-.ct-token[data-side='right'] .ct-token__dust { --dx: 0cqw; --dy: -8cqw; }
-/* A ripple where the car stops. */
-.ct-token__ring { position: absolute; left: -1cqw; top: -2.8cqw; width: 9.6cqw; height: 9.6cqw; border: 2px solid var(--accent); border-radius: 50%; opacity: 0; }
-.ct-token[data-active]:not([data-moving]) .ct-token__ring { animation: ct-ripple 700ms 2 ease-out; }
+.ct-token[data-moving] .ct-car { scale: 1.35; }
+.ct-car__dust { display: none; position: absolute; left: 0; top: 50%; }
+.ct-token[data-moving] .ct-car__dust { display: block; }
+.ct-car__dust i { position: absolute; top: -1.2cqw; left: -1cqw; width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: var(--text-muted); opacity: 0; animation: ct-dust 450ms ease-out infinite; }
+.ct-car__dust i:nth-child(2) { animation-delay: 150ms; }
+.ct-car__dust i:nth-child(3) { animation-delay: 300ms; }
 
 .ct-center {
   grid-row: 2 / 8;
@@ -551,10 +536,7 @@ html[lang='en'] .ct-art__name { font-size: 9cqw; }
 .ct-confetti span { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; animation: ct-fall 3s linear 2 both; }
 
 @keyframes ct-glow { 50% { box-shadow: 0 0 0 6px var(--accent-subtle), 0 0 14px 3px var(--accent); } }
-@keyframes ct-leap { 0% { scale: 1.2 0.8; } 45% { translate: 0 -5cqw; rotate: -9deg; scale: 0.94 1.08; } 80% { translate: 0 0; rotate: 4deg; } 100% { scale: 1; } }
-@keyframes ct-wheel-turn { to { rotate: 360deg; } }
-@keyframes ct-dust { from { opacity: 0.75; translate: 0 0; scale: 0.5; } to { opacity: 0; translate: var(--dx) var(--dy); scale: 1.8; } }
-@keyframes ct-ripple { from { opacity: 1; scale: 0.4; } to { opacity: 0; scale: 1.7; } }
+@keyframes ct-dust { from { opacity: 0.6; translate: 0 0; scale: 0.5; } to { opacity: 0; translate: -6cqw 0; scale: 1.7; } }
 @keyframes ct-bump { from { scale: 1.35; color: var(--accent); } }
 @keyframes ct-float { 0% { opacity: 0; translate: 0 10px; } 15% { opacity: 1; } 100% { opacity: 0; translate: 0 -28px; } }
 @keyframes ct-fly {
@@ -564,7 +546,6 @@ html[lang='en'] .ct-art__name { font-size: 9cqw; }
 }
 @keyframes ct-drop { from { translate: 0 -18px; scale: 2; opacity: 0; } }
 @keyframes ct-fill { from { scale: 0 1; } }
-@keyframes ct-hop { 40% { translate: 0 -12px; scale: 1.15; } }
 @keyframes ct-idle { 50% { translate: 0 -4px; } }
 @keyframes ct-sway { 50% { rotate: -2.5deg; scale: 1.04; } }
 @keyframes ct-pop { from { scale: 0.4; opacity: 0; } }
@@ -597,7 +578,7 @@ html[lang='en'] .ct-art__name { font-size: 9cqw; }
 .ct-app[data-motion='off'] .ct-note,
 .ct-app[data-motion='off'] .ct-confetti,
 .ct-app[data-motion='off'] .ct-banner,
-.ct-app[data-motion='off'] .ct-token__dust { display: none; }
+.ct-app[data-motion='off'] .ct-car__dust { display: none !important; }
 .ct-app[data-motion='off'] .ct-flight__inner { transform: rotateY(180deg); }
 
 .ct-mine { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

@@ -21,6 +21,9 @@ function cell(i: number): { row: number; col: number; side: Side } {
 
 const CORNERS = [0, 7, 17, 24];
 
+/** Play runs up the left, then right, down and back left. */
+const HEADING: Record<Side, number> = { left: 270, top: 0, right: 90, bottom: 180 };
+
 /** Pixel centres of the squares, measured so the cars can glide between them. */
 function useTileSpots(board: React.RefObject<HTMLDivElement>) {
   const [spots, setSpots] = useState<{ x: number; y: number }[]>([]);
@@ -127,17 +130,11 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
               className="ct-token"
               data-active={j === game.current || undefined}
               data-moving={j === mover || undefined}
-              data-side={cell(at).side}
               style={{ transform: `translate(${spots[at].x + shift}px, ${spots[at].y}px)` }}
             >
-              <span key={at} className="ct-token__hop">
-                <span className="ct-token__dust" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <Car player={j} />
-                <span className="ct-token__ring" aria-hidden="true" />
+              <span className="ct-token__body">
+                {/* The stretch being driven belongs to the square just left. */}
+                <Car player={j} heading={HEADING[cell((at + BOARD.length - 1) % BOARD.length).side]} />
               </span>
             </span>
           );

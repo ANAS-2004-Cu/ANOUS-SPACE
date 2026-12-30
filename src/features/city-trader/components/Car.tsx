@@ -1,24 +1,36 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { PLAYER_COLORS } from './shared';
 
-/** A little car in the player's colour. */
-export const Car: React.FC<{ player: number }> = ({ player }) => (
-  <span className="ct-car">
-    <svg viewBox="0 0 40 22" aria-hidden="true">
-      <path
-        d="M3 16V11q0-2 3-2.500L10 8q3-6 8-6h6q5 0 8 6l4 1q2 .6 2 3v4z"
-        fill={PLAYER_COLORS[player]}
-        stroke="#1b120a"
-        strokeWidth="1.500"
-      />
-      <path d="M14 8q2-4 6-4v4zM22 4q4 0 6 4h-6z" fill="#d9f1ff" />
-      {[11, 30].map((x) => (
-        <g key={x} className="ct-car__wheel">
-          <circle cx={x} cy="17" r="4" fill="#1b120a" />
-          {/* Spokes, so the wheel is seen to turn. */}
-          <path d={`M${x - 2.6} 17h5.2M${x} 14.4v5.2`} stroke="#c9c2b6" strokeWidth="1.2" />
+/**
+ * A little car seen from above, turned to where it is heading (0 = right,
+ * clockwise). The angle is unwound so a corner is always the short turn.
+ */
+export const Car: React.FC<{ player: number; heading: number }> = ({ player, heading }) => {
+  const angle = useRef(heading);
+  angle.current += ((((heading - angle.current) % 360) + 540) % 360) - 180;
+
+  return (
+    <span className="ct-car" style={{ rotate: `${angle.current}deg` }}>
+      <span className="ct-car__dust" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <svg viewBox="0 0 40 24" aria-hidden="true">
+        <g fill="#1b120a">
+          {[6, 27].map((x) => (
+            <React.Fragment key={x}>
+              <rect x={x} y="0.5" width="8" height="5" rx="1.5" />
+              <rect x={x} y="18.5" width="8" height="5" rx="1.5" />
+            </React.Fragment>
+          ))}
         </g>
-      ))}
-    </svg>
-  </span>
-);
+        <rect x="2" y="3" width="36" height="18" rx="7" fill={PLAYER_COLORS[player]} stroke="#1b120a" strokeWidth="1.5" />
+        {/* Windscreen, rear window and roof. */}
+        <path d="M24 6q6 1 6 6t-6 6zM12 7q-3 1-3 5t3 5z" fill="#d9f1ff" />
+        <rect x="13" y="6.5" width="10" height="11" rx="2" fill="#000" opacity="0.18" />
+        <path d="M36 7v3M36 14v3" stroke="#fff3a6" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+};

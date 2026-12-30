@@ -45,7 +45,7 @@ export function useTableMotion(game: GameState, animate: boolean) {
   }, [positions, key, rolling, walking]);
 
   // The car on the move and how many squares it still has to drive.
-  const mover = walking ? positions.findIndex((p, i) => p !== targets[i]) : -1;
+  const mover = walking && !rolling ? positions.findIndex((p, i) => p !== targets[i]) : -1;
   const ahead = mover < 0 ? 0 : (targets[mover] - positions[mover] + BOARD.length) % BOARD.length;
   const stepsLeft = ahead > BOARD.length - 6 ? BOARD.length - ahead : ahead;
 
