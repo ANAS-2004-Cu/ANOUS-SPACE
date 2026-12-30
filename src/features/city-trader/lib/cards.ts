@@ -1,4 +1,4 @@
-import { Card, DeckId } from './types';
+import { Card, DeckId } from './types.js';
 
 const card = (en: string, ar: string, enDetail: string, arDetail: string, effect: Card['effect']): Card => ({
   text: { en, ar },

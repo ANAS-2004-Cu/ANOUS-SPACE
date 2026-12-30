@@ -8,6 +8,8 @@ import { NewMatch } from '../hooks/useCityTrader';
 import { RULES } from '../lib/rules';
 import { BotLevel } from '../lib/types';
 import { Avatar } from './Avatar';
+import { ColorPicker } from './ColorPicker';
+import { OnlineSetup, OnlineSetupProps } from './OnlineSetup';
 import { PLAYER_COLORS } from './shared';
 
 type SeatKind = 'human' | BotLevel;
@@ -22,7 +24,13 @@ const defaultName = (i: number) =>
     tr('Hamada', 'حمادة'),
   ][i];
 
-export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ onStart }) => {
+export interface SetupScreenProps {
+  onStart: (setup: NewMatch) => void;
+  online: OnlineSetupProps;
+}
+
+export const SetupScreen: React.FC<SetupScreenProps> = ({ onStart, online }) => {
+  const [mode, setMode] = useState<'local' | 'online'>(online.invite ? 'online' : 'local');
   const [count, setCount] = useState('2');
   const [kinds, setKinds] = useState<SeatKind[]>(['human', 'normal', 'normal', 'normal', 'normal', 'normal']);
   const [names, setNames] = useState<string[]>(Array(RULES.maxPlayers).fill(''));
@@ -48,6 +56,19 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
 
   return (
     <Surface className="ct-setup">
+      <SegmentedControl
+        equalWidth
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'local', label: tr('This device', 'على نفس الجهاز') },
+          { value: 'online', label: tr('Online', 'أونلاين') },
+        ]}
+      />
+      {mode === 'online' ? (
+        <OnlineSetup {...online} />
+      ) : (
+        <>
       <div className="ct-setup__row">
         <span className="ct-label">{tr('Players', 'عدد اللاعبين')}</span>
         <SegmentedControl
@@ -82,19 +103,7 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
               <option value="normal">{tr('Computer · normal', 'كمبيوتر · عادي')}</option>
               <option value="hard">{tr('Computer · hard', 'كمبيوتر · شاطر')}</option>
             </select>
-            <div className="ct-swatches" role="radiogroup" aria-label={tr(`Colour of player ${i + 1}`, `لون اللاعب ${i + 1}`)}>
-              {PLAYER_COLORS.map((color, c) => (
-                <button
-                  key={color}
-                  type="button"
-                  role="radio"
-                  aria-checked={colors[i] === c}
-                  aria-label={tr(`Colour ${c + 1}`, `لون ${c + 1}`)}
-                  style={{ background: color }}
-                  onClick={() => paint(i, c)}
-                />
-              ))}
-            </div>
+            <ColorPicker value={colors[i]} label={tr(`Colour of player ${i + 1}`, `لون اللاعب ${i + 1}`)} onPick={(c) => paint(i, c)} />
           </li>
         ))}
       </ul>
@@ -130,6 +139,8 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
         <FiPlay size={15} />
         <span>{tr('Start game', 'يلا نلعب')}</span>
       </Button>
+        </>
+      )}
     </Surface>
   );
 };

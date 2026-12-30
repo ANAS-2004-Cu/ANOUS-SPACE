@@ -24,6 +24,8 @@ import { PLAYER_COLORS, colorIndex, money, txt } from './shared';
 export interface GameTableProps {
   game: GameState;
   msLeft: number | null;
+  /** This screen's seat in an online game; the server then plays the computers. */
+  seat?: number;
   motion: boolean;
   dispatch: (action: Action) => void;
   onPlayAgain: () => void;
@@ -49,6 +51,7 @@ const Confetti: React.FC = () => (
 export const GameTable: React.FC<GameTableProps> = ({
   game,
   msLeft,
+  seat,
   motion,
   dispatch,
   onPlayAgain,
@@ -60,12 +63,13 @@ export const GameTable: React.FC<GameTableProps> = ({
   // Only a game nobody has moved in yet gets the opening wheel.
   const [spinning, setSpinning] = useState(() => (game.rolls ?? 0) === 0 && game.log.length === 1);
   const { positions, rolling, busy, mover, stepsLeft } = useTableMotion(game, motion);
-  useBot(game, dispatch, busy || spinning);
+  const online = seat !== undefined;
+  useBot(game, dispatch, online || busy || spinning);
 
   const acting = actingPlayer(game);
-  const humanTurn = game.phase !== 'over' && !game.players[acting].bot;
+  const humanTurn = game.phase !== 'over' && (online ? acting === seat : !game.players[acting].bot);
   // The tabs show the person in front of the device, even while a computer plays.
-  const viewer = humanTurn ? acting : Math.max(0, game.players.findIndex((p) => !p.bot));
+  const viewer = seat ?? (humanTurn ? acting : Math.max(0, game.players.findIndex((p) => !p.bot)));
   const mine = ownedBy(game, viewer);
   const deeds = game.owner.filter((o) => o !== null).length;
   const jailed = game.players.filter((p) => p.jailed).length;
@@ -109,7 +113,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       </div>
 
       <aside className="ct-side">
-      <Players game={game} busy={busy} />
+      <Players game={game} busy={busy} seat={seat} />
       {clock && game.phase !== 'over' && <span className="ct-clock mono">⏱ {clock}</span>}
 
       {game.phase === 'over' && !busy ? (
@@ -132,7 +136,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           <Button variant="primary" onClick={onPlayAgain}>{tr('Play again', 'العب تاني')}</Button>
         </div>
       ) : (
-        <TurnPanel game={game} humanTurn={humanTurn && !spinning} dispatch={dispatch} rolling={rolling} busy={busy} />
+        <TurnPanel game={game} online={online} humanTurn={humanTurn && !spinning} dispatch={dispatch} rolling={rolling} busy={busy} />
       )}
 
       <nav className="ct-tabs">

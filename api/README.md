@@ -5,6 +5,7 @@
 | الملف | المسار | بيكلم |
 | :--- | :--- | :--- |
 | `airbridge.ts` | `/api/airbridge/*` | [`_airbridge/`](_airbridge/README.md) ← Upstash + Backblaze |
+| `game.ts` | `POST /api/game` | [`_game/`](_game/rooms.ts) — غرف «بنك الحظ» أونلاين ← Upstash |
 | `vault.ts` | `POST /api/vault` | متغيرات `ADMIN_PASSWORD` و`PRIVATE_APPS_JSON` |
 | `grabmail.ts` | `/api/grabmail` | grabmail.io |
 | `catchmail.ts` | `/api/catchmail` | api.catchmail.io |

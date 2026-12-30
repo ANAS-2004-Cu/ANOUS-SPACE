@@ -1,4 +1,4 @@
-import { GroupId, Tile, TileType, Triple } from './types';
+import { GroupId, Tile, TileType, Triple } from './types.js';
 
 const city = (
   en: string,

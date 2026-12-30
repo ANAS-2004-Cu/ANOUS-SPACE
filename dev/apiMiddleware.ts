@@ -5,6 +5,7 @@
  */
 import { type Connect, type Plugin } from 'vite';
 import { handleAirBridgeRequest } from '../api/_airbridge/handler.js';
+import { handleGameRequest } from '../api/_game/handler.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -246,6 +247,14 @@ export function localApiDevPlugin(): Plugin {
   return {
     name: 'local-api-dev-middleware',
     configureServer(server) {
+      server.middlewares.use('/api/game', async (req: DevRequest, res: DevResponse) => {
+        const body = await readRequestBody(req);
+        const result = await handleGameRequest(req.method || 'GET', body, req.socket?.remoteAddress || '127.0.0.1');
+        res.statusCode = result.status;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(result.body));
+      });
+
       server.middlewares.use('/api/vault', async (req: DevRequest, res: DevResponse) => {
         if (req.method === 'OPTIONS') {
           res.statusCode = 200;

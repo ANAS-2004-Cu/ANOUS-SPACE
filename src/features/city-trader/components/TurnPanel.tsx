@@ -12,6 +12,7 @@ import { colorIndex, money, txt } from './shared';
 export interface TurnPanelProps {
   game: GameState;
   humanTurn: boolean;
+  online: boolean;
   dispatch: (action: Action) => void;
   rolling: boolean;
   /** True while dice or cars are still moving. */
@@ -46,7 +47,7 @@ const Bid: React.FC<{ max: number; hidden: boolean; dispatch: (a: Action) => voi
   );
 };
 
-export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch, rolling, busy }) => {
+export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, online, dispatch, rolling, busy }) => {
   const index = actingPlayer(game);
   const p = game.players[index];
   const here = BOARD[game.players[game.current].position];
@@ -175,7 +176,7 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
           return (
             <>
               <p>{tr(`Sealed bid for ${city}.`, `مزاد سري على ${city}.`)}</p>
-              {humanTurn && <Bid key={index} max={p.cash} hidden={humans > 1} dispatch={dispatch} />}
+              {humanTurn && <Bid key={index} max={p.cash} hidden={!online && humans > 1} dispatch={dispatch} />}
             </>
           );
         }

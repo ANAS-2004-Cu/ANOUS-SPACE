@@ -24,7 +24,7 @@ interface Flight {
  * The money strip. Cash changes are held back until the cars have arrived, then
  * shown as floating amounts and banknotes flying from payer to payee.
  */
-export const Players: React.FC<{ game: GameState; busy: boolean }> = ({ game, busy }) => {
+export const Players: React.FC<{ game: GameState; busy: boolean; seat?: number }> = ({ game, busy, seat }) => {
   const cash = game.players.map((p) => p.cash);
   const [shown, setShown] = useState(cash);
   const [changes, setChanges] = useState<{ id: number; list: Change[]; flight: Flight | null }>({
@@ -80,7 +80,7 @@ export const Players: React.FC<{ game: GameState; busy: boolean }> = ({ game, bu
               data-out={p.bankrupt || undefined}
               style={{ '--owner': colorOf(game, i) } as React.CSSProperties}
             >
-              {active && <span className="ct-player__turn">{p.bot ? tr('Their turn', 'دوره') : tr('Your turn', 'دورك')}</span>}
+              {active && <span className="ct-player__turn">{(seat === undefined ? p.bot : i !== seat) ? tr('Their turn', 'دوره') : tr('Your turn', 'دورك')}</span>}
               <span className="ct-player__face">
                 <Avatar player={i} color={colorIndex(game, i)} size={48} />
                 {status.length > 0 && <span className="ct-player__status">{status.join('')}</span>}

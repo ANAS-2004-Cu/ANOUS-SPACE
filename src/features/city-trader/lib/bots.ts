@@ -1,4 +1,4 @@
-import { BOARD, groupTiles } from './board';
+import { BOARD, groupTiles } from './board.js';
 import {
   actingPlayer,
   buildBlock,
@@ -9,9 +9,9 @@ import {
   netWorth,
   ownedBy,
   unmortgageCost,
-} from './engine';
-import { RULES } from './rules';
-import { Action, BotLevel, GameState } from './types';
+} from './engine.js';
+import { RULES } from './rules.js';
+import { Action, BotLevel, GameState } from './types.js';
 
 /** Cash each level tries to keep in hand. */
 const RESERVE: Record<BotLevel, number> = { easy: 0, normal: 150, hard: 250 };

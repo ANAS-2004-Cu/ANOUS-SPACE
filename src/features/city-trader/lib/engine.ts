@@ -1,7 +1,7 @@
-import { BOARD, BUILDING_NAMES, JAIL_TILE, groupTiles } from './board';
-import { CARDS } from './cards';
-import { RULES } from './rules';
-import { Action, BotLevel, GameState, Player, Text } from './types';
+import { BOARD, BUILDING_NAMES, JAIL_TILE, groupTiles } from './board.js';
+import { CARDS } from './cards.js';
+import { RULES } from './rules.js';
+import { Action, BotLevel, GameState, Player, Text } from './types.js';
 
 const LOG_LIMIT = 40;
 

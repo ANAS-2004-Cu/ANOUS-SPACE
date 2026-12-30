@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiBookOpen } from 'react-icons/fi';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTheme } from '../../shared/context/ThemeContext';
+import { FiArrowLeft, FiBookOpen, FiMoon, FiSun } from 'react-icons/fi';
 import { Button } from '../../shared/ui/Button';
 import { Modal } from '../../shared/ui/Modal';
 import { recordRecentProject } from '../../shared/utils/recentTools';
 import { setLang, tr, useLang } from '../../shared/i18n';
 import { GameTable } from './components/GameTable';
+import { Lobby } from './components/Lobby';
 import { SetupScreen } from './components/SetupScreen';
 import { useCityTrader } from './hooks/useCityTrader';
+import { useOnlineRoom } from './hooks/useOnlineRoom';
 import { readMotion, saveMotion } from './lib/motion';
 import { isMuted, setMuted } from './lib/sound';
 import { RULES } from './lib/rules';
@@ -36,6 +39,10 @@ const howToPlay = (): string[] => [
 export const CityTraderPage: React.FC = () => {
   const navigate = useNavigate();
   const lang = useLang();
+  const { theme, toggleTheme } = useTheme();
+  const online = useOnlineRoom();
+  const [params, setParams] = useSearchParams();
+  const invite = (params.get('room') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   const { match, msLeft, dispatch, start, quit } = useCityTrader();
   const [dialog, setDialog] = useState<'rules' | 'settings' | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
@@ -51,6 +58,12 @@ export const CityTraderPage: React.FC = () => {
     setConfirmQuit(false);
   };
   const title = tr('Bank El Haz', 'بنك الحظ');
+  const room = online.room;
+  // Leaving also drops the invite, so the link doesn't pull the player back in.
+  const leaveRoom = () => {
+    online.leave();
+    setParams({}, { replace: true });
+  };
 
   return (
     <div className="ct-app" data-motion={motion ? 'on' : 'off'}>
@@ -68,13 +81,39 @@ export const CityTraderPage: React.FC = () => {
           >
             {lang === 'ar' ? 'EN' : 'ع'}
           </button>
+          <button
+            type="button"
+            className="ct-round"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? tr('Light mode', 'الوضع النهاري') : tr('Night mode', 'الوضع الليلي')}
+          >
+            {theme === 'dark' ? <FiSun /> : <FiMoon />}
+          </button>
           <button type="button" className="ct-round" onClick={() => setDialog('rules')} aria-label={tr('How to Play', 'طريقة اللعب')}>
             <FiBookOpen />
           </button>
         </div>
       </header>
 
-      {match ? (
+      {online.inRoom ? (
+        !room ? (
+          <p className="ct-or">{tr('Connecting…', 'بنوصلك بالغرفة…')}</p>
+        ) : room.game ? (
+          <GameTable
+            key={room.code}
+            game={room.game}
+            seat={room.seat}
+            msLeft={online.msLeft}
+            motion={motion}
+            dispatch={online.dispatch}
+            onPlayAgain={leaveRoom}
+            onRules={() => setDialog('rules')}
+            onSettings={() => setDialog('settings')}
+          />
+        ) : (
+          <Lobby room={room} error={online.error} onSend={online.send} onLeave={leaveRoom} />
+        )
+      ) : match && !invite ? (
         <GameTable
           key={match.id}
           game={match.game}
@@ -86,7 +125,13 @@ export const CityTraderPage: React.FC = () => {
           onSettings={() => setDialog('settings')}
         />
       ) : (
-        <SetupScreen onStart={start} />
+        <SetupScreen
+          onStart={(setup) => {
+            setParams({}, { replace: true });
+            start(setup);
+          }}
+          online={{ invite, error: online.error, pending: online.pending, onEnter: online.enter }}
+        />
       )}
 
       <Modal open={dialog === 'rules'} onClose={close} title={tr('How to Play', 'طريقة اللعب')}>
@@ -120,10 +165,11 @@ export const CityTraderPage: React.FC = () => {
             onClick={() => {
               if (!confirmQuit) return setConfirmQuit(true);
               close();
-              quit();
+              if (online.inRoom) leaveRoom();
+              else quit();
             }}
           >
-            {confirmQuit ? tr('Sure? The game will be lost', 'متأكد؟ الجيم هيضيع') : tr('New game', 'جيم جديد')}
+            {confirmQuit ? tr('Sure? The game will be lost', 'متأكد؟ الجيم هيضيع') : online.inRoom ? tr('Leave the game', 'اخرج من الجيم') : tr('New game', 'جيم جديد')}
           </Button>
         </div>
       </Modal>
