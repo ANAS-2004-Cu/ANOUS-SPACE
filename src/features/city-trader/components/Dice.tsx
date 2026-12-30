@@ -33,6 +33,7 @@ export const Dice: React.FC<DiceProps> = ({ values, rolling, turns }) => (
       const spin = 720 * turns * (i ? -1 : 1);
       return (
         <div key={i} className="ct-die" data-rolling={rolling || undefined}>
+          <div className="ct-die__tilt">
           <div className="ct-die__cube" style={{ transform: `rotateX(${x + spin}deg) rotateY(${y + spin}deg)` }}>
             {PIPS.map((pips, face) => (
               <div key={face} className={`ct-die__face ct-die__face--${face + 1}`}>
@@ -42,6 +43,8 @@ export const Dice: React.FC<DiceProps> = ({ values, rolling, turns }) => (
               </div>
             ))}
           </div>
+          </div>
+          <div className="ct-die__shadow" />
         </div>
       );
     })}

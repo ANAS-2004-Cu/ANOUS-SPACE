@@ -3,15 +3,15 @@ import { BOARD } from '../lib/board';
 import { play } from '../lib/sound';
 import { GameState } from '../lib/types';
 
-export const DICE_MS = 1100;
+export const DICE_MS = 1500;
 const STEP_MS = 230;
 
 /**
  * The engine resolves a roll at once. This replays it for the eye: the dice
  * tumble first, then each car drives square by square to where it now is.
  */
-export function useTableMotion(game: GameState) {
-  const [reduced] = useState(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+export function useTableMotion(game: GameState, animate: boolean) {
+  const reduced = !animate;
   const rolls = game.rolls ?? 0;
   const targets = game.players.map((p) => p.position);
   const [landedRolls, setLandedRolls] = useState(rolls);
@@ -43,6 +43,13 @@ export function useTableMotion(game: GameState) {
     }, STEP_MS);
     return () => window.clearTimeout(timer);
   }, [positions, key, rolling, walking]);
+
+  // With motion off, keep the replay state current so turning it on replays nothing.
+  useEffect(() => {
+    if (!reduced) return;
+    setLandedRolls(rolls);
+    setPositions(targets);
+  }, [reduced, rolls, key]);
 
   return { positions: reduced ? targets : positions, rolling, busy: rolling || walking };
 }

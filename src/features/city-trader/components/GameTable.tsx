@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiVolume2, FiVolumeX } from 'react-icons/fi';
+import { FiVolume2, FiVolumeX, FiZap, FiZapOff } from 'react-icons/fi';
 import { Button } from '../../../shared/ui/Button';
 import { tr } from '../../../shared/i18n';
 import { useBot } from '../hooks/useCityTrader';
 import { useTableMotion } from '../hooks/useTableMotion';
 import { BOARD } from '../lib/board';
 import { actingPlayer, netWorth, ownedBy } from '../lib/engine';
+import { readMotion, saveMotion, systemReducesMotion } from '../lib/motion';
 import { isMuted, play, setMuted } from '../lib/sound';
 import { Action, GameState } from '../lib/types';
 import { Board } from './Board';
@@ -40,9 +41,10 @@ const Confetti: React.FC = () => (
 export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, onPlayAgain }) => {
   const [selected, setSelected] = useState<number | null>(null);
   const [muted, setMutedState] = useState(isMuted);
+  const [motion, setMotion] = useState(readMotion);
   // Only a game nobody has moved in yet gets the opening wheel.
   const [spinning, setSpinning] = useState(() => (game.rolls ?? 0) === 0 && game.log.length === 1);
-  const { positions, rolling, busy } = useTableMotion(game);
+  const { positions, rolling, busy } = useTableMotion(game, motion);
   useBot(game, dispatch, busy || spinning);
 
   const humanTurn = game.phase !== 'over' && !game.players[actingPlayer(game)].bot;
@@ -71,7 +73,7 @@ export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, on
       : `${Math.floor(msLeft / 60000)}:${String(Math.floor(msLeft / 1000) % 60).padStart(2, '0')}`;
 
   return (
-    <div className="ct-table">
+    <div className="ct-table" data-motion={motion ? 'on' : 'off'}>
       {spinning && (
         <StartWheel names={game.players.map((p) => p.name)} starter={game.current} onDone={() => setSpinning(false)} />
       )}
@@ -80,6 +82,19 @@ export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, on
 
       <div className="ct-bar">
         {clock && game.phase !== 'over' ? <span className="ct-clock mono">⏱ {clock}</span> : <span />}
+        <span className="ct-actions">
+          <button
+            type="button"
+            className="ct-mute"
+            aria-pressed={motion}
+            aria-label={motion ? tr('Turn animation off', 'اقفل الحركة') : tr('Turn animation on', 'شغّل الحركة')}
+            onClick={() => {
+              saveMotion(!motion);
+              setMotion(!motion);
+            }}
+          >
+            {motion ? <FiZap size={15} /> : <FiZapOff size={15} />}
+          </button>
         <button
           type="button"
           className="ct-mute"
@@ -92,7 +107,24 @@ export const GameTable: React.FC<GameTableProps> = ({ game, msLeft, dispatch, on
         >
           {muted ? <FiVolumeX size={15} /> : <FiVolume2 size={15} />}
         </button>
+        </span>
       </div>
+
+      {!motion && systemReducesMotion() && (
+        <button
+          type="button"
+          className="ct-motion-note"
+          onClick={() => {
+            saveMotion(true);
+            setMotion(true);
+          }}
+        >
+          {tr(
+            'Animation is off because your device reduces motion. Tap to turn it on.',
+            'الحركة مقفولة عشان جهازك قافل تأثيرات الحركة. دوس هنا عشان تشغّلها.'
+          )}
+        </button>
+      )}
 
       {game.phase === 'over' && !busy && (
         <div className="ct-result">
