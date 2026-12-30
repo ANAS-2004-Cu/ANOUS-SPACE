@@ -15,6 +15,7 @@ A personal web workspace: file and text transfer, disposable email, a scratchpad
 | [Temp-Mail](src/features/temp-mail/README.md) | `/temp-mail` | Disposable email across 8 providers |
 | [Tic-Tac-Toe](src/features/tic-tac-toe/README.md) | `/tic-tac-toe` | Classic and 3-marker modes |
 | [Number Guess](src/features/guess-game/README.md) | `/guess-game` | Guess 0–99 in 10 tries |
+| [City Trader](src/features/city-trader/README.md) | `/city-trader` | Property board game for 2–6 players, one device or against the computer |
 
 ## Quick start
 

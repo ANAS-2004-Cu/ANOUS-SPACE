@@ -12,6 +12,7 @@ export function getToolAccent(id: string): ToolAccent {
       return 'slate';
     case 'tic-tac-toe':
     case 'guess-game':
+    case 'city-trader':
     case 'invoice-studio':
       return 'ochre';
     case 'gameya-calculator':
@@ -156,6 +157,20 @@ export const ToolEmblem: React.FC<ToolEmblemProps> = ({ id, size = 18 }) => {
             strokeLinecap="round"
             opacity="0.55"
           />
+        </svg>
+      );
+
+    case 'city-trader':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M3.5 20.5H20.5M5 20.5V10L9.5 6.5L14 10V20.5M14 13H19V20.5"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M8 13H11M8 16.5H11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
 

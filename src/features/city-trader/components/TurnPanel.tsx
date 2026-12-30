@@ -1,0 +1,224 @@
+import React, { useState } from 'react';
+import { Button } from '../../../shared/ui/Button';
+import { tr } from '../../../shared/i18n';
+import { BOARD } from '../lib/board';
+import { actingPlayer, cardOptions, currentCard } from '../lib/engine';
+import { RULES } from '../lib/rules';
+import { Action, GameState } from '../lib/types';
+import { PLAYER_COLORS, money, txt } from './shared';
+
+const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+export interface TurnPanelProps {
+  game: GameState;
+  humanTurn: boolean;
+  dispatch: (action: Action) => void;
+}
+
+const Bid: React.FC<{ max: number; hidden: boolean; dispatch: (a: Action) => void }> = ({ max, hidden, dispatch }) => {
+  const [revealed, setRevealed] = useState(!hidden);
+  const [value, setValue] = useState('');
+  const amount = Number(value);
+
+  if (!revealed) {
+    return <Button variant="primary" onClick={() => setRevealed(true)}>{tr('I have the device', 'الموبايل معايا')}</Button>;
+  }
+  return (
+    <div className="ct-actions">
+      <input
+        className="ct-input ct-input--amount"
+        type="password"
+        inputMode="numeric"
+        autoFocus
+        value={value}
+        aria-label={tr('Your sealed bid', 'عرضك السري')}
+        placeholder={tr('Bid', 'عرضك')}
+        onChange={(e) => setValue(e.target.value.replace(/\D/g, ''))}
+      />
+      <Button variant="primary" disabled={!amount || amount > max} onClick={() => dispatch({ type: 'BID', amount })}>
+        {tr('Bid', 'قدّم')}
+      </Button>
+      <Button onClick={() => dispatch({ type: 'BID', amount: 0 })}>{tr('Pass', 'مش عايز')}</Button>
+    </div>
+  );
+};
+
+export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch }) => {
+  const index = actingPlayer(game);
+  const p = game.players[index];
+  const here = BOARD[game.players[game.current].position];
+  const card = currentCard(game);
+  const humans = game.players.filter((x) => !x.bot && !x.bankrupt).length;
+
+  const body = () => {
+    switch (game.phase) {
+      case 'roll':
+        if (p.jailed || p.skipTurn) {
+          return (
+            <>
+              <p>{p.jailed ? tr('You are in jail.', 'أنت في سجن الحظ.') : tr('You miss this turn.', 'دورك ده فايت.')}</p>
+              <div className="ct-actions">
+                <Button variant="primary" onClick={() => dispatch({ type: 'SIT_OUT' })}>{tr('Sit it out', 'فوّت الدور')}</Button>
+                {p.jailed && (
+                  <Button disabled={p.cash < RULES.jailFine} onClick={() => dispatch({ type: 'PAY_JAIL_FINE' })}>
+                    {tr('Pay', 'ادفع')} {money(RULES.jailFine)}
+                  </Button>
+                )}
+              </div>
+            </>
+          );
+        }
+        return (
+          <>
+            {p.doubleNext && <p>{tr('This roll counts double.', 'الرمية دي بالضعف.')}</p>}
+            <Button variant="primary" size="lg" onClick={() => dispatch({ type: 'ROLL' })}>
+              {tr('Roll', 'ارمي الزهر')}
+            </Button>
+          </>
+        );
+      case 'buy': {
+        const price = here.price!;
+        return (
+          <>
+            <p>{tr(`${here.name.en} is for sale.`, `${here.name.ar} للبيع.`)}</p>
+            <div className="ct-actions">
+              <Button variant="primary" disabled={p.cash < price} onClick={() => dispatch({ type: 'BUY' })}>
+                {tr('Buy', 'اشتري')} · {money(price)}
+              </Button>
+              <Button onClick={() => dispatch({ type: 'DECLINE' })}>{tr('Leave it', 'سيبها')}</Button>
+            </div>
+          </>
+        );
+      }
+      case 'club':
+        return (
+          <>
+            <p>{tr('Join the club once, or pay for this visit.', 'اشترك في النادي مرة واحدة، أو ادفع الزيارة.')}</p>
+            <div className="ct-actions">
+              <Button variant="primary" onClick={() => dispatch({ type: 'JOIN_CLUB' })}>
+                {tr('Join', 'اشترك')} · {money(RULES.clubFee)}
+              </Button>
+              <Button onClick={() => dispatch({ type: 'PAY_VISIT' })}>
+                {tr('Visit', 'زيارة')} · {money(RULES.clubVisit)}
+              </Button>
+            </div>
+          </>
+        );
+      case 'card':
+      case 'choice':
+        return (
+          <div className="ct-card" data-deck={game.card!.deck}>
+            <span className="ct-card__deck">{game.card!.deck === 'luck' ? tr('Luck', 'حظك') : tr('Court', 'محاكمة')}</span>
+            <strong>{txt(card!.text)}</strong>
+            <span>{txt(card!.detail)}</span>
+            {humanTurn && (
+              <div className="ct-actions">
+                {game.phase === 'card' ? (
+                  <Button variant="primary" onClick={() => dispatch({ type: 'ACCEPT_CARD' })}>{tr('OK', 'تمام')}</Button>
+                ) : (
+                  cardOptions(game).map((option, i) => (
+                    <Button key={option.en} onClick={() => dispatch({ type: 'CHOOSE', option: i })}>
+                      {txt(option)}
+                    </Button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        );
+      case 'debt': {
+        const debt = game.debts[0];
+        const creditor = debt.to === null ? tr('the bank', 'البنك') : game.players[debt.to].name;
+        return (
+          <>
+            <p>
+              {tr(`You owe ${creditor} ${money(debt.amount)}.`, `عليك ${money(debt.amount)} لـ ${creditor}.`)}{' '}
+              {tr('Sell or mortgage from the board, or let the bank do it.', 'بيع أو ارهن من البورد، أو سيب البنك يتصرف.')}
+            </p>
+            <div className="ct-actions">
+              <Button variant="primary" disabled={p.cash < debt.amount} onClick={() => dispatch({ type: 'PAY_DEBT' })}>
+                {tr('Pay', 'ادفع')}
+              </Button>
+              <Button variant="danger" onClick={() => dispatch({ type: 'LIQUIDATE' })}>
+                {tr('Bank sells for me', 'البنك يسيّل')}
+              </Button>
+            </div>
+          </>
+        );
+      }
+      case 'end':
+        return (
+          <Button variant="primary" size="lg" onClick={() => dispatch({ type: 'END_TURN' })}>
+            {tr('End turn', 'خلّصت دوري')}
+          </Button>
+        );
+      case 'offer': {
+        const { tile, price } = game.offer!;
+        const seller = game.players[game.current].name;
+        return (
+          <>
+            <p>
+              {tr(
+                `${seller} offers you ${BOARD[tile].name.en} for ${money(price)}.`,
+                `${seller} بيعرض عليك ${BOARD[tile].name.ar} بـ ${money(price)}.`
+              )}
+            </p>
+            <div className="ct-actions">
+              <Button variant="primary" onClick={() => dispatch({ type: 'ANSWER_OFFER', accept: true })}>{tr('Accept', 'موافق')}</Button>
+              <Button onClick={() => dispatch({ type: 'ANSWER_OFFER', accept: false })}>{tr('Refuse', 'لأ')}</Button>
+            </div>
+          </>
+        );
+      }
+      case 'auction': {
+        const auction = game.auction!;
+        const city = txt(BOARD[auction.tile].name);
+        if (auction.waiting.length) {
+          return (
+            <>
+              <p>{tr(`Sealed bid for ${city}.`, `مزاد سري على ${city}.`)}</p>
+              {humanTurn && <Bid key={index} max={p.cash} hidden={humans > 1} dispatch={dispatch} />}
+            </>
+          );
+        }
+        return (
+          <>
+            <p>{auction.bids.length ? tr('Pick a bid.', 'اختار العرض.') : tr('Nobody bid.', 'محدش قدّم.')}</p>
+            {humanTurn && (
+              <div className="ct-actions">
+                {auction.bids.map((bid) => (
+                  <Button key={bid.player} onClick={() => dispatch({ type: 'CLOSE_AUCTION', winner: bid.player })}>
+                    {game.players[bid.player].name} · {money(bid.amount)}
+                  </Button>
+                ))}
+                <Button onClick={() => dispatch({ type: 'CLOSE_AUCTION', winner: null })}>{tr('Keep the city', 'احتفظ بالمدينة')}</Button>
+              </div>
+            )}
+          </>
+        );
+      }
+      default:
+        return null;
+    }
+  };
+
+  // Cards stay readable while the computer acts; other controls are hidden.
+  const visible = humanTurn || ['card', 'choice', 'auction'].includes(game.phase);
+
+  return (
+    <div className="ct-turn" aria-live="polite">
+      <div className="ct-turn__who">
+        <span className="ct-dot" style={{ background: PLAYER_COLORS[index] }} />
+        <strong>{p.name}</strong>
+      </div>
+      {game.dice.length > 0 && (
+        <div className="ct-dice" aria-label={tr(`Rolled ${game.dice.join(' and ')}`, `الزهر ${game.dice.join(' و ')}`)}>
+          {game.dice.map((d, i) => (
+            <span key={i}>{DICE[d - 1]}</span>
+          ))}
+        </div>
+      )}
+      {visible ? body() : <p className="ct-hint">{tr('Thinking…', 'بيفكر…')}</p>}
+    </div>
+  );
+};

@@ -9,6 +9,7 @@ import '../styles/airbridge.css';
 import '../styles/scratchpad.css';
 import '../styles/temp-mail.css';
 import '../styles/games.css';
+import '../styles/city-trader.css';
 import '../styles/gameya.css';
 import '../styles/invoice-studio.css';
 import '../styles/i18n.css';

@@ -140,6 +140,23 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
     keywords: ['number', 'guess', 'game1', 'puzzle'],
   },
   {
+    id: 'city-trader',
+    get title() {
+      return tr('City Trader', 'تاجر المدن');
+    },
+    get description() {
+      return tr('Property board game for 2–6 players: buy cities, build, collect rent. One device or against the computer.', 'لعبة عقارات لوحية من 2 لـ 6 لاعبين: اشتري مدن وابني وحصّل إيجار، على نفس الجهاز أو ضد الكمبيوتر.');
+    },
+    category: 'Games',
+    type: 'internal',
+    to: '/city-trader',
+    get badge() {
+      return tr('Board', 'لوحية');
+    },
+    featured: false,
+    keywords: ['board', 'property', 'bank', 'haz', 'بنك الحظ', 'تاجر المدن', 'game'],
+  },
+  {
     id: 'ecommerce-showcase',
     get title() {
       return tr('Full-Stack E-Commerce Platform', 'منصة تجارة إلكترونية متكاملة');

@@ -1,0 +1,15 @@
+export const RULES = {
+  startCash: 1200,
+  passStart: 250,
+  mortgageRate: 0.5,
+  mortgagedRentRate: 0.25,
+  unmortgageFee: { low: 35, high: 50, threshold: 250 },
+  sellToBankRate: 0.8,
+  buildingRefundRate: 0.75,
+  jailFine: 50,
+  clubFee: 150,
+  clubSlots: 2,
+  clubVisit: 20,
+  minPlayers: 2,
+  maxPlayers: 6,
+} as const;

@@ -17,6 +17,7 @@ const TempMailInboxPage = lazy(() => import('../features/temp-mail/pages/TempMai
 const EmailDetailPage = lazy(() => import('../features/temp-mail/pages/EmailDetailPage').then((m) => ({ default: m.EmailDetailPage })));
 const TicTacToePage = lazy(() => import('../features/tic-tac-toe/TicTacToePage').then((m) => ({ default: m.TicTacToePage })));
 const GuessGamePage = lazy(() => import('../features/guess-game/GuessGamePage').then((m) => ({ default: m.GuessGamePage })));
+const CityTraderPage = lazy(() => import('../features/city-trader/CityTraderPage').then((m) => ({ default: m.CityTraderPage })));
 const GameyaCalculatorPage = lazy(() => import('../features/gameya-calculator/GameyaCalculatorPage').then((m) => ({ default: m.GameyaCalculatorPage })));
 const InvoiceStudioPage = lazy(() => import('../features/invoice-studio/InvoiceStudioPage').then((m) => ({ default: m.InvoiceStudioPage })));
 
@@ -108,6 +109,10 @@ const AppRoutes: React.FC = () => {
           <Route
             path="/guess-game"
             element={<GuessGamePage onOpenCommandPalette={openCommandPalette} />}
+          />
+          <Route
+            path="/city-trader"
+            element={<CityTraderPage onOpenCommandPalette={openCommandPalette} />}
           />
           <Route
             path="/gameya-calculator"

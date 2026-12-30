@@ -1,0 +1,173 @@
+/* ==========================================================================
+   City Trader (board game)
+   ========================================================================== */
+
+[data-group='navy'] { --group: #2b4a8b; }
+[data-group='red'] { --group: #c0392b; }
+[data-group='blue'] { --group: #3498db; }
+[data-group='green'] { --group: #2e8b57; }
+[data-group='rose'] { --group: #e06c9f; }
+[data-group='olive'] { --group: #808b2f; }
+[data-group='maroon'] { --group: #8c2f45; }
+[data-group='white'] { --group: #cfcfc7; }
+[data-group='yellow'] { --group: #e0b21c; }
+
+.ct-setup { display: flex; flex-direction: column; gap: var(--space-4); }
+.ct-setup__row { display: flex; flex-direction: column; gap: 6px; }
+.ct-label { font-size: 12px; color: var(--text-secondary); }
+.ct-seats { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ct-seat { display: flex; align-items: center; gap: 8px; }
+.ct-seat input { flex: 1; min-width: 0; }
+.ct-dot { flex: none; width: 10px; height: 10px; border-radius: var(--radius-full); }
+
+.ct-input {
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  padding: 8px 10px;
+  font-size: 16px; /* smaller text makes iOS zoom on focus */
+}
+.ct-input--amount { width: 96px; }
+
+.ct-players {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 6px;
+}
+.ct-player {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--owner);
+  border-radius: var(--radius-md);
+}
+.ct-player[data-active='true'] { border-color: var(--owner); box-shadow: var(--shadow-md); }
+.ct-player[data-out] { opacity: 0.45; }
+.ct-player__name { font-size: 12px; color: var(--text-secondary); }
+.ct-player__cash { font-weight: 700; }
+.ct-player__meta { font-size: 11px; color: var(--text-muted); }
+.ct-clock { text-align: center; font-size: 13px; color: var(--text-secondary); }
+
+/* 34 squares around a ring: 8×11 on a phone, 11×8 on wide screens. */
+.ct-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(11, minmax(48px, auto));
+  gap: 2px;
+}
+.ct-tile {
+  grid-row: var(--pr);
+  grid-column: var(--pc);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 1px 5px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  color: var(--text-primary);
+  text-align: center;
+  cursor: pointer;
+}
+.ct-tile[data-group] { box-shadow: inset 0 5px 0 var(--group); }
+.ct-tile:not([data-group]) { background: var(--bg-recessed); }
+.ct-tile:hover, .ct-tile:focus-visible { border-color: var(--accent); }
+.ct-tile[data-mortgaged] { opacity: 0.5; border-style: dashed; }
+.ct-tile__name { font-size: 8.5px; line-height: 1.2; font-weight: 600; overflow-wrap: break-word; }
+.ct-tile__price { font-size: 9px; color: var(--text-muted); }
+.ct-tile__level { font-size: 7px; line-height: 1; color: var(--tone-ochre); }
+.ct-tile__owner { position: absolute; inset: auto 0 0; height: 4px; background: var(--owner); }
+.ct-tile__cars {
+  position: absolute;
+  inset: auto 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+}
+
+.ct-center {
+  grid-row: 2 / 11;
+  grid-column: 2 / 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3, 12px);
+  margin: 4px;
+  padding: 10px;
+  min-width: 0;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.ct-turn { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; font-size: 14px; }
+.ct-turn__who { display: flex; align-items: center; gap: 6px; }
+.ct-dice { display: flex; gap: 8px; font-size: 44px; line-height: 1; }
+.ct-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.ct-hint { font-size: 12px; color: var(--text-muted); }
+.ct-last { font-size: 12px; color: var(--text-secondary); }
+
+.ct-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 300px;
+  padding: 14px;
+  background: var(--bg-surface);
+  border: 2px solid var(--tone-ochre-border);
+  border-radius: var(--radius-lg);
+}
+.ct-card[data-deck='court'] { border-color: var(--tone-slate-border); }
+.ct-card__deck { font-size: 11px; color: var(--text-muted); }
+
+.ct-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ct-chip {
+  padding: 5px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 5px solid var(--group, var(--border-strong));
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ct-log { font-size: 12px; color: var(--text-secondary); }
+.ct-log ul, .ct-rules, .ct-result ol { margin-top: 8px; padding-inline-start: 18px; }
+.ct-rules li { margin-bottom: 8px; }
+.ct-result { text-align: center; }
+.ct-result ol { list-style: none; padding: 0; margin-bottom: 12px; }
+.ct-result li { display: flex; justify-content: space-between; padding: 4px 0; }
+
+.ct-deed { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
+.ct-deed__band { flex: none; height: 8px; border-radius: 4px; background: var(--group); }
+.ct-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 13px; }
+.ct-facts dt { color: var(--text-muted); }
+.ct-rents { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ct-rents th, .ct-rents td { padding: 5px 4px; text-align: start; border-bottom: 1px solid var(--border-subtle); }
+.ct-rents tr[data-current] { background: var(--tone-ochre-subtle); }
+.ct-trade { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+
+@media (min-width: 760px) {
+  .ct-board {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(68px, auto));
+  }
+  .ct-tile { grid-row: var(--lr); grid-column: var(--lc); }
+  .ct-tile__name { font-size: 11px; }
+  .ct-center { grid-row: 2 / 8; grid-column: 2 / 11; }
+}
