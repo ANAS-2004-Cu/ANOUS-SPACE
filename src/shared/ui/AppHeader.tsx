@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { FiSearch, FiArrowLeft, FiUnlock, FiSun, FiMoon } from 'react-icons/fi';
+import { FiSearch, FiArrowLeft, FiUnlock, FiSun, FiMoon, FiUser } from 'react-icons/fi';
 import { useVault } from '../context/VaultContext';
 import { useTheme } from '../context/ThemeContext';
 import { ToolAccent } from './ToolEmblem';
+import { PORTFOLIO } from '../../data/projects';
 import { setLang, tr, useLang } from '../i18n';
 
 export interface AppHeaderProps {
@@ -114,6 +115,17 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <span>{tr('Vault', 'الخزنة')}</span>
             </button>
           )}
+
+          <a
+            href={PORTFOLIO.externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="icon-btn"
+            aria-label={PORTFOLIO.title}
+            title={PORTFOLIO.title}
+          >
+            <FiUser size={14} strokeWidth={1.6} />
+          </a>
 
           <button
             type="button"

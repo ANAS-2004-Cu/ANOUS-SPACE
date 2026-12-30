@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiSearch, FiArrowUpRight, FiCornerDownLeft, FiLock } from 'react-icons/fi';
-import { PUBLIC_PROJECTS, ProjectItem, resolveInternalTarget, categoryLabel } from '../../data/projects';
+import { PUBLIC_PROJECTS, PORTFOLIO, ProjectItem, resolveInternalTarget, categoryLabel } from '../../data/projects';
 import { useVault } from '../context/VaultContext';
 import { recordRecentProject } from '../utils/recentTools';
 import { Modal } from './Modal';
@@ -22,7 +22,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
   const inputRef = useRef<HTMLInputElement>(null);
 
   const allItems = useMemo<ProjectItem[]>(() => {
-    return isUnlocked ? [...PUBLIC_PROJECTS, ...privateProjects] : PUBLIC_PROJECTS;
+    const own = isUnlocked ? [...PUBLIC_PROJECTS, ...privateProjects] : PUBLIC_PROJECTS;
+    return [...own, PORTFOLIO];
   }, [isUnlocked, privateProjects]);
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -118,7 +119,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={tr('Search tools, games, or projects... (type \'vault\' for private access)', 'ابحث عن أداة أو لعبة أو مشروع... (اكتب vault للوصول الخاص)')}
+            placeholder={tr('Search tools and games... (type \'vault\' for private access)', 'ابحث عن أداة أو لعبة... (اكتب vault للوصول الخاص)')}
             className="cmd-search-input"
           />
           <span className="kbd-badge">ESC</span>
@@ -145,7 +146,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
           )}
 
           {filteredItems.length === 0 && !isVaultTrigger ? (
-            <div className="cmd-empty">{tr('No matching tools or projects found.', 'لا توجد أدوات أو مشاريع مطابقة.')}</div>
+            <div className="cmd-empty">{tr('No matching tools or games found.', 'لا توجد أدوات أو ألعاب مطابقة.')}</div>
           ) : (
             filteredItems.map((item, idx) => {
               const active = idx === selectedIndex;

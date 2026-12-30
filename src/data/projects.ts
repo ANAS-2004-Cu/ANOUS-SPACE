@@ -1,6 +1,6 @@
 import { tr } from '../shared/i18n';
 
-export type ProjectCategory = 'Tools' | 'Games' | 'Projects' | 'Private';
+export type ProjectCategory = 'Tools' | 'Games' | 'About' | 'Private';
 
 export interface ProjectItem {
   id: string;
@@ -12,7 +12,6 @@ export interface ProjectItem {
   externalUrl?: string;
   badge?: string;
   featured?: boolean;
-  stack?: string[];
   keywords?: string[];
 }
 
@@ -22,8 +21,8 @@ export function categoryLabel(category: ProjectCategory): string {
       return tr('Tools', 'أدوات');
     case 'Games':
       return tr('Games', 'ألعاب');
-    case 'Projects':
-      return tr('Projects', 'مشاريع');
+    case 'About':
+      return tr('About', 'عني');
     default:
       return tr('Private', 'خاص');
   }
@@ -156,27 +155,22 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
     featured: false,
     keywords: ['board', 'property', 'bank', 'haz', 'بنك الحظ', 'تاجر المدن', 'city trader', 'game'],
   },
-  {
-    id: 'ecommerce-showcase',
-    get title() {
-      return tr('Full-Stack E-Commerce Platform', 'منصة تجارة إلكترونية متكاملة');
-    },
-    get description() {
-      return tr('Full-stack storefront featuring catalog filtering, cart state management, checkout flow, and order tracking.', 'متجر متكامل فيه فلترة للمنتجات وإدارة سلة الشراء وإتمام الطلب وتتبعه.');
-    },
-    category: 'Projects',
-    type: 'external',
-    externalUrl: 'https://github.com/ANAS-2004-Cu/SUPER-MALL',
-    get badge() {
-      return tr('Showcase', 'مشروع');
-    },
-    featured: true,
-    get stack() {
-      return ['React', 'TypeScript', 'REST API', tr('Cart & Checkout', 'السلة والدفع')];
-    },
-    keywords: ['store', 'shop', 'commerce', 'web', 'portfolio', 'live demo'],
-  },
 ];
+
+/** Not a tool: shown as its own card on the hub and in search. */
+export const PORTFOLIO: ProjectItem = {
+  id: 'portfolio',
+  get title() {
+    return tr('My Portfolio', 'البورتفوليو');
+  },
+  get description() {
+    return tr('Who I am, the projects I have built, my skills and how to reach me.', 'أنا مين، والمشاريع اللي بنيتها، ومهاراتي، وإزاي تتواصل معايا.');
+  },
+  category: 'About',
+  type: 'external',
+  externalUrl: 'https://anas-2004-cu.github.io/Portfolio/',
+  keywords: ['portfolio', 'about', 'anas', 'cv', 'resume', 'contact', 'بورتفوليو', 'أنس'],
+};
 
 export function resolveInternalTarget(item: ProjectItem): string | undefined {
   if (item.to) return item.to;

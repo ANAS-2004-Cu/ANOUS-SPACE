@@ -297,14 +297,8 @@
   color: var(--local-accent, var(--accent));
 }
 
-/* External Projects Slot */
-.external-projects-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-4);
-}
-
-.external-project-card {
+/* Portfolio card */
+.portfolio-card {
   position: relative;
   overflow: hidden;
   background-color: var(--bg-surface);
@@ -325,18 +319,18 @@
     box-shadow var(--transition-base);
 }
 
-.external-project-card:hover {
+.portfolio-card:hover {
   transform: translateY(-3px);
   background-color: var(--bg-surface-hover);
   border-color: var(--border-strong);
   box-shadow: var(--surface-highlight), var(--shadow-md);
 }
 
-.external-project-card:active {
+.portfolio-card:active {
   transform: scale(0.985);
 }
 
-.external-project-card__lead {
+.portfolio-card__lead {
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -344,25 +338,7 @@
   flex: 1;
 }
 
-.external-project-card__stack {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.stack-pill {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  background-color: var(--bg-recessed);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-}
-
-.external-project-card__cta {
+.portfolio-card__cta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -380,16 +356,16 @@
     background-color var(--transition-fast);
 }
 
-.external-project-card__cta-arrow {
+.portfolio-card__cta-arrow {
   transition: transform var(--transition-fast);
 }
 
-.external-project-card:hover .external-project-card__cta {
+.portfolio-card:hover .portfolio-card__cta {
   background-color: var(--local-subtle, var(--accent-subtle));
   border-color: var(--local-border, var(--accent-border));
   color: var(--local-accent, var(--accent));
 }
 
-.external-project-card:hover .external-project-card__cta-arrow {
+.portfolio-card:hover .portfolio-card__cta-arrow {
   transform: translate(2px, -2px);
 }

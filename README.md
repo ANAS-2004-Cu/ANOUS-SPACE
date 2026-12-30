@@ -1,10 +1,10 @@
 # ANOUS-SPACE
 
-A personal web workspace: file and text transfer, disposable email, a scratchpad and small games. English and Arabic (RTL).
+A collection of simple tools and games: file and text transfer, disposable email, a scratchpad and small games. English and Arabic (RTL).
 
-مساحة عمل شخصية على الويب: نقل الملفات والنصوص، بريد مؤقت، مفكرة، وألعاب خفيفة — بالعربية والإنجليزية.
+مجمّع أدوات بسيطة وألعاب: نقل الملفات والنصوص، بريد مؤقت، مفكرة، وألعاب خفيفة — بالعربية والإنجليزية.
 
-**Live:** https://anous-space.vercel.app
+**Live:** https://anous-space.vercel.app · **Portfolio:** https://anas-2004-cu.github.io/Portfolio/
 
 ## Tools
 

@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowRight, FiArrowUpRight, FiClock, FiLayers, FiExternalLink } from 'react-icons/fi';
+import { FiArrowRight, FiArrowUpRight, FiClock, FiLayers } from 'react-icons/fi';
 import {
   PUBLIC_PROJECTS,
+  PORTFOLIO,
   categoryLabel,
   ProjectCategory,
   ProjectItem,
@@ -53,18 +54,6 @@ export const HubHome: React.FC<HubHomeProps> = ({
     return isUnlocked ? [...PUBLIC_PROJECTS, ...privateProjects] : PUBLIC_PROJECTS;
   }, [isUnlocked, privateProjects]);
 
-  const workspaceTools = useMemo<ProjectItem[]>(() => {
-    return allProjects.filter(
-      (item) => item.type === 'internal' || item.category === 'Private'
-    );
-  }, [allProjects]);
-
-  const externalProjects = useMemo<ProjectItem[]>(() => {
-    return allProjects.filter(
-      (item) => item.type === 'external' && item.category !== 'Private'
-    );
-  }, [allProjects]);
-
   const recentTools = useMemo<ProjectItem[]>(() => {
     return recentIds
       .map((id) => allProjects.find((p) => p.id === id && p.type === 'internal'))
@@ -72,17 +61,9 @@ export const HubHome: React.FC<HubHomeProps> = ({
   }, [recentIds, allProjects]);
 
   const filteredTools = useMemo<ProjectItem[]>(() => {
-    if (activeTab === 'All') return workspaceTools;
-    return workspaceTools.filter((item) => item.category === (activeTab as ProjectCategory));
-  }, [workspaceTools, activeTab]);
-
-  const visibleExternalProjects = useMemo<ProjectItem[]>(() => {
-    return activeTab === 'All' ? externalProjects : [];
-  }, [activeTab, externalProjects]);
-
-  const keyboardLaunchables = useMemo<ProjectItem[]>(() => {
-    return [...filteredTools, ...visibleExternalProjects];
-  }, [filteredTools, visibleExternalProjects]);
+    if (activeTab === 'All') return allProjects;
+    return allProjects.filter((item) => item.category === (activeTab as ProjectCategory));
+  }, [allProjects, activeTab]);
 
   const filterOptions: SegmentedOption<WorkspaceFilter>[] = useMemo(() => {
     const base: SegmentedOption<WorkspaceFilter>[] = [
@@ -131,7 +112,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
 
       if (e.key >= '1' && e.key <= '9') {
         const index = Number(e.key) - 1;
-        const selected = keyboardLaunchables[index];
+        const selected = filteredTools[index];
         if (selected) {
           e.preventDefault();
           handleOpenProject(selected);
@@ -141,7 +122,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keyboardLaunchables, commandPaletteOpen, vaultModalOpen, handleOpenProject]);
+  }, [filteredTools, commandPaletteOpen, vaultModalOpen, handleOpenProject]);
 
   return (
     <WorkspaceLayout
@@ -151,7 +132,7 @@ export const HubHome: React.FC<HubHomeProps> = ({
         <footer className="workspace-footer">
           <span>{tr('© 2026 Anas Gamal', '© 2026 أنس جمال')}</span>
           <div className="workspace-footer__meta">
-            <span className="mono hide-on-mobile">{tr('Press 1–', 'اضغط 1–')}{Math.min(9, keyboardLaunchables.length)}{tr(' to launch · Ctrl+K to search', ' للفتح · Ctrl+K للبحث')}</span>
+            <span className="mono hide-on-mobile">{tr('Press 1–', 'اضغط 1–')}{Math.min(9, filteredTools.length)}{tr(' to launch · Ctrl+K to search', ' للفتح · Ctrl+K للبحث')}</span>
             <span className="mono">ANOUS-SPACE</span>
           </div>
         </footer>
@@ -161,11 +142,11 @@ export const HubHome: React.FC<HubHomeProps> = ({
       <section className="hub-hero animate-enter" style={{ ['--stagger-index' as string]: 0 }}>
         <div className="hub-hero__copy">
           <span className="hub-hero__eyebrow">{tr('Anas Gamal · Workspace', 'أنس جمال · مساحة العمل')}</span>
-          <h1 className="hub-hero__title">{tr('Tools & Projects', 'الأدوات والمشاريع')}</h1>
+          <h1 className="hub-hero__title">{tr('Tools & Games', 'أدوات وألعاب')}</h1>
           <p className="hub-hero__subtitle">{tr('Keyboard-friendly utilities, a disposable email client, and mini-games in one fast workspace.', 'أدوات سريعة تعمل بلوحة المفاتيح، وبريد مؤقت، وألعاب خفيفة في مكان واحد.')}</p>
           <div className="hub-hero__shortcuts hide-on-mobile">
             <span className="hub-hero__shortcut-item">
-              <span className="kbd-badge">1–{Math.min(9, keyboardLaunchables.length)}</span>
+              <span className="kbd-badge">1–{Math.min(9, filteredTools.length)}</span>
               <span>{tr('Quick Launch', 'تشغيل سريع')}</span>
             </span>
             <span>·</span>
@@ -306,81 +287,34 @@ export const HubHome: React.FC<HubHomeProps> = ({
         )}
       </section>
 
-      {/* Extensible External Projects Section */}
-      {visibleExternalProjects.length > 0 && (
-        <section
-          className="hub-section animate-enter"
-          aria-label={tr('External projects', 'مشاريع خارجية')}
-          style={{ ['--stagger-index' as string]: 4 }}
+      {/* The person behind the tools */}
+      <section
+        className="hub-section animate-enter"
+        aria-label={PORTFOLIO.title}
+        style={{ ['--stagger-index' as string]: 4 }}
+      >
+        <a
+          href={PORTFOLIO.externalUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-accent={getToolAccent(PORTFOLIO.id)}
+          className="portfolio-card animate-enter"
         >
-          <div className="hub-section-label">
-            <span className="hub-section-label__title">
-              <FiExternalLink size={12} />
-              <span>{tr('External Projects', 'مشاريع خارجية')}</span>
+          <div className="portfolio-card__lead">
+            <span className="workspace-card__icon workspace-card__icon--lg">
+              <ToolEmblem id={PORTFOLIO.id} size={20} />
             </span>
-            <span className="mono ui-meta-label">
-              {count(visibleExternalProjects.length, ['link', 'links'], ['رابط واحد', 'رابطان', 'روابط', 'رابطًا'])}
-            </span>
+            <div className="ui-stack ui-stack--xs ui-flex-1">
+              <h2 className="workspace-card__title">{PORTFOLIO.title}</h2>
+              <p className="workspace-card__desc">{PORTFOLIO.description}</p>
+            </div>
           </div>
-
-          <div className="external-projects-list">
-            {visibleExternalProjects.map((project, idx) => {
-              const shortcutIndex = filteredTools.length + idx;
-              const shortcutKey = shortcutIndex < 9 ? String(shortcutIndex + 1) : null;
-              const accent = getToolAccent(project.id);
-              const badgeTone = getAccentBadgeTone(accent);
-
-              return (
-                <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => handleOpenProject(project)}
-                  data-accent={accent}
-                  className="external-project-card animate-enter"
-                  style={{ ['--stagger-index' as string]: idx + 2 }}
-                >
-                  <div className="external-project-card__lead">
-                    <span className="workspace-card__icon workspace-card__icon--lg">
-                      <ToolEmblem id={project.id} size={20} />
-                    </span>
-
-                    <div className="ui-stack ui-stack--xs ui-flex-1">
-                      <div className="ui-row ui-row--wrap">
-                        <Badge tone={badgeTone}>{project.badge || tr('External', 'خارجي')}</Badge>
-                        {shortcutKey && (
-                          <span
-                            className="kbd-badge hide-on-mobile"
-                            title={tr(`Press ${shortcutKey} to launch`, `اضغط ${shortcutKey} للفتح`)}
-                          >
-                            {shortcutKey}
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="workspace-card__title">{project.title}</h2>
-                      <p className="workspace-card__desc">{project.description}</p>
-
-                      {project.stack && project.stack.length > 0 && (
-                        <div className="external-project-card__stack">
-                          {project.stack.map((tech) => (
-                            <span key={tech} className="stack-pill">
-                              {tech}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <span className="external-project-card__cta">
-                    <span>{tr('Visit GitHub', 'زيارة GitHub')}</span>
-                    <FiArrowUpRight size={14} className="external-project-card__cta-arrow" />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+          <span className="portfolio-card__cta">
+            <span>{tr('Visit', 'زيارة')}</span>
+            <FiArrowUpRight size={14} className="portfolio-card__cta-arrow flip-rtl" />
+          </span>
+        </a>
+      </section>
     </WorkspaceLayout>
   );
 };

@@ -215,22 +215,11 @@ export const ToolEmblem: React.FC<ToolEmblemProps> = ({ id, size = 18 }) => {
         </svg>
       );
 
-    case 'ecommerce-showcase':
+    case 'portfolio':
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M4 7.5L12 12L20 7.5M12 12V21"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-            opacity="0.7"
-          />
+          <circle cx="12" cy="8.5" r="4" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M4.5 20C5.5 16.3 8.4 14.5 12 14.5S18.5 16.3 19.5 20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       );
 
