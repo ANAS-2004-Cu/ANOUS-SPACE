@@ -15,7 +15,7 @@ export const CenterArt: React.FC = () => (
       <path d="M180 94l3-60h9l3 60zM182 34v-9h11v9M187 25V15M182 54h11M181 74h13" />
       <path d="M2 94h196" />
     </svg>
-    <span className="ct-art__name">{tr('City Trader', 'تاجر المدن')}</span>
+    <span className="ct-art__name">{tr('Bank El Haz', 'بنك الحظ')}</span>
     <span className="ct-deck ct-deck--luck">{tr('Luck', 'حظك')}</span>
     <span className="ct-deck ct-deck--court">{tr('Court', 'محاكمة')}</span>
   </div>

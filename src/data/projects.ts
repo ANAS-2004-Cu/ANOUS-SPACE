@@ -142,7 +142,7 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
   {
     id: 'city-trader',
     get title() {
-      return tr('City Trader', 'تاجر المدن');
+      return tr('Bank El Haz', 'بنك الحظ');
     },
     get description() {
       return tr('Property board game for 2–6 players: buy cities, build, collect rent. One device or against the computer.', 'لعبة عقارات لوحية من 2 لـ 6 لاعبين: اشتري مدن وابني وحصّل إيجار، على نفس الجهاز أو ضد الكمبيوتر.');
@@ -154,7 +154,7 @@ export const PUBLIC_PROJECTS: ProjectItem[] = [
       return tr('Board', 'لوحية');
     },
     featured: false,
-    keywords: ['board', 'property', 'bank', 'haz', 'بنك الحظ', 'تاجر المدن', 'game'],
+    keywords: ['board', 'property', 'bank', 'haz', 'بنك الحظ', 'تاجر المدن', 'city trader', 'game'],
   },
   {
     id: 'ecommerce-showcase',

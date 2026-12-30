@@ -47,9 +47,13 @@ const FEATURES: React.ReactNode[] = [
   </g>,
 ];
 
-export const Avatar: React.FC<{ player: number; size?: number }> = ({ player, size = 44 }) => (
+export const Avatar: React.FC<{ player: number; color?: number; size?: number }> = ({
+  player,
+  color = player,
+  size = 44,
+}) => (
   <svg className="ct-face" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-    <circle cx="32" cy="32" r="31" fill={PLAYER_COLORS[player]} />
+    <circle cx="32" cy="32" r="31" fill={PLAYER_COLORS[color]} />
     <path d="M12 58q4-13 20-13t20 13q-9 6-20 6t-20-6z" fill="#fbf7ee" />
     <ellipse cx="32" cy="34" rx="15" ry="17" fill={SKIN[player]} />
     <circle cx="25.500" cy="32" r="2.200" fill="#1d1206" />

@@ -19,7 +19,7 @@ import { DeedModal } from './DeedModal';
 import { Players } from './Players';
 import { StartWheel } from './StartWheel';
 import { TurnPanel } from './TurnPanel';
-import { PLAYER_COLORS, money, txt } from './shared';
+import { PLAYER_COLORS, colorIndex, money, txt } from './shared';
 
 export interface GameTableProps {
   game: GameState;
@@ -94,11 +94,11 @@ export const GameTable: React.FC<GameTableProps> = ({
   return (
     <div className="ct-table">
       {spinning && (
-        <StartWheel names={game.players.map((p) => p.name)} starter={game.current} onDone={() => setSpinning(false)} />
+        <StartWheel
+          names={game.players.map((p) => p.name)}
+          colors={game.players.map((_, i) => colorIndex(game, i))}
+          starter={game.current} onDone={() => setSpinning(false)} />
       )}
-
-      <Players game={game} busy={busy} />
-      {clock && game.phase !== 'over' && <span className="ct-clock mono">⏱ {clock}</span>}
 
       <div className="ct-stage">
         <Board game={game} positions={positions} mover={mover} onSelect={setSelected}>
@@ -107,6 +107,10 @@ export const GameTable: React.FC<GameTableProps> = ({
           {!busy && game.log[0] && <p key={game.log[0].en} className="ct-last">{txt(game.log[0])}</p>}
         </Board>
       </div>
+
+      <aside className="ct-side">
+      <Players game={game} busy={busy} />
+      {clock && game.phase !== 'over' && <span className="ct-clock mono">⏱ {clock}</span>}
 
       {game.phase === 'over' && !busy ? (
         <div className="ct-result">
@@ -119,7 +123,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               .sort((a, b) => b.worth - a.worth)
               .map(({ p, i, worth }) => (
                 <li key={i}>
-                  <Avatar player={i} size={28} />
+                  <Avatar player={i} color={colorIndex(game, i)} size={28} />
                   <span>{p.name}</span>
                   <span>{money(worth)}</span>
                 </li>
@@ -154,6 +158,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           <span>{tr('Settings', 'الإعدادات')}</span>
         </button>
       </nav>
+      </aside>
 
       <Modal
         open={panel !== null}

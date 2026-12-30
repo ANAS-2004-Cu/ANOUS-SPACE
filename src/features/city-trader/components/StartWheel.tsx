@@ -8,15 +8,16 @@ const SPIN_MS = 3000;
 const HOLD_MS = 1300;
 
 /** Spins a wheel of players and stops on whoever the engine chose to start. */
-export const StartWheel: React.FC<{ names: string[]; starter: number; onDone: () => void }> = ({
+export const StartWheel: React.FC<{ names: string[]; colors: number[]; starter: number; onDone: () => void }> = ({
   names,
+  colors,
   starter,
   onDone,
 }) => {
   const [turned, setTurned] = useState(0);
   const [stopped, setStopped] = useState(false);
   const slice = 360 / names.length;
-  const wheel = names.map((_, i) => `${PLAYER_COLORS[i]} ${i * slice}deg ${(i + 1) * slice}deg`).join();
+  const wheel = names.map((_, i) => `${PLAYER_COLORS[colors[i]]} ${i * slice}deg ${(i + 1) * slice}deg`).join();
 
   useEffect(() => {
     const spin = window.setTimeout(() => setTurned(360 * 5 - (starter + 0.5) * slice), 60);
@@ -41,7 +42,7 @@ export const StartWheel: React.FC<{ names: string[]; starter: number; onDone: ()
         >
           {names.map((_, i) => (
             <span key={i} className="ct-wheel__label" style={{ transform: `rotate(${(i + 0.5) * slice}deg)` }}>
-              <Avatar player={i} size={46} />
+              <Avatar player={i} color={colors[i]} size={46} />
             </span>
           ))}
         </span>

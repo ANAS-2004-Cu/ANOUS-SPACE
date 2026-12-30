@@ -8,6 +8,7 @@ import { NewMatch } from '../hooks/useCityTrader';
 import { RULES } from '../lib/rules';
 import { BotLevel } from '../lib/types';
 import { Avatar } from './Avatar';
+import { PLAYER_COLORS } from './shared';
 
 type SeatKind = 'human' | BotLevel;
 
@@ -25,6 +26,7 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
   const [count, setCount] = useState('2');
   const [kinds, setKinds] = useState<SeatKind[]>(['human', 'normal', 'normal', 'normal', 'normal', 'normal']);
   const [names, setNames] = useState<string[]>(Array(RULES.maxPlayers).fill(''));
+  const [colors, setColors] = useState<number[]>(PLAYER_COLORS.map((_, i) => i));
   const [dice, setDice] = useState<'1' | '2'>('2');
   const [minutes, setMinutes] = useState<'0' | '30' | '60'>('30');
 
@@ -32,13 +34,17 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
     onStart({
       seats: Array.from({ length: Number(count) }, (_, i) => {
         const kind = kinds[i];
-        return { name: names[i].trim() || defaultName(i), bot: kind === 'human' ? null : kind };
+        return { name: names[i].trim() || defaultName(i), bot: kind === 'human' ? null : kind, color: colors[i] };
       }),
       diceCount: dice === '1' ? 1 : 2,
       minutes: Number(minutes) || null,
     });
 
   const patch = <T,>(list: T[], i: number, value: T) => list.map((x, j) => (j === i ? value : x));
+
+  // Taking another seat's colour swaps the two, so no two cars ever match.
+  const paint = (seat: number, color: number) =>
+    setColors(colors.map((c, j) => (j === seat ? color : c === color ? colors[seat] : c)));
 
   return (
     <Surface className="ct-setup">
@@ -55,7 +61,7 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
       <ul className="ct-seats">
         {Array.from({ length: Number(count) }, (_, i) => (
           <li key={i} className="ct-seat">
-            <Avatar player={i} size={40} />
+            <Avatar player={i} color={colors[i]} size={52} />
             <input
               type="text"
               className="ct-input"
@@ -76,6 +82,19 @@ export const SetupScreen: React.FC<{ onStart: (setup: NewMatch) => void }> = ({ 
               <option value="normal">{tr('Computer · normal', 'كمبيوتر · عادي')}</option>
               <option value="hard">{tr('Computer · hard', 'كمبيوتر · شاطر')}</option>
             </select>
+            <div className="ct-swatches" role="radiogroup" aria-label={tr(`Colour of player ${i + 1}`, `لون اللاعب ${i + 1}`)}>
+              {PLAYER_COLORS.map((color, c) => (
+                <button
+                  key={color}
+                  type="button"
+                  role="radio"
+                  aria-checked={colors[i] === c}
+                  aria-label={tr(`Colour ${c + 1}`, `لون ${c + 1}`)}
+                  style={{ background: color }}
+                  onClick={() => paint(i, c)}
+                />
+              ))}
+            </div>
           </li>
         ))}
       </ul>

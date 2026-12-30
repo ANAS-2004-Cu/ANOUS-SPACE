@@ -7,7 +7,7 @@ import { RULES } from '../lib/rules';
 import { Action, GameState } from '../lib/types';
 import { Dice } from './Dice';
 import { Avatar } from './Avatar';
-import { money, txt } from './shared';
+import { colorIndex, money, txt } from './shared';
 
 export interface TurnPanelProps {
   game: GameState;
@@ -255,7 +255,7 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
       {sheet && (
         <div className="ct-pop" key={game.phase}>
           <div className="ct-pop__ribbon">
-            <Avatar player={index} size={26} />
+            <Avatar player={index} color={colorIndex(game, index)} size={26} />
             <strong>{p.name}</strong>
           </div>
           <div className="ct-pop__body ct-turn">{body()}</div>

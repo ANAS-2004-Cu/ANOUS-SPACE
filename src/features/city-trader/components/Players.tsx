@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../../shared/i18n';
-import { actingPlayer } from '../lib/engine';
+import { BOARD } from '../lib/board';
+import { actingPlayer, ownedBy } from '../lib/engine';
 import { play } from '../lib/sound';
 import { GameState } from '../lib/types';
 import { Avatar } from './Avatar';
 import { Banknote, noteFor } from './Banknote';
-import { PLAYER_COLORS, money } from './shared';
+import { colorIndex, colorOf, money, txt } from './shared';
 
 interface Change {
   player: number;
@@ -77,15 +78,22 @@ export const Players: React.FC<{ game: GameState; busy: boolean }> = ({ game, bu
               className="ct-player"
               data-active={active}
               data-out={p.bankrupt || undefined}
-              style={{ '--owner': PLAYER_COLORS[i] } as React.CSSProperties}
+              style={{ '--owner': colorOf(game, i) } as React.CSSProperties}
             >
               {active && <span className="ct-player__turn">{p.bot ? tr('Their turn', 'دوره') : tr('Your turn', 'دورك')}</span>}
               <span className="ct-player__face">
-                <Avatar player={i} size={48} />
+                <Avatar player={i} color={colorIndex(game, i)} size={48} />
                 {status.length > 0 && <span className="ct-player__status">{status.join('')}</span>}
               </span>
               <span className="ct-player__name ui-truncate">{p.name}</span>
               <span key={shown[i]} className="ct-player__cash">{money(shown[i])}</span>
+              <span className="ct-player__cities">
+                {ownedBy(game, i).map((tile) => (
+                  <span key={tile} data-group={BOARD[tile].group}>
+                    {txt(BOARD[tile].name)}
+                  </span>
+                ))}
+              </span>
               {change && (
                 <span key={changes.id} className="ct-float" data-gain={change.amount > 0 || undefined} dir="ltr">
                   {change.amount > 0 ? '+' : ''}

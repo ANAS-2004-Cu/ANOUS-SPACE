@@ -4,7 +4,7 @@ import { currentCard } from '../lib/engine';
 import { GameState } from '../lib/types';
 import { Avatar } from './Avatar';
 import { Dice } from './Dice';
-import { txt } from './shared';
+import { colorIndex, txt } from './shared';
 
 export interface BoardFxProps {
   game: GameState;
@@ -21,7 +21,7 @@ export const BoardFx: React.FC<BoardFxProps> = ({ game, rolling, busy, stepsLeft
     <>
       {game.phase === 'roll' && !busy && (
         <div key={`banner-${game.current}-${game.rolls}`} className="ct-banner">
-          <Avatar player={game.current} size={28} />
+          <Avatar player={game.current} color={colorIndex(game, game.current)} size={28} />
           <span>
             <small>{tr('Now playing', 'الدور على')}</small>
             {game.players[game.current].name}

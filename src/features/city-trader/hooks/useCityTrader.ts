@@ -17,7 +17,7 @@ export interface Match {
 }
 
 export interface NewMatch {
-  seats: { name: string; bot: BotLevel | null }[];
+  seats: { name: string; bot: BotLevel | null; color: number }[];
   diceCount: 1 | 2;
   minutes: number | null;
 }

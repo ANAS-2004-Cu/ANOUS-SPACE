@@ -25,7 +25,7 @@ function shuffled(s: GameState, length: number): number[] {
 
 export function createGame(
   seed: number,
-  seats: { name: string; bot: BotLevel | null }[],
+  seats: { name: string; bot: BotLevel | null; color?: number }[],
   diceCount: 1 | 2 = 2
 ): GameState {
   if (seats.length < RULES.minPlayers || seats.length > RULES.maxPlayers) {

@@ -23,6 +23,8 @@ export type BotLevel = 'easy' | 'normal' | 'hard';
 export interface Player {
   name: string;
   bot: BotLevel | null;
+  /** Index of the chosen colour; absent in games saved before colours could be chosen. */
+  color?: number;
   cash: number;
   position: number;
   /** Set on entering jail; cleared by sitting out one turn or paying the fine. */

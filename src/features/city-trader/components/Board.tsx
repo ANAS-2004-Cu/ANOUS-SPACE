@@ -4,7 +4,7 @@ import { BOARD } from '../lib/board';
 import { GameState } from '../lib/types';
 import { Car } from './Car';
 import { TileArt } from './TileArt';
-import { PLAYER_COLORS, money, txt } from './shared';
+import { colorOf, money, txt } from './shared';
 
 type Side = 'bottom' | 'left' | 'top' | 'right';
 
@@ -95,7 +95,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
               {
                 gridRow: row,
                 gridColumn: col,
-                '--owner': owner !== null ? PLAYER_COLORS[owner] : undefined,
+                '--owner': owner !== null ? colorOf(game, owner) : undefined,
               } as React.CSSProperties
             }
           >
@@ -103,9 +103,7 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
               <TileArt type={t.type} />
               <span className="ct-tile__name">{txt(t.name)}</span>
               {t.price && (
-                <span className="ct-tile__price">
-                  {t.price} {tr('EGP', 'جنيه')}
-                </span>
+                <span className="ct-tile__price">{t.price}</span>
               )}
             </span>
             {game.level[i] > 0 && (
@@ -123,18 +121,19 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, 
           const at = positions[j];
           // Cars sharing a square stand side by side.
           const mates = game.players.flatMap((q, k) => (!q.bankrupt && positions[k] === at ? [k] : []));
-          const shift = (mates.indexOf(j) - (mates.length - 1) / 2) * (mates.length > 3 ? 5 : 9);
+          const slot = mates.indexOf(j) - (mates.length - 1) / 2;
           return (
             <span
               key={j}
               className="ct-token"
               data-active={j === game.current || undefined}
               data-moving={j === mover || undefined}
-              style={{ transform: `translate(${spots[at].x + shift}px, ${spots[at].y}px)` }}
+              data-side={cell(at).side}
+              style={{ transform: `translate(${spots[at].x}px, ${spots[at].y}px)`, '--slot': slot } as React.CSSProperties}
             >
               <span className="ct-token__body">
                 {/* The stretch being driven belongs to the square just left. */}
-                <Car player={j} heading={HEADING[cell((at + BOARD.length - 1) % BOARD.length).side]} />
+                <Car color={colorOf(game, j)} heading={HEADING[cell((at + BOARD.length - 1) % BOARD.length).side]} />
               </span>
             </span>
           );
