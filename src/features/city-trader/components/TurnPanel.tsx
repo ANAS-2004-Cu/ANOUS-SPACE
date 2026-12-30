@@ -200,6 +200,8 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
     }
   };
 
+  // Holding the button shakes the dice; letting go throws them.
+  const [holding, setHolding] = useState(false);
   const asks =
     ['buy', 'club', 'card', 'choice', 'debt', 'offer', 'auction'].includes(game.phase) ||
     (game.phase === 'roll' && (game.players[index].jailed || game.players[index].skipTurn));
@@ -215,16 +217,23 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
           type="button"
           className="ct-roll__disc"
           data-ready={canRoll || undefined}
-          data-rolling={rolling || undefined}
+          data-holding={holding || undefined}
           disabled={!canRoll}
           aria-label={tr('Roll the dice', 'ارمي الزهر')}
-          onClick={() => dispatch({ type: 'ROLL' })}
+          onPointerDown={() => setHolding(true)}
+          onPointerUp={() => setHolding(false)}
+          onPointerLeave={() => setHolding(false)}
+          onPointerCancel={() => setHolding(false)}
+          onClick={() => {
+            setHolding(false);
+            navigator.vibrate?.(40);
+            dispatch({ type: 'ROLL' });
+          }}
         >
-          <Dice
-            values={game.dice.length ? game.dice : game.diceCount === 1 ? [5] : [5, 3]}
-            rolling={rolling}
-            turns={game.rolls ?? 0}
-          />
+          {/* While they are in the air the dice are on the board, not here. */}
+          {!rolling && (
+            <Dice values={game.dice.length ? game.dice : game.diceCount === 1 ? [5] : [5, 3]} rolling={false} />
+          )}
         </button>
         {canEnd ? (
           <Button variant="primary" size="lg" onClick={() => dispatch({ type: 'END_TURN' })}>
@@ -235,7 +244,7 @@ export const TurnPanel: React.FC<TurnPanelProps> = ({ game, humanTurn, dispatch,
             {canRoll
               ? p.doubleNext
                 ? tr('Tap the dice: it counts double', 'دوس على الزهر: الرمية بالضعف')
-                : tr('Tap the dice', 'دوس على الزهر')
+                : tr('Press and release to throw', 'دوس وسيب عشان ترمي')
               : !humanTurn && game.phase !== 'over'
                 ? tr(`${p.name} is playing…`, `${p.name} بيلعب…`)
                 : ''}

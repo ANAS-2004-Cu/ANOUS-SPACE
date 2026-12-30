@@ -3,8 +3,8 @@ import { BOARD } from '../lib/board';
 import { play } from '../lib/sound';
 import { GameState } from '../lib/types';
 
-export const DICE_MS = 1500;
-const STEP_MS = 230;
+export const DICE_MS = 1700;
+const STEP_MS = 300;
 
 /**
  * The engine resolves a roll at once. This replays it for the eye: the dice
@@ -44,6 +44,11 @@ export function useTableMotion(game: GameState, animate: boolean) {
     return () => window.clearTimeout(timer);
   }, [positions, key, rolling, walking]);
 
+  // The car on the move and how many squares it still has to drive.
+  const mover = walking ? positions.findIndex((p, i) => p !== targets[i]) : -1;
+  const ahead = mover < 0 ? 0 : (targets[mover] - positions[mover] + BOARD.length) % BOARD.length;
+  const stepsLeft = ahead > BOARD.length - 6 ? BOARD.length - ahead : ahead;
+
   // With motion off, keep the replay state current so turning it on replays nothing.
   useEffect(() => {
     if (!reduced) return;
@@ -51,5 +56,5 @@ export function useTableMotion(game: GameState, animate: boolean) {
     setPositions(targets);
   }, [reduced, rolls, key]);
 
-  return { positions: reduced ? targets : positions, rolling, busy: rolling || walking };
+  return { positions: reduced ? targets : positions, rolling, busy: rolling || walking, mover, stepsLeft };
 }

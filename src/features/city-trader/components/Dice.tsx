@@ -17,11 +17,9 @@ const SHOW = [
 export interface DiceProps {
   values: number[];
   rolling: boolean;
-  /** Changes on every throw so the same number still spins. */
-  turns: number;
 }
 
-export const Dice: React.FC<DiceProps> = ({ values, rolling, turns }) => (
+export const Dice: React.FC<DiceProps> = ({ values, rolling }) => (
   <div
     className="ct-dice"
     role="img"
@@ -29,20 +27,18 @@ export const Dice: React.FC<DiceProps> = ({ values, rolling, turns }) => (
   >
     {values.map((value, i) => {
       const [x, y] = SHOW[value - 1];
-      // Whole extra turns leave the same face in front but make the cube tumble.
-      const spin = 720 * turns * (i ? -1 : 1);
       return (
         <div key={i} className="ct-die" data-rolling={rolling || undefined}>
           <div className="ct-die__tilt">
-          <div className="ct-die__cube" style={{ transform: `rotateX(${x + spin}deg) rotateY(${y + spin}deg)` }}>
-            {PIPS.map((pips, face) => (
-              <div key={face} className={`ct-die__face ct-die__face--${face + 1}`}>
-                {Array.from({ length: 9 }, (_, cell) => (
-                  <span key={cell} data-pip={pips.includes(cell) || undefined} />
-                ))}
-              </div>
-            ))}
-          </div>
+            <div className="ct-die__cube" style={{ '--x': `${x}deg`, '--y': `${y}deg` } as React.CSSProperties}>
+              {PIPS.map((pips, face) => (
+                <div key={face} className={`ct-die__face ct-die__face--${face + 1}`}>
+                  {Array.from({ length: 9 }, (_, cell) => (
+                    <span key={cell} data-pip={pips.includes(cell) || undefined} />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
           <div className="ct-die__shadow" />
         </div>

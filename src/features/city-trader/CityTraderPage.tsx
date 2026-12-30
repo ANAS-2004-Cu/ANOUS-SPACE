@@ -8,7 +8,7 @@ import { tr } from '../../shared/i18n';
 import { GameTable } from './components/GameTable';
 import { SetupScreen } from './components/SetupScreen';
 import { useCityTrader } from './hooks/useCityTrader';
-import { readMotion, saveMotion, systemReducesMotion } from './lib/motion';
+import { readMotion, saveMotion } from './lib/motion';
 import { isMuted, setMuted } from './lib/sound';
 import { RULES } from './lib/rules';
 
@@ -62,22 +62,6 @@ export const CityTraderPage: React.FC = () => {
           <FiBookOpen />
         </button>
       </header>
-
-      {!motion && systemReducesMotion() && (
-        <button
-          type="button"
-          className="ct-motion-note"
-          onClick={() => {
-            saveMotion(true);
-            setMotion(true);
-          }}
-        >
-          {tr(
-            'Animation is off because your device reduces motion. Tap to turn it on.',
-            'الحركة مقفولة عشان جهازك قافل تأثيرات الحركة. دوس هنا عشان تشغّلها.'
-          )}
-        </button>
-      )}
 
       {match ? (
         <GameTable

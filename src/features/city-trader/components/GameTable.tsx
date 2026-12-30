@@ -13,6 +13,7 @@ import { Action, GameState } from '../lib/types';
 import { Avatar } from './Avatar';
 import { Banknote, breakdown } from './Banknote';
 import { Board } from './Board';
+import { BoardFx } from './BoardFx';
 import { CenterArt } from './CenterArt';
 import { DeedModal } from './DeedModal';
 import { Players } from './Players';
@@ -58,7 +59,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [panel, setPanel] = useState<'cities' | 'cash' | 'log' | null>(null);
   // Only a game nobody has moved in yet gets the opening wheel.
   const [spinning, setSpinning] = useState(() => (game.rolls ?? 0) === 0 && game.log.length === 1);
-  const { positions, rolling, busy } = useTableMotion(game, motion);
+  const { positions, rolling, busy, mover, stepsLeft } = useTableMotion(game, motion);
   useBot(game, dispatch, busy || spinning);
 
   const acting = actingPlayer(game);
@@ -100,8 +101,9 @@ export const GameTable: React.FC<GameTableProps> = ({
       {clock && game.phase !== 'over' && <span className="ct-clock mono">⏱ {clock}</span>}
 
       <div className="ct-stage">
-        <Board game={game} positions={positions} onSelect={setSelected}>
+        <Board game={game} positions={positions} mover={mover} onSelect={setSelected}>
           <CenterArt />
+          <BoardFx game={game} rolling={rolling} busy={busy || spinning} stepsLeft={stepsLeft} />
           {!busy && game.log[0] && <p key={game.log[0].en} className="ct-last">{txt(game.log[0])}</p>}
         </Board>
       </div>

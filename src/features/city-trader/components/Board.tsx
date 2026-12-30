@@ -62,10 +62,12 @@ export interface BoardProps {
   onSelect: (tile: number) => void;
   /** Where each car is drawn right now, which trails the engine while driving. */
   positions: number[];
+  /** Index of the car that is driving, or -1. */
+  mover: number;
   children: React.ReactNode;
 }
 
-export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, children }) => {
+export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, mover, children }) => {
   const board = useRef<HTMLDivElement>(null);
   const spots = useTileSpots(board);
 
@@ -131,6 +133,8 @@ export const Board: React.FC<BoardProps> = ({ game, onSelect, positions, childre
               key={j}
               className="ct-token"
               data-active={j === game.current || undefined}
+              data-moving={j === mover || undefined}
+              data-side={cell(at).side}
               style={{ transform: `translate(${spots[at].x + shift}px, ${spots[at].y}px)` }}
             >
               <span key={at} className="ct-token__hop">

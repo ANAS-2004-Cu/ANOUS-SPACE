@@ -1,19 +1,15 @@
 /**
- * Whether the table animates. It follows the device's reduced-motion setting
- * until the player chooses otherwise with the button in the game.
+ * Whether the table animates. The movement is the game, so it is on by default;
+ * the settings button turns it off.
  */
 const KEY = 'anous-space:city-trader:motion';
 
-export const systemReducesMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
 export function readMotion(): boolean {
   try {
-    const saved = window.localStorage.getItem(KEY);
-    if (saved) return saved === 'on';
+    return window.localStorage.getItem(KEY) !== 'off';
   } catch {
-    // Fall back to the device setting.
+    return true;
   }
-  return !systemReducesMotion();
 }
 
 export function saveMotion(on: boolean) {
